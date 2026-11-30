@@ -149,8 +149,29 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
 
           {taskRows.length > 0 && (
             <>
-              <h2 className="heading-2 mt-10 mb-4">Pick by task</h2>
-              <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+              <h2 id="pick-by-task" className="heading-2 mt-10 mb-4">Pick by task</h2>
+              <ul
+                aria-labelledby="pick-by-task"
+                role="list"
+                className="md:hidden space-y-3 list-none m-0 p-0"
+                data-testid="guide-task-stack"
+              >
+                {taskRows.map((row) => (
+                  <li key={row.slug} role="listitem" className="rounded-2xl border border-line bg-white px-4 py-3">
+                    <p className="m-0 font-semibold text-ink">{row.task}</p>
+                    <p className="m-0">
+                      <Link
+                        href={`/tools/${row.slug}`}
+                        className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded"
+                      >
+                        {row.name}
+                      </Link>
+                    </p>
+                    <p className="m-0 text-sm text-ink">Free plan: {row.freePlan}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block overflow-x-auto rounded-2xl border border-line bg-white">
                 <table className="w-full text-sm text-left border-collapse" data-testid="guide-task-table">
                   <caption className="sr-only">{guide.title}: which tool to try for each task, with free plan and starting price</caption>
                   <thead className="bg-cream-2">
@@ -175,7 +196,8 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                   </tbody>
                 </table>
               </div>
-              <p className="text-soft text-sm mt-2">Prices are the first plan listed in our catalog. Full pricing is in each pick below.</p>
+              <p className="text-soft text-sm mt-2 md:hidden">The price is left off this list. The full price is on each pick card below.</p>
+              <p className="text-soft text-sm mt-2 hidden md:block">Prices are the first plan listed in our catalog. Full pricing is in each pick below.</p>
             </>
           )}
 

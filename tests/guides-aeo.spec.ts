@@ -227,7 +227,7 @@ test('free-plan count is computed from live has_free_tier flags', () => {
   expect(none).not.toMatch(/free plan/i);
 
   const one = guideAnswer(trades, rows([false, false, false, true]))!;
-  expect(one).toContain('1 of the 4 picks list a free plan');
+  expect(one).toContain('1 of the 4 picks lists a free plan');
   expect(one).not.toContain('2 of the 4');
   expect(one).not.toContain('3 of the 4');
 

@@ -21,6 +21,7 @@ export default function FinderClient({
   initialSituation?: string;
 }) {
   const [useCase, setUseCase] = useState<UseCase | ''>(SITUATION_USE_CASE[initialSituation] || '');
+  const [situation, setSituation] = useState(initialSituation);
   const [budget, setBudget] = useState<Budget | ''>('');
   const [experience, setExperience] = useState<Experience | ''>('');
   const [showResults, setShowResults] = useState(false);
@@ -30,10 +31,11 @@ export default function FinderClient({
 
   // Home page cards link here with ?situation=work|business|everyday; start from a sensible first answer.
   useEffect(() => {
-    const situation = new URLSearchParams(window.location.search).get('situation');
-    if (situation && SITUATION_USE_CASE[situation]) {
-      setUseCase((current) => current || SITUATION_USE_CASE[situation]);
+    const next = new URLSearchParams(window.location.search).get('situation') || '';
+    if (next && SITUATION_USE_CASE[next]) {
+      setUseCase((current) => current || SITUATION_USE_CASE[next]);
     }
+    setSituation(next);
   }, []);
 
   useEffect(() => {
@@ -186,7 +188,7 @@ export default function FinderClient({
       />
       <section className="py-10 md:py-14">
         <div className="container-max max-w-2xl">
-          {useCase === 'productivity' && (
+          {situation === 'business' && (
             <nav aria-label="Business guides" className="mb-6">
               <ul className="flex flex-col gap-1 list-none m-0 p-0">
                 <li>

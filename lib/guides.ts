@@ -224,7 +224,7 @@ export const GUIDES: Guide[] = [
       {
         slug: 'jobber',
         task: 'Quotes, invoices, and scheduling',
-        why: 'Jobber is field-service software for a trades business. Send the quote, schedule the job, and invoice the customer from one place. Optional AI tools are included if you want them later. You can send the quote and the invoice without using those AI tools. You set the price.',
+        why: 'Jobber is field-service software for a trades business. Send the quote, schedule the job, and invoice the customer from one place. Jobber also offers optional AI tools. Some, like the AI Receptionist, cost extra on Core. You can send quotes and invoices without them. You set the price.',
       },
       {
         slug: 'nicejob',

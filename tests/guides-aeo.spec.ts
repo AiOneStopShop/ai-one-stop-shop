@@ -151,9 +151,10 @@ test('trades and real estate start guides use only fitting published jobs', () =
   const jobber = trades.picks.find((pick) => pick.slug === 'jobber')!;
   expect(jobber.task).toMatch(/quotes, invoices, and scheduling/i);
   expect(jobber.why).toMatch(/field-service software/i);
-  expect(jobber.why).toMatch(/optional AI tools/i);
-  expect(jobber.why).toMatch(/without using those AI tools/i);
-  expect(jobber.why).not.toMatch(/AI-only|AI receptionist/i);
+  expect(jobber.why).toMatch(/Jobber also offers optional AI tools\. Some, like the AI Receptionist, cost extra on Core\. You can send quotes and invoices without them\./);
+  expect(jobber.why).not.toMatch(/included if you want them later/i);
+  expect(jobber.why).not.toMatch(/AI-only/i);
+  expect(jobber.why).not.toMatch(/\$\d/);
   expect(jobber.task).not.toMatch(/call|phone|receptionist/i);
 
   expect(trades.note).toMatch(/don\u2019t list a tool for social posts for a trades business yet/i);
@@ -192,6 +193,55 @@ test('trades and real estate start guides use only fitting published jobs', () =
   expect(claire).toContain("persona.slug === 'claire'");
   expect(claire).toContain('/guides/where-should-a-trades-business-start-with-ai');
   expect(home).toContain('href="/finder?situation=business"');
+  expect(finder).toContain("{situation === 'business' && (");
+  expect(finder).not.toContain("{useCase === 'productivity' && (");
+  expect(blob).not.toMatch(/\d+ of the \d+ picks/);
+
+  const page = readFileSync('app/guides/[slug]/page.tsx', 'utf8');
+  expect(page).toContain("Why it&apos;s here:");
+  expect(page).toContain('className="text-green hover:underline focus-ring rounded"');
+  expect(page).toContain('className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded"');
+  expect(page).toContain('Prices are the first plan listed in our catalog.');
+  expect(page).toContain('opening of the catalog summary');
+  const existingCard = page.slice(page.indexOf("Why it&apos;s here:"));
+  expect(existingCard).not.toContain('min-h-[44px]');
+});
+
+test('free-plan count is computed from live has_free_tier flags', () => {
+  const trades = getGuide('where-should-a-trades-business-start-with-ai')!;
+  const rows = (flags: Array<boolean | null>) =>
+    trades.picks.map((pick, index) => ({
+      pick,
+      tool: {
+        slug: pick.slug,
+        name: pick.slug,
+        tagline: null,
+        pricing_summary: 'Catalog price for ' + pick.slug,
+        has_free_tier: flags[index],
+        last_verified_at: '2026-11-29T00:00:00Z',
+      },
+    }));
+
+  const none = guideAnswer(trades, rows([false, false, false, false]))!;
+  expect(none).not.toMatch(/\d+ of the \d+ picks/);
+  expect(none).not.toMatch(/free plan/i);
+
+  const one = guideAnswer(trades, rows([false, false, false, true]))!;
+  expect(one).toContain('1 of the 4 picks list a free plan');
+  expect(one).not.toContain('2 of the 4');
+  expect(one).not.toContain('3 of the 4');
+
+  const two = guideAnswer(trades, rows([true, false, false, true]))!;
+  expect(two).toContain('2 of the 4 picks list a free plan');
+
+  const three = guideAnswer(trades, rows([true, false, true, true]))!;
+  expect(three).toContain('3 of the 4 picks list a free plan');
+
+  const guideSource = readFileSync('lib/guides.ts', 'utf8');
+  const answerSource = readFileSync('lib/guide-content.ts', 'utf8');
+  expect(guideSource).not.toMatch(/\d+ of the \d+ picks/);
+  expect(answerSource).toContain('tool.has_free_tier === true');
+  expect(answerSource).not.toMatch(/goodcall/i);
 });
 
 test('guide copy has no unverified claims flagged in legal review', () => {

@@ -161,6 +161,21 @@ export default async function HomePage() {
             </Link>
           </div>
 
+          <nav aria-label="More ways to start" className="mb-6">
+            <ul className="flex flex-col gap-1 list-none m-0 p-0">
+              <li>
+                <Link href="/guides/where-should-a-trades-business-start-with-ai" className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">
+                  Run a trades business? See where to start with AI
+                </Link>
+              </li>
+              <li>
+                <Link href="/guides/where-should-a-real-estate-agent-start-with-ai" className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">
+                  Sell homes? See where an agent should start
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
           <div className="flex flex-col sm:flex-row gap-4 items-center">
             <Link href="/finder" className="btn-primary">
               Start the finder

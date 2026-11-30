@@ -187,7 +187,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                       <tr key={row.slug} className="border-t border-line align-top">
                         <td className="px-4 py-3">{row.task}</td>
                         <th scope="row" className="px-4 py-3 font-medium">
-                          <Link href={`/tools/${row.slug}`} className="text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
+                          <Link href={`/tools/${row.slug}`} className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
                         </th>
                         <td className="px-4 py-3">{row.freePlan}</td>
                         <td className="px-4 py-3">{row.price}</td>
@@ -210,18 +210,19 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                 const checked = formatDate(tool.last_verified_at);
                 return (
                   <li key={tool.slug} className="rounded-2xl border border-line bg-white p-5 md:p-6">
+                    <p className="mb-2"><strong>The job:</strong> {pick.task}</p>
+                    <p className="mb-3"><strong>First step:</strong> {pick.why}</p>
                     <h3 className="heading-3 mb-1">
                       <span className="text-soft mr-2">{index + 1}.</span>
-                      <Link href={`/tools/${tool.slug}`} className="text-green hover:underline focus-ring rounded">{tool.name}</Link>
+                      <Link href={`/tools/${tool.slug}`} className="inline-flex items-center min-h-[44px] text-green hover:underline focus-ring rounded">{tool.name}</Link>
                     </h3>
                     {tool.tagline && <p className="text-soft text-sm mb-3">{tool.tagline}</p>}
-                    <p className="mb-3"><strong>Why it&apos;s here:</strong> {pick.why}</p>
                     <p className="text-sm">
                       <strong>Price:</strong> {tool.pricing_summary || 'See the pricing page'}
                       {tool.has_free_tier ? ' · Has a free plan' : ''}
                       {checked ? <span className="text-soft"> (last checked {checked})</span> : <span className="text-soft"> ({PRICE_NOT_CHECKED})</span>}
                     </p>
-                    <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded">
+                    <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-1 mt-3 min-h-[44px] text-green font-medium hover:underline focus-ring rounded">
                       See {tool.name} details <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </Link>
                   </li>

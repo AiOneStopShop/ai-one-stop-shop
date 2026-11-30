@@ -96,6 +96,8 @@ test('audience guides are listed in the sitemap', () => {
     'best-ai-tools-for-students',
     'ai-tools-under-20-a-month',
     'free-ai-tools',
+    'where-should-a-trades-business-start-with-ai',
+    'where-should-a-real-estate-agent-start-with-ai',
   ]) expect(urls).toContain(`${BASE}/guides/${slug}`);
   expect(urls.some((u) => /monica|musicgpt|chatllm/i.test(u))).toBe(false);
 });

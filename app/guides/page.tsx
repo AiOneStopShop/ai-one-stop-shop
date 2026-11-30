@@ -6,7 +6,8 @@ import { GUIDES } from '@/lib/guides';
 
 export const metadata: Metadata = {
   title: 'AI tool guides',
-  description: 'Short, honest guides to the best AI tools for teachers, small business, writers, students, $20 budgets and free use.',
+  description:
+    'Short, honest guides to AI tools for teachers, small business, trades, real estate agents, writers, students, a $20 budget, and free use.',
   alternates: { canonical: '/guides' },
 };
 

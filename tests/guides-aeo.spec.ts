@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { GUIDES, getGuide } from '../lib/guides';
 import {
@@ -122,6 +123,75 @@ test('FAQ JSON-LD answer text equals the visible FAQ text', () => {
   });
   const how = parsed.mainEntity.find((q: { name: string }) => q.name === 'How did you choose these tools?');
   expect(how.acceptedAnswer.text).toContain(`<a href="${BASE}/disclosure">How we make money</a>`);
+});
+
+test('trades and real estate start guides use only fitting published jobs', () => {
+  const trades = getGuide('where-should-a-trades-business-start-with-ai')!;
+  const agent = getGuide('where-should-a-real-estate-agent-start-with-ai')!;
+  expect(trades.title).toBe('Where should a trades business start with AI?');
+  expect(agent.title).toBe('Where should a real estate agent start with AI?');
+  expect(trades.picks.map((pick) => pick.slug)).toEqual([
+    'goodcall',
+    'jobber',
+    'nicejob',
+    'smith-ai-receptionist',
+  ]);
+  expect(agent.picks.map((pick) => pick.slug)).toEqual([
+    'listing-ai',
+    'goodcall',
+    'nicejob',
+    'smith-ai-receptionist',
+  ]);
+
+  const blob = JSON.stringify([trades, agent]);
+  expect(blob).not.toMatch(/housecall|servicetitan|podium|\bhandy\b|buddy|kati|sarah chen|marcus johnson|emily rodriguez/i);
+  expect(blob).not.toMatch(/\$\d/);
+  expect(blob).not.toMatch(/cleaning/i);
+
+  const jobber = trades.picks.find((pick) => pick.slug === 'jobber')!;
+  expect(jobber.task).toMatch(/quotes, invoices, and scheduling/i);
+  expect(jobber.why).toMatch(/field-service software/i);
+  expect(jobber.why).toMatch(/optional AI tools/i);
+  expect(jobber.why).toMatch(/without using those AI tools/i);
+  expect(jobber.why).not.toMatch(/AI-only|AI receptionist/i);
+  expect(jobber.task).not.toMatch(/call|phone|receptionist/i);
+
+  expect(trades.note).toMatch(/don\u2019t list a tool for social posts for a trades business yet/i);
+  expect(agent.note).toMatch(/don\u2019t list a tool for offers or contracts yet/i);
+  expect(trades.problem.join(' ')).toMatch(/oneTomorrow/);
+  expect(agent.problem.join(' ')).toMatch(/oneTomorrow/);
+  expect(trades.extraFaq?.[0].answer).toMatch(/not tax, legal, licensing, or insurance advice/i);
+  expect(agent.related.map((link) => link.href)).toContain(`/guides/${trades.slug}`);
+  expect(trades.related.map((link) => link.href)).toContain(`/guides/${agent.slug}`);
+
+  const priced = guideFaq(
+    trades,
+    trades.picks.map((pick) => ({
+      pick,
+      tool: {
+        slug: pick.slug,
+        name: pick.slug,
+        tagline: null,
+        pricing_summary: 'Catalog price for ' + pick.slug,
+        has_free_tier: false,
+        last_verified_at: '2026-11-29T00:00:00Z',
+      },
+    }))
+  );
+  expect(priced.length).toBeLessThanOrEqual(5);
+  expect(priced.map((item) => item.answer).join(' ')).toContain('Catalog price for jobber');
+  expect(priced.map((item) => item.answer).join(' ')).toMatch(/not tax, legal, licensing, or insurance advice/);
+
+  const home = readFileSync('app/page.tsx', 'utf8');
+  const finder = readFileSync('app/finder/FinderClient.tsx', 'utf8');
+  const claire = readFileSync('app/personas/[slug]/page.tsx', 'utf8');
+  for (const source of [home, finder]) {
+    expect(source).toContain('/guides/where-should-a-trades-business-start-with-ai');
+    expect(source).toContain('/guides/where-should-a-real-estate-agent-start-with-ai');
+  }
+  expect(claire).toContain("persona.slug === 'claire'");
+  expect(claire).toContain('/guides/where-should-a-trades-business-start-with-ai');
+  expect(home).toContain('href="/finder?situation=business"');
 });
 
 test('guide copy has no unverified claims flagged in legal review', () => {

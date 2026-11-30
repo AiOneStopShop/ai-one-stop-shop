@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const routes = ['/', '/tools', '/categories', '/finder', '/submit', '/compare', '/personas', '/budget', '/admin/login', '/guides', '/guides/best-ai-tools-for-teachers'];
+const routes = ['/', '/tools', '/categories', '/finder', '/submit', '/compare', '/personas', '/budget', '/admin/login', '/guides', '/guides/best-ai-tools-for-teachers', '/guides/where-should-a-trades-business-start-with-ai', '/guides/where-should-a-real-estate-agent-start-with-ai'];
 
 test.describe('Dolly a11y routes', () => {
   test.beforeEach(async ({ page }) => {

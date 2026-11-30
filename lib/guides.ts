@@ -203,6 +203,102 @@ export const GUIDES: Guide[] = [
       { href: '/guides/ai-tools-under-20-a-month', label: 'AI tools for $20 a month or less' },
     ],
   },
+  {
+    slug: 'where-should-a-trades-business-start-with-ai',
+    topic: 'AI tools for a trades business',
+    audience: 'Trades',
+    title: 'Where should a trades business start with AI?',
+    question: 'Which job should a roofing, HVAC, plumbing, landscaping, or small construction business try first?',
+    metaDescription:
+      'A short start for roofing, HVAC, plumbing, landscaping, and small construction: missed calls, quotes, invoices, and reviews, with prices from our catalog.',
+    problem: [
+      'You run a roofing, HVAC, plumbing, landscaping, or small construction business. The phone rings while you are on a job. Quotes and invoices wait until later. A finished job does not turn into a review on its own.',
+      'We are oneTomorrow. AI is a partner for those jobs. You still set the price, talk to the customer, and approve what goes out. Start with one job below. Each price is read from our catalog.',
+    ],
+    picks: [
+      {
+        slug: 'goodcall',
+        task: 'Missed calls while you are on a job',
+        why: 'Let an AI phone agent answer when you cannot pick up. You set the greeting, the questions, and who a caller can be transferred to. Goodcall tells the caller they are speaking with an AI assistant. You can review the call afterward. You decide what it is allowed to do.',
+      },
+      {
+        slug: 'jobber',
+        task: 'Quotes, invoices, and scheduling',
+        why: 'Jobber is field-service software for a trades business. Send the quote, schedule the job, and invoice the customer from one place. Optional AI tools are included if you want them later. You can send the quote and the invoice without using those AI tools. You set the price.',
+      },
+      {
+        slug: 'nicejob',
+        task: 'Reviews after the job',
+        why: 'Ask the customer for a review by text or email after the job. NiceJob sends those requests. Optional AI replies can draft a response. You can read each reply and approve it before it posts.',
+      },
+      {
+        slug: 'smith-ai-receptionist',
+        task: 'Missed calls when you want a person as backup',
+        why: 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a receptionist. You set the greeting callers hear.',
+      },
+    ],
+    note:
+      'We don\u2019t list a tool for social posts for a trades business yet. This is general information, not tax, legal, licensing, or insurance advice.',
+    extraFaq: [
+      {
+        question: 'Is this tax, legal, licensing, or insurance advice?',
+        answer:
+          'No. This guide is general information to help you pick a first tool. It is not tax, legal, licensing, or insurance advice. You still decide what to send and what to charge.',
+      },
+    ],
+    related: [
+      { href: '/guides/where-should-a-real-estate-agent-start-with-ai', label: 'Where a real estate agent should start' },
+      { href: '/guides/best-ai-tools-for-small-business', label: 'AI tools for a small business' },
+    ],
+  },
+  {
+    slug: 'where-should-a-real-estate-agent-start-with-ai',
+    topic: 'AI tools for a real estate agent',
+    audience: 'Real estate',
+    title: 'Where should a real estate agent start with AI?',
+    question: 'Which job should a real estate agent try first?',
+    metaDescription:
+      'A short start for a real estate agent: listing descriptions, social posts, virtual staging, missed calls, and reviews, with prices from our catalog.',
+    problem: [
+      'You show homes, write listings, and try to catch the phone between appointments. A listing still needs a description and a post. Calls still come in while you are with a client.',
+      'We are oneTomorrow. AI is a partner for those jobs. You check the words before they go out. You are still the agent your client hired. Start with one job below. Each price is read from our catalog.',
+    ],
+    picks: [
+      {
+        slug: 'listing-ai',
+        task: 'Listing descriptions, social posts, and virtual staging',
+        why: 'Draft the listing description and a social post for one listing, then read both before you publish. ListingAI can also virtually stage the listing photos. You approve what goes out.',
+      },
+      {
+        slug: 'goodcall',
+        task: 'Missed calls while you are with a client',
+        why: 'Let an AI phone agent answer while you are in a showing or a meeting. You set the greeting, the questions, and who a caller can be transferred to. Goodcall tells the caller they are speaking with an AI assistant. You decide what it is allowed to do.',
+      },
+      {
+        slug: 'nicejob',
+        task: 'Reviews from clients',
+        why: 'Ask for a review by text or email after you help a client. NiceJob sends those requests. Optional AI replies can draft a response. You can read each reply and approve it before it posts.',
+      },
+      {
+        slug: 'smith-ai-receptionist',
+        task: 'Missed calls when you want a person as backup',
+        why: 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a receptionist. You set the greeting callers hear.',
+      },
+    ],
+    note:
+      'We don\u2019t list a tool for offers or contracts yet. This is general information, not tax, legal, licensing, or insurance advice.',
+    extraFaq: [
+      {
+        question: 'Is this tax, legal, licensing, or insurance advice?',
+        answer:
+          'No. This guide is general information to help you pick a first tool. It is not tax, legal, licensing, or insurance advice. You still decide what to send and what to charge.',
+      },
+    ],
+    related: [
+      { href: '/guides/where-should-a-trades-business-start-with-ai', label: 'Where a trades business should start' },
+      { href: '/guides/best-ai-tools-for-small-business', label: 'AI tools for a small business' },
+    ],
+  },
 ];
 
 export const BANNED_SLUG_PATTERN = /(monica|musicgpt|chatllm)/i;

@@ -144,7 +144,7 @@ test('trades and real estate start guides use only fitting published jobs', () =
   ]);
 
   const blob = JSON.stringify([trades, agent]);
-  expect(blob).not.toMatch(/housecall|servicetitan|podium|\bhandy\b|buddy|kati|sarah chen|marcus johnson|emily rodriguez/i);
+  expect(blob).not.toMatch(/housecall|servicetitan|podium|\bhandy\b|buddy|kati|katica|bartolec|sarah chen|marcus johnson|emily rodriguez/i);
   expect(blob).not.toMatch(/\$\d/);
   expect(blob).not.toMatch(/cleaning/i);
 
@@ -157,8 +157,25 @@ test('trades and real estate start guides use only fitting published jobs', () =
   expect(jobber.why).not.toMatch(/\$\d/);
   expect(jobber.task).not.toMatch(/call|phone|receptionist/i);
 
-  expect(trades.note).toMatch(/don\u2019t list a tool for social posts for a trades business yet/i);
-  expect(agent.note).toMatch(/don\u2019t list a tool for offers or contracts yet/i);
+  const recordingNote = 'If you use an AI phone agent, set the greeting to tell callers they are talking with an AI and that the call is recorded. Some states, including Washington and California, require everyone on a call to agree before it is recorded. This is general information, not tax, legal, licensing, or insurance advice.';
+  expect(trades.note).toBe('We don\u2019t list a tool for social posts for a trades business yet. ' + recordingNote);
+  expect(agent.note).toBe('We don\u2019t list a tool for offers or contracts yet. ' + recordingNote);
+
+  const goodcallTrades = trades.picks.find((pick) => pick.slug === 'goodcall')!;
+  const goodcallAgent = agent.picks.find((pick) => pick.slug === 'goodcall')!;
+  expect(goodcallTrades.why).toBe('Let an AI phone agent answer when you cannot pick up. You set the greeting, the questions, and who a caller can be transferred to. Goodcall says callers are told they are speaking with an AI assistant. Every call is recorded, so you can review it afterward. Keep the AI and recording notice in your greeting. You decide what it is allowed to do.');
+  expect(goodcallAgent.why).toBe('Let an AI phone agent answer while you are in a showing or a meeting. You set the greeting, the questions, and who a caller can be transferred to. Goodcall says callers are told they are speaking with an AI assistant. Calls are recorded, so keep the AI and recording notice in your greeting. You decide what it is allowed to do.');
+
+  const reviewAsk = 'Ask every customer, not only the happy ones, and don\u2019t offer a reward for a good review.';
+  const nicejobTrades = trades.picks.find((pick) => pick.slug === 'nicejob')!;
+  const nicejobAgent = agent.picks.find((pick) => pick.slug === 'nicejob')!;
+  expect(nicejobTrades.why).toBe('Ask the customer for a review by text or email after the job. NiceJob sends those requests. Optional AI replies, on the Pro plan, can draft a response. Turn on approval mode so you read and approve each reply before it posts. Without it, replies post on their own. ' + reviewAsk);
+  expect(nicejobAgent.why).toBe('Ask the customer for a review by text or email after you help a client. NiceJob sends those requests. Optional AI replies, on the Pro plan, can draft a response. Turn on approval mode so you read and approve each reply before it posts. Without it, replies post on their own. ' + reviewAsk);
+
+  const smith = 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a live receptionist. Some live-agent help is a per-call add-on, so check what your plan includes. You set the greeting callers hear. Use it to tell callers they are talking with an AI and that the call is recorded.';
+  expect(trades.picks.find((pick) => pick.slug === 'smith-ai-receptionist')!.why).toBe(smith);
+  expect(agent.picks.find((pick) => pick.slug === 'smith-ai-receptionist')!.why).toBe(smith);
+  expect(agent.picks.find((pick) => pick.slug === 'listing-ai')!.why).toBe('Draft the listing description and a social post for one listing, then read both before you publish. Describe the home, not the kind of buyer it suits, and check every fact. You are still responsible for a fair, accurate listing. ListingAI can also virtually stage the listing photos. If you use staged photos, label them the way your MLS and state require. You approve what goes out.');
   expect(trades.problem.join(' ')).toMatch(/oneTomorrow/);
   expect(agent.problem.join(' ')).toMatch(/oneTomorrow/);
   expect(trades.extraFaq?.[0].answer).toMatch(/not tax, legal, licensing, or insurance advice/i);
@@ -198,6 +215,9 @@ test('trades and real estate start guides use only fitting published jobs', () =
   expect(blob).not.toMatch(/\d+ of the \d+ picks/);
 
   const page = readFileSync('app/guides/[slug]/page.tsx', 'utf8');
+  expect(page).toContain('role="list"');
+  expect(home).toContain('role="list"');
+  expect(finder).toContain('role="list"');
   expect(page).toContain("Why it&apos;s here:");
   expect(page).toContain('className="text-green hover:underline focus-ring rounded"');
   expect(page).toContain('className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded"');
@@ -227,15 +247,16 @@ test('free-plan count is computed from live has_free_tier flags', () => {
   expect(none).not.toMatch(/free plan/i);
 
   const one = guideAnswer(trades, rows([false, false, false, true]))!;
-  expect(one).toContain('1 of the 4 picks lists a free plan');
+  expect(one).toContain('1 of the 4 picks lists a free plan on its pricing page');
+  expect(one).not.toContain('their pricing page');
   expect(one).not.toContain('2 of the 4');
   expect(one).not.toContain('3 of the 4');
 
   const two = guideAnswer(trades, rows([true, false, false, true]))!;
-  expect(two).toContain('2 of the 4 picks list a free plan');
+  expect(two).toContain('2 of the 4 picks list a free plan on their pricing page');
 
   const three = guideAnswer(trades, rows([true, false, true, true]))!;
-  expect(three).toContain('3 of the 4 picks list a free plan');
+  expect(three).toContain('3 of the 4 picks list a free plan on their pricing page');
 
   const guideSource = readFileSync('lib/guides.ts', 'utf8');
   const answerSource = readFileSync('lib/guide-content.ts', 'utf8');

@@ -219,7 +219,7 @@ export const GUIDES: Guide[] = [
       {
         slug: 'goodcall',
         task: 'Missed calls while you are on a job',
-        why: 'Let an AI phone agent answer when you cannot pick up. You set the greeting, the questions, and who a caller can be transferred to. Goodcall tells the caller they are speaking with an AI assistant. You can review the call afterward. You decide what it is allowed to do.',
+        why: 'Let an AI phone agent answer when you cannot pick up. You set the greeting, the questions, and who a caller can be transferred to. Goodcall says callers are told they are speaking with an AI assistant. Every call is recorded, so you can review it afterward. Keep the AI and recording notice in your greeting. You decide what it is allowed to do.',
       },
       {
         slug: 'jobber',
@@ -229,16 +229,16 @@ export const GUIDES: Guide[] = [
       {
         slug: 'nicejob',
         task: 'Reviews after the job',
-        why: 'Ask the customer for a review by text or email after the job. NiceJob sends those requests. Optional AI replies can draft a response. You can read each reply and approve it before it posts.',
+        why: 'Ask the customer for a review by text or email after the job. NiceJob sends those requests. Optional AI replies, on the Pro plan, can draft a response. Turn on approval mode so you read and approve each reply before it posts. Without it, replies post on their own. Ask every customer, not only the happy ones, and don\u2019t offer a reward for a good review.',
       },
       {
         slug: 'smith-ai-receptionist',
         task: 'Missed calls when you want a person as backup',
-        why: 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a receptionist. You set the greeting callers hear.',
+        why: 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a live receptionist. Some live-agent help is a per-call add-on, so check what your plan includes. You set the greeting callers hear. Use it to tell callers they are talking with an AI and that the call is recorded.',
       },
     ],
     note:
-      'We don\u2019t list a tool for social posts for a trades business yet. This is general information, not tax, legal, licensing, or insurance advice.',
+      'We don\u2019t list a tool for social posts for a trades business yet. If you use an AI phone agent, set the greeting to tell callers they are talking with an AI and that the call is recorded. Some states, including Washington and California, require everyone on a call to agree before it is recorded. This is general information, not tax, legal, licensing, or insurance advice.',
     extraFaq: [
       {
         question: 'Is this tax, legal, licensing, or insurance advice?',
@@ -267,26 +267,26 @@ export const GUIDES: Guide[] = [
       {
         slug: 'listing-ai',
         task: 'Listing descriptions, social posts, and virtual staging',
-        why: 'Draft the listing description and a social post for one listing, then read both before you publish. ListingAI can also virtually stage the listing photos. You approve what goes out.',
+        why: 'Draft the listing description and a social post for one listing, then read both before you publish. Describe the home, not the kind of buyer it suits, and check every fact. You are still responsible for a fair, accurate listing. ListingAI can also virtually stage the listing photos. If you use staged photos, label them the way your MLS and state require. You approve what goes out.',
       },
       {
         slug: 'goodcall',
         task: 'Missed calls while you are with a client',
-        why: 'Let an AI phone agent answer while you are in a showing or a meeting. You set the greeting, the questions, and who a caller can be transferred to. Goodcall tells the caller they are speaking with an AI assistant. You decide what it is allowed to do.',
+        why: 'Let an AI phone agent answer while you are in a showing or a meeting. You set the greeting, the questions, and who a caller can be transferred to. Goodcall says callers are told they are speaking with an AI assistant. Calls are recorded, so keep the AI and recording notice in your greeting. You decide what it is allowed to do.',
       },
       {
         slug: 'nicejob',
         task: 'Reviews from clients',
-        why: 'Ask for a review by text or email after you help a client. NiceJob sends those requests. Optional AI replies can draft a response. You can read each reply and approve it before it posts.',
+        why: 'Ask the customer for a review by text or email after you help a client. NiceJob sends those requests. Optional AI replies, on the Pro plan, can draft a response. Turn on approval mode so you read and approve each reply before it posts. Without it, replies post on their own. Ask every customer, not only the happy ones, and don\u2019t offer a reward for a good review.',
       },
       {
         slug: 'smith-ai-receptionist',
         task: 'Missed calls when you want a person as backup',
-        why: 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a receptionist. You set the greeting callers hear.',
+        why: 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a live receptionist. Some live-agent help is a per-call add-on, so check what your plan includes. You set the greeting callers hear. Use it to tell callers they are talking with an AI and that the call is recorded.',
       },
     ],
     note:
-      'We don\u2019t list a tool for offers or contracts yet. This is general information, not tax, legal, licensing, or insurance advice.',
+      'We don\u2019t list a tool for offers or contracts yet. If you use an AI phone agent, set the greeting to tell callers they are talking with an AI and that the call is recorded. Some states, including Washington and California, require everyone on a call to agree before it is recorded. This is general information, not tax, legal, licensing, or insurance advice.',
     extraFaq: [
       {
         question: 'Is this tax, legal, licensing, or insurance advice?',

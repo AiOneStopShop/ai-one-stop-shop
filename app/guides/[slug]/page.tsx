@@ -154,7 +154,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
             phoneFirst ? (
               <>
                 <h2 id="pick-by-task" className="heading-2 mt-10 mb-4">Pick by task</h2>
-                <ul aria-labelledby="pick-by-task" className="md:hidden space-y-3 list-none m-0 p-0" data-testid="guide-task-stack">
+                <ul role="list" aria-labelledby="pick-by-task" className="md:hidden space-y-3 list-none m-0 p-0" data-testid="guide-task-stack">
                   {taskRows.map((row) => (
                     <li key={row.slug} className="rounded-2xl border border-line bg-white p-4">
                       <p className="font-semibold mb-1">{row.task}</p>
@@ -181,7 +181,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                         <tr key={row.slug} className="border-t border-line align-top">
                           <td className="px-4 py-3">{row.task}</td>
                           <th scope="row" className="px-4 py-3 font-medium">
-                            <Link href={`/tools/${row.slug}`} className="text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
+                            <Link href={`/tools/${row.slug}`} className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
                           </th>
                           <td className="px-4 py-3">{row.freePlan}</td>
                           <td className="px-4 py-3">{row.price}</td>
@@ -265,8 +265,8 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                   return (
                     <li key={tool.slug} className="rounded-2xl border border-line bg-white p-5 md:p-6">
                       <h3 className="heading-3 mb-1">
-                        <span className="text-soft mr-2">{index + 1}.</span>
-                        <Link href={`/tools/${tool.slug}`} className="inline-flex items-center min-h-[44px] text-green hover:underline focus-ring rounded">{tool.name}</Link>
+                        <span className="text-soft mr-2">{index + 1}. </span>
+                        {tool.name}
                       </h3>
                       {tool.tagline && <p className="text-soft text-sm mb-3">{tool.tagline}</p>}
                       <p className="mb-2"><strong>The job:</strong> {pick.task}</p>
@@ -281,7 +281,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                 return (
                   <li key={tool.slug} className="rounded-2xl border border-line bg-white p-5 md:p-6">
                     <h3 className="heading-3 mb-1">
-                      <span className="text-soft mr-2">{index + 1}.</span>
+                      <span className="text-soft mr-2">{index + 1}. </span>
                       <Link href={`/tools/${tool.slug}`} className="text-green hover:underline focus-ring rounded">{tool.name}</Link>
                     </h3>
                     {tool.tagline && <p className="text-soft text-sm mb-3">{tool.tagline}</p>}

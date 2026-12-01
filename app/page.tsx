@@ -162,7 +162,7 @@ export default async function HomePage() {
           </div>
 
           <nav aria-label="More ways to start" className="mb-6">
-            <ul className="flex flex-col gap-1 list-none m-0 p-0">
+            <ul role="list" className="flex flex-col gap-1 list-none m-0 p-0">
               <li>
                 <Link href="/guides/where-should-a-trades-business-start-with-ai" className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">
                   Run a trades business? See where to start with AI

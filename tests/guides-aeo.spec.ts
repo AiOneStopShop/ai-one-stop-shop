@@ -216,6 +216,8 @@ test('trades and real estate start guides use only fitting published jobs', () =
 
   const page = readFileSync('app/guides/[slug]/page.tsx', 'utf8');
   expect(page).toContain('role="list"');
+  expect(page).toContain('<ol role={phoneFirst ? \'list\' : undefined} className="space-y-6 list-none m-0 p-0">');
+  expect(page.slice(page.indexOf('Our picks'))).not.toContain('role="list"');
   expect(home).toContain('role="list"');
   expect(finder).toContain('role="list"');
   expect(page).toContain("Why it&apos;s here:");

@@ -251,7 +251,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
           {picks.length === 0 ? (
             <p className="text-soft">The catalog is unavailable right now. Please <Link href="/tools" className="text-green underline">browse all tools</Link>.</p>
           ) : (
-            <ol className="space-y-6 list-none m-0 p-0">
+            <ol role={phoneFirst ? 'list' : undefined} className="space-y-6 list-none m-0 p-0">
               {picks.map(({ pick, tool }, index) => {
                 const checked = formatDate(tool.last_verified_at);
                 const priceLine = (

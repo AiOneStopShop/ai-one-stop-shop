@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { GUIDES, getGuide } from '../lib/guides';
 import {
@@ -122,6 +123,150 @@ test('FAQ JSON-LD answer text equals the visible FAQ text', () => {
   });
   const how = parsed.mainEntity.find((q: { name: string }) => q.name === 'How did you choose these tools?');
   expect(how.acceptedAnswer.text).toContain(`<a href="${BASE}/disclosure">How we make money</a>`);
+});
+
+test('trades and real estate start guides use only fitting published jobs', () => {
+  const trades = getGuide('where-should-a-trades-business-start-with-ai')!;
+  const agent = getGuide('where-should-a-real-estate-agent-start-with-ai')!;
+  expect(trades.title).toBe('Where should a trades business start with AI?');
+  expect(agent.title).toBe('Where should a real estate agent start with AI?');
+  expect(trades.picks.map((pick) => pick.slug)).toEqual([
+    'goodcall',
+    'jobber',
+    'nicejob',
+    'smith-ai-receptionist',
+  ]);
+  expect(agent.picks.map((pick) => pick.slug)).toEqual([
+    'listing-ai',
+    'goodcall',
+    'nicejob',
+    'smith-ai-receptionist',
+  ]);
+
+  const blob = JSON.stringify([trades, agent]);
+  expect(blob).not.toMatch(/housecall|servicetitan|podium|\bhandy\b|buddy|kati|katica|bartolec|sarah chen|marcus johnson|emily rodriguez/i);
+  expect(blob).not.toMatch(/\$\d/);
+  expect(blob).not.toMatch(/cleaning/i);
+
+  const jobber = trades.picks.find((pick) => pick.slug === 'jobber')!;
+  expect(jobber.task).toMatch(/quotes, invoices, and scheduling/i);
+  expect(jobber.why).toMatch(/field-service software/i);
+  expect(jobber.why).toMatch(/Jobber also offers optional AI tools\. Some, like the AI Receptionist, cost extra on Core\. You can send quotes and invoices without them\./);
+  expect(jobber.why).not.toMatch(/included if you want them later/i);
+  expect(jobber.why).not.toMatch(/AI-only/i);
+  expect(jobber.why).not.toMatch(/\$\d/);
+  expect(jobber.task).not.toMatch(/call|phone|receptionist/i);
+
+  const recordingNote = 'If you use an AI phone agent, set the greeting to tell callers they are talking with an AI and that the call is recorded. Some states, including Washington and California, require everyone on a call to agree before it is recorded. This is general information, not tax, legal, licensing, or insurance advice.';
+  expect(trades.note).toBe('We don\u2019t list a tool for social posts for a trades business yet. ' + recordingNote);
+  expect(agent.note).toBe('We don\u2019t list a tool for offers or contracts yet. ' + recordingNote);
+
+  const goodcallTrades = trades.picks.find((pick) => pick.slug === 'goodcall')!;
+  const goodcallAgent = agent.picks.find((pick) => pick.slug === 'goodcall')!;
+  expect(goodcallTrades.why).toBe('Let an AI phone agent answer when you cannot pick up. You set the greeting, the questions, and who a caller can be transferred to. Goodcall says callers are told they are speaking with an AI assistant. Every call is recorded, so you can review it afterward. Keep the AI and recording notice in your greeting. You decide what it is allowed to do.');
+  expect(goodcallAgent.why).toBe('Let an AI phone agent answer while you are in a showing or a meeting. You set the greeting, the questions, and who a caller can be transferred to. Goodcall says callers are told they are speaking with an AI assistant. Calls are recorded, so keep the AI and recording notice in your greeting. You decide what it is allowed to do.');
+
+  const reviewAsk = 'Ask every customer, not only the happy ones, and don\u2019t offer a reward for a good review.';
+  const nicejobTrades = trades.picks.find((pick) => pick.slug === 'nicejob')!;
+  const nicejobAgent = agent.picks.find((pick) => pick.slug === 'nicejob')!;
+  expect(nicejobTrades.why).toBe('Ask the customer for a review by text or email after the job. NiceJob sends those requests. Optional AI replies, on the Pro plan, can draft a response. Turn on approval mode so you read and approve each reply before it posts. Without it, replies post on their own. ' + reviewAsk);
+  expect(nicejobAgent.why).toBe('Ask the customer for a review by text or email after you help a client. NiceJob sends those requests. Optional AI replies, on the Pro plan, can draft a response. Turn on approval mode so you read and approve each reply before it posts. Without it, replies post on their own. ' + reviewAsk);
+
+  const smith = 'Use this when a call may need a person to step in. Smith.ai answers the call and asks questions so you know what the caller needs. You can train it and try it before it takes live calls. If a call needs a person, it can be transferred to a live receptionist. Some live-agent help is a per-call add-on, so check what your plan includes. You set the greeting callers hear. Use it to tell callers they are talking with an AI and that the call is recorded.';
+  expect(trades.picks.find((pick) => pick.slug === 'smith-ai-receptionist')!.why).toBe(smith);
+  expect(agent.picks.find((pick) => pick.slug === 'smith-ai-receptionist')!.why).toBe(smith);
+  expect(agent.picks.find((pick) => pick.slug === 'listing-ai')!.why).toBe('Draft the listing description and a social post for one listing, then read both before you publish. Describe the home, not the kind of buyer it suits, and check every fact. You are still responsible for a fair, accurate listing. ListingAI can also virtually stage the listing photos. If you use staged photos, label them the way your MLS and state require. You approve what goes out.');
+  expect(trades.problem.join(' ')).toMatch(/oneTomorrow/);
+  expect(agent.problem.join(' ')).toMatch(/oneTomorrow/);
+  expect(trades.extraFaq?.[0].answer).toMatch(/not tax, legal, licensing, or insurance advice/i);
+  expect(agent.related.map((link) => link.href)).toContain(`/guides/${trades.slug}`);
+  expect(trades.related.map((link) => link.href)).toContain(`/guides/${agent.slug}`);
+
+  const priced = guideFaq(
+    trades,
+    trades.picks.map((pick) => ({
+      pick,
+      tool: {
+        slug: pick.slug,
+        name: pick.slug,
+        tagline: null,
+        pricing_summary: 'Catalog price for ' + pick.slug,
+        has_free_tier: false,
+        last_verified_at: '2026-11-29T00:00:00Z',
+      },
+    }))
+  );
+  expect(priced.length).toBeLessThanOrEqual(5);
+  expect(priced.map((item) => item.answer).join(' ')).toContain('Catalog price for jobber');
+  expect(priced.map((item) => item.answer).join(' ')).toMatch(/not tax, legal, licensing, or insurance advice/);
+
+  const home = readFileSync('app/page.tsx', 'utf8');
+  const finder = readFileSync('app/finder/FinderClient.tsx', 'utf8');
+  const claire = readFileSync('app/personas/[slug]/page.tsx', 'utf8');
+  for (const source of [home, finder]) {
+    expect(source).toContain('/guides/where-should-a-trades-business-start-with-ai');
+    expect(source).toContain('/guides/where-should-a-real-estate-agent-start-with-ai');
+  }
+  expect(claire).toContain("persona.slug === 'claire'");
+  expect(claire).toContain('/guides/where-should-a-trades-business-start-with-ai');
+  expect(home).toContain('href="/finder?situation=business"');
+  expect(finder).toContain("{situation === 'business' && (");
+  expect(finder).not.toContain("{useCase === 'productivity' && (");
+  expect(blob).not.toMatch(/\d+ of the \d+ picks/);
+
+  const page = readFileSync('app/guides/[slug]/page.tsx', 'utf8');
+  expect(page).toContain('role="list"');
+  expect(page).toContain('<ol role={phoneFirst ? \'list\' : undefined} className="space-y-6 list-none m-0 p-0">');
+  expect(page.slice(page.indexOf('Our picks'))).not.toContain('role="list"');
+  expect(home).toContain('role="list"');
+  expect(finder).toContain('role="list"');
+  expect(page).toContain("Why it&apos;s here:");
+  expect(page).toContain('className="text-green hover:underline focus-ring rounded"');
+  expect(page).toContain('className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded"');
+  expect(page).toContain('Prices are the first plan listed in our catalog.');
+  expect(page).toContain('The price is left off this list. The full price is on each pick card below.');
+  expect(page).not.toContain('opening of the catalog summary');
+  expect(page).not.toMatch(/phoneFirst \? \(/);
+  const existingCard = page.slice(page.indexOf("Why it&apos;s here:"));
+  expect(existingCard).not.toContain('min-h-[44px]');
+});
+
+test('free-plan count is computed from live has_free_tier flags', () => {
+  const trades = getGuide('where-should-a-trades-business-start-with-ai')!;
+  const rows = (flags: Array<boolean | null>) =>
+    trades.picks.map((pick, index) => ({
+      pick,
+      tool: {
+        slug: pick.slug,
+        name: pick.slug,
+        tagline: null,
+        pricing_summary: 'Catalog price for ' + pick.slug,
+        has_free_tier: flags[index],
+        last_verified_at: '2026-11-29T00:00:00Z',
+      },
+    }));
+
+  const none = guideAnswer(trades, rows([false, false, false, false]))!;
+  expect(none).not.toMatch(/\d+ of the \d+ picks/);
+  expect(none).not.toMatch(/free plan/i);
+
+  const one = guideAnswer(trades, rows([false, false, false, true]))!;
+  expect(one).toContain('1 of the 4 picks lists a free plan on its pricing page');
+  expect(one).not.toContain('their pricing page');
+  expect(one).not.toContain('2 of the 4');
+  expect(one).not.toContain('3 of the 4');
+
+  const two = guideAnswer(trades, rows([true, false, false, true]))!;
+  expect(two).toContain('2 of the 4 picks list a free plan on their pricing page');
+
+  const three = guideAnswer(trades, rows([true, false, true, true]))!;
+  expect(three).toContain('3 of the 4 picks list a free plan on their pricing page');
+
+  const guideSource = readFileSync('lib/guides.ts', 'utf8');
+  const answerSource = readFileSync('lib/guide-content.ts', 'utf8');
+  expect(guideSource).not.toMatch(/\d+ of the \d+ picks/);
+  expect(answerSource).toContain('tool.has_free_tier === true');
+  expect(answerSource).not.toMatch(/goodcall/i);
 });
 
 test('guide copy has no unverified claims flagged in legal review', () => {

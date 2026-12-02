@@ -158,6 +158,17 @@ export default async function PersonaPage(props: {
             )}
           </div>
 
+          {persona.slug === 'claire' && (
+            <p className="mb-8 -mt-4">
+              <Link
+                href="/guides/where-should-a-trades-business-start-with-ai"
+                className="inline-flex items-center min-h-[44px] underline underline-offset-2 focus-ring rounded"
+              >
+                Run a trades business? See where to start with AI
+              </Link>
+            </p>
+          )}
+
           <PriceHonesty className="mb-8" />
           <ToolkitResults
             result={result}

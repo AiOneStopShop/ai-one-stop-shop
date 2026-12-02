@@ -84,6 +84,9 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
   const answer = guideAnswer(guide, picks);
   const taskRows = guideTaskRows(picks);
   const faq = guideFaq(guide, picks);
+  const phoneFirst =
+    guide.slug === 'where-should-a-trades-business-start-with-ai' ||
+    guide.slug === 'where-should-a-real-estate-agent-start-with-ai';
   const pageSchema = generateGuidePageSchema({
     slug: guide.slug,
     title: guide.title,
@@ -205,22 +208,42 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
           {picks.length === 0 ? (
             <p className="text-soft">The catalog is unavailable right now. Please <Link href="/tools" className="text-green underline">browse all tools</Link>.</p>
           ) : (
-            <ol className="space-y-6 list-none m-0 p-0">
+            <ol role={phoneFirst ? 'list' : undefined} className="space-y-6 list-none m-0 p-0">
               {picks.map(({ pick, tool }, index) => {
                 const checked = formatDate(tool.last_verified_at);
+                const priceLine = (
+                  <p className="text-sm">
+                    <strong>Price:</strong> {tool.pricing_summary || 'See the pricing page'}
+                    {tool.has_free_tier ? ' · Has a free plan' : ''}
+                    {checked ? <span className="text-soft"> (last checked {checked})</span> : <span className="text-soft"> ({PRICE_NOT_CHECKED})</span>}
+                  </p>
+                );
+                if (phoneFirst) {
+                  return (
+                    <li key={tool.slug} className="rounded-2xl border border-line bg-white p-5 md:p-6">
+                      <h3 className="heading-3 mb-1">
+                        <span className="text-soft mr-2">{index + 1}. </span>
+                        {tool.name}
+                      </h3>
+                      {tool.tagline && <p className="text-soft text-sm mb-3">{tool.tagline}</p>}
+                      <p className="mb-2"><strong>The job:</strong> {pick.task}</p>
+                      <p className="mb-3"><strong>First step:</strong> {pick.why}</p>
+                      {priceLine}
+                      <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-1 mt-3 min-h-[44px] text-green font-medium hover:underline focus-ring rounded">
+                        See {tool.name} details <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                }
                 return (
                   <li key={tool.slug} className="rounded-2xl border border-line bg-white p-5 md:p-6">
                     <h3 className="heading-3 mb-1">
-                      <span className="text-soft mr-2">{index + 1}.</span>
+                      <span className="text-soft mr-2">{index + 1}. </span>
                       <Link href={`/tools/${tool.slug}`} className="text-green hover:underline focus-ring rounded">{tool.name}</Link>
                     </h3>
                     {tool.tagline && <p className="text-soft text-sm mb-3">{tool.tagline}</p>}
                     <p className="mb-3"><strong>Why it&apos;s here:</strong> {pick.why}</p>
-                    <p className="text-sm">
-                      <strong>Price:</strong> {tool.pricing_summary || 'See the pricing page'}
-                      {tool.has_free_tier ? ' · Has a free plan' : ''}
-                      {checked ? <span className="text-soft"> (last checked {checked})</span> : <span className="text-soft"> ({PRICE_NOT_CHECKED})</span>}
-                    </p>
+                    {priceLine}
                     <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded">
                       See {tool.name} details <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </Link>

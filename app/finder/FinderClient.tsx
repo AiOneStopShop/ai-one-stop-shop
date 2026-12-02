@@ -11,12 +11,17 @@ type UseCase = 'coding' | 'writing' | 'design' | 'productivity' | 'other';
 type Budget = 'free' | 'low' | 'medium' | 'high';
 type Experience = 'beginner' | 'intermediate' | 'advanced';
 
+const SITUATION_USE_CASE: Record<string, UseCase> = { work: 'writing', business: 'productivity', everyday: 'other' };
+
 export default function FinderClient({
   affiliates = {},
+  initialSituation = '',
 }: {
   affiliates?: AffiliateGoMap;
+  initialSituation?: string;
 }) {
-  const [useCase, setUseCase] = useState<UseCase | ''>('');
+  const [useCase, setUseCase] = useState<UseCase | ''>(SITUATION_USE_CASE[initialSituation] || '');
+  const [situation, setSituation] = useState(initialSituation);
   const [budget, setBudget] = useState<Budget | ''>('');
   const [experience, setExperience] = useState<Experience | ''>('');
   const [showResults, setShowResults] = useState(false);
@@ -26,9 +31,11 @@ export default function FinderClient({
 
   // Home page cards link here with ?situation=work|business|everyday; start from a sensible first answer.
   useEffect(() => {
-    const situation = new URLSearchParams(window.location.search).get('situation');
-    const map: Record<string, UseCase> = { work: 'writing', business: 'productivity', everyday: 'other' };
-    if (situation && map[situation]) setUseCase((current) => current || map[situation]);
+    const next = new URLSearchParams(window.location.search).get('situation') || '';
+    if (next && SITUATION_USE_CASE[next]) {
+      setUseCase((current) => current || SITUATION_USE_CASE[next]);
+    }
+    setSituation(next);
   }, []);
 
   useEffect(() => {
@@ -181,6 +188,22 @@ export default function FinderClient({
       />
       <section className="py-10 md:py-14">
         <div className="container-max max-w-2xl">
+          {situation === 'business' && (
+            <nav aria-label="Business guides" className="mb-6">
+              <ul role="list" className="flex flex-col gap-1 list-none m-0 p-0">
+                <li>
+                  <Link href="/guides/where-should-a-trades-business-start-with-ai" className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">
+                    Run a trades business? See where to start with AI
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/guides/where-should-a-real-estate-agent-start-with-ai" className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">
+                    Sell homes? See where an agent should start
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+          )}
           {!showResults ? (
             <form onSubmit={handleSubmit} className="card !p-6 md:!p-8 space-y-8">
               <fieldset ref={firstQuestionRef} tabIndex={-1} className="border-0 p-0 m-0 focus:outline-none">

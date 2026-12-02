@@ -131,7 +131,7 @@ export function guideAnswer(guide: Guide, entries: GuideEntry[]): string | null 
           : entries.length === 2
             ? ' Both list a free plan on their pricing page.'
             : ` All ${entries.length} picks list a free plan on their pricing page.`
-        : ` ${freeCount} of the ${entries.length} picks list a free plan on their pricing page.`;
+        : ` ${freeCount} of the ${entries.length} picks ${freeCount === 1 ? 'lists' : 'list'} a free plan on ${freeCount === 1 ? 'its' : 'their'} pricing page.`;
   return `The ${guide.topic} we suggest starting with are ${named}.${freeLine}`;
 }
 

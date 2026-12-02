@@ -129,6 +129,63 @@ test('guide copy has no unverified claims flagged in legal review', () => {
   expect(copy).not.toMatch(/small team of working teachers|ready to print|Weekly/);
 });
 
+test('pick by task stacks on a phone and stays a table on a wide screen', async ({ page }) => {
+  test.skip(!process.env.PLAYWRIGHT_BASE_URL, 'needs a running server');
+  const guides = ['/guides/best-ai-tools-for-teachers', '/guides/ai-tools-under-20-a-month'];
+
+  for (const path of guides) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const stack = page.getByTestId('guide-task-stack');
+    const table = page.getByTestId('guide-task-table');
+    await expect(stack).toBeVisible();
+    await expect(stack).toHaveAttribute('aria-labelledby', 'pick-by-task');
+    await expect(page.locator('#pick-by-task')).toHaveText('Pick by task');
+    await expect(table).toBeHidden();
+
+    const items = stack.locator('li');
+    const rows = table.locator('tbody tr');
+    const count = await items.count();
+    expect(count).toBeGreaterThan(0);
+    expect(await rows.count()).toBe(count);
+
+    for (let i = 0; i < count; i++) {
+      const item = items.nth(i);
+      const row = rows.nth(i);
+      const task = (await row.locator('td').nth(0).textContent())?.trim() ?? '';
+      const name = (await row.locator('th[scope="row"]').textContent())?.trim() ?? '';
+      const free = (await row.locator('td').nth(1).textContent())?.trim() ?? '';
+      const price = (await row.locator('td').nth(2).textContent())?.trim() ?? '';
+      const href = await row.locator('th[scope="row"] a').getAttribute('href');
+      await expect(item).toContainText(task);
+      const link = item.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', href!);
+      expect(href).toMatch(/^\/tools\//);
+      const box = await link.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      await expect(item).toContainText(`Free plan: ${free}`);
+      const shown = `${task}\n${name}\nFree plan: ${free}`;
+      if (price && !shown.includes(price)) {
+        expect(await item.innerText()).not.toContain(price);
+      }
+    }
+
+    const narrowNote = page.getByText('The price is left off this list. The full price is on each pick card below.');
+    const wideNote = page.getByText('Prices are the first plan listed in our catalog. Full pricing is in each pick below.');
+    await expect(narrowNote).toBeVisible();
+    await expect(wideNote).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(table).toBeVisible();
+    await expect(stack).toBeHidden();
+    await expect(table.locator('caption')).toContainText('with free plan and starting price');
+    await expect(table.locator('thead th[scope="col"]')).toHaveCount(4);
+    await expect(table.locator('tbody th[scope="row"]')).toHaveCount(count);
+    await expect(wideNote).toBeVisible();
+    await expect(narrowNote).toBeHidden();
+  }
+});
+
 test('visible guide FAQ matches FAQPage JSON-LD on the rendered page', async ({ page }) => {
   test.skip(!process.env.PLAYWRIGHT_BASE_URL, 'needs a running server');
   await page.goto('/guides/best-ai-tools-for-teachers');

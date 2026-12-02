@@ -224,7 +224,9 @@ test('trades and real estate start guides use only fitting published jobs', () =
   expect(page).toContain('className="text-green hover:underline focus-ring rounded"');
   expect(page).toContain('className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded"');
   expect(page).toContain('Prices are the first plan listed in our catalog.');
-  expect(page).toContain('opening of the catalog summary');
+  expect(page).toContain('The price is left off this list. The full price is on each pick card below.');
+  expect(page).not.toContain('opening of the catalog summary');
+  expect(page).not.toMatch(/phoneFirst \? \(/);
   const existingCard = page.slice(page.indexOf("Why it&apos;s here:"));
   expect(existingCard).not.toContain('min-h-[44px]');
 });

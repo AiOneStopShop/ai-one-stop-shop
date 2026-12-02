@@ -151,48 +151,6 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
           )}
 
           {taskRows.length > 0 && (
-            phoneFirst ? (
-              <>
-                <h2 id="pick-by-task" className="heading-2 mt-10 mb-4">Pick by task</h2>
-                <ul role="list" aria-labelledby="pick-by-task" className="md:hidden space-y-3 list-none m-0 p-0" data-testid="guide-task-stack">
-                  {taskRows.map((row) => (
-                    <li key={row.slug} className="rounded-2xl border border-line bg-white p-4">
-                      <p className="font-semibold mb-1">{row.task}</p>
-                      <p className="mb-1">
-                        <Link href={`/tools/${row.slug}`} className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
-                      </p>
-                      <p className="text-sm m-0">Free plan: {row.freePlan}</p>
-                    </li>
-                  ))}
-                </ul>
-                <div className="hidden md:block overflow-x-auto rounded-2xl border border-line bg-white">
-                  <table className="w-full text-sm text-left border-collapse" data-testid="guide-task-table">
-                    <caption className="sr-only">{guide.title}: which tool to try for each task, with free plan and a short catalog price</caption>
-                    <thead className="bg-cream-2">
-                      <tr>
-                        <th scope="col" className="px-4 py-3 font-semibold">Task</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Tool</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Free plan</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Price from</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {taskRows.map((row) => (
-                        <tr key={row.slug} className="border-t border-line align-top">
-                          <td className="px-4 py-3">{row.task}</td>
-                          <th scope="row" className="px-4 py-3 font-medium">
-                            <Link href={`/tools/${row.slug}`} className="inline-flex items-center min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
-                          </th>
-                          <td className="px-4 py-3">{row.freePlan}</td>
-                          <td className="px-4 py-3">{row.price}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="text-soft text-sm mt-2">On a small screen the table leaves the price off. On a wide screen, the short price is the opening of the catalog summary, which can include more than one plan. The full price is on each pick below.</p>
-              </>
-            ) : (
             <>
               <h2 id="pick-by-task" className="heading-2 mt-10 mb-4">Pick by task</h2>
               <ul
@@ -244,7 +202,6 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
               <p className="text-soft text-sm mt-2 md:hidden">The price is left off this list. The full price is on each pick card below.</p>
               <p className="text-soft text-sm mt-2 hidden md:block">Prices are the first plan listed in our catalog. Full pricing is in each pick below.</p>
             </>
-            )
           )}
 
           <h2 className="heading-2 mt-10 mb-6">Our picks</h2>

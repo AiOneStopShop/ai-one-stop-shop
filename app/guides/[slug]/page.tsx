@@ -190,7 +190,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                       <tr key={row.slug} className="border-t border-line align-top">
                         <td className="px-4 py-3">{row.task}</td>
                         <th scope="row" className="px-4 py-3 font-medium">
-                          <Link href={`/tools/${row.slug}`} className="text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
+                          <Link href={`/tools/${row.slug}`} className="inline-flex items-start min-h-[44px] text-green underline underline-offset-2 focus-ring rounded">{row.name}</Link>
                         </th>
                         <td className="px-4 py-3">{row.freePlan}</td>
                         <td className="px-4 py-3">{row.price}</td>

@@ -6,7 +6,7 @@
  * for word. Do not edit these strings without a new review. Sources: Dolly's category brief and
  * Lexi's review of the category drafts.
  *
- * Tags are the single source of truth for subcategories and the offline / human help / camera
+ * Tags are the single source of truth for subcategories and the offline / human help
  * or microphone filters, so the category works with the existing `tools.tags` column. The
  * free-text listing notes live in `tools.a11y_notes` (migration 033) and are display-only.
  */
@@ -17,9 +17,9 @@ export const A11Y_CATEGORY_SLUG = 'accessibility-assistive-ai';
 
 export const A11Y_TITLE = 'Accessibility & assistive AI tools';
 
-/** Lexi's edit of the category description (Dec 7, 2026). */
+/** Lexi's revised category description (Addendum 2, Dec 7, 2026). This constant is what the page shows; it does not come from the database row. */
 export const A11Y_DESCRIPTION =
-  "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Each listing says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. We show the date we read each page, and details can change.";
+  "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Each tool's page says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. Where we can, each tool's page shows the date we read it, and details can change.";
 
 /** Page line, approved as is by Lexi. */
 export const A11Y_OVERLAY_LINE =
@@ -34,6 +34,11 @@ export const A11Y_SAFETY_LINE_1 =
   'These tools can make mistakes. Do not rely on them alone for medicine, doses, allergies, or anything where a mistake could hurt you. Check with another person, the printed label, or your pharmacist.';
 export const A11Y_SAFETY_LINE_2 =
   'Do not use this tool to find your way or to spot obstacles. We have not reviewed it for that.';
+/** Category page only (Lexi, Addendum 2): plural, because the page lists many tools. */
+export const A11Y_SAFETY_LINE_2_PLURAL =
+  'Do not use these tools to find your way or to spot obstacles. We have not reviewed them for that.';
+/** Heading above the safety lines on single tool pages and cards only (Lexi approved). Never a badge. */
+export const A11Y_SAFETY_HEADING = 'Before you use this tool';
 
 /** Footer line, approved as is by Lexi. */
 export const A11Y_WRONG_WORD_LINE = 'Is a word on this page wrong for you? Tell us.';
@@ -42,7 +47,7 @@ export const A11Y_WRONG_WORD_LINE = 'Is a word on this page wrong for you? Tell 
 export const A11Y_NO_MEDICAL_DETAILS_LINE =
   "Please don't send medical details. Tell us what's wrong on the page.";
 
-/** Purpose note Lexi asked for ("use it only to fix the page"). Her exact sentence was not given, so this one needs her check. */
+/** Purpose line in the report block. Lexi's own wording (PR #44 addendum, Dec 7, 2026). */
 export const A11Y_PURPOSE_LINE = 'We read what you send to review and fix this page. Your email goes to our contact inbox and is handled under our Privacy policy.';
 /** The words inside the purpose line that link to /privacy. */
 export const A11Y_PRIVACY_LINK_TEXT = 'Privacy policy';
@@ -109,11 +114,17 @@ export function a11yNeedLabelsForTags(tags: readonly string[] | null | undefined
 /** Tags that drive the three yes/no filters. A tool is only tagged when its own pages say so. */
 export const A11Y_TAG_OFFLINE = 'a11y-offline';
 export const A11Y_TAG_HUMAN_HELP = 'a11y-human-help';
-export const A11Y_TAG_CAMERA_MIC = 'a11y-camera-mic';
+/**
+ * Camera and microphone are tracked separately (a tool can need one and not the other). These are
+ * data tags only: there is no camera or microphone filter on the page for now, because we have no
+ * data for the "does not need" case (Dolly, PR #44 review).
+ */
+export const A11Y_TAG_CAMERA = 'a11y-camera';
+export const A11Y_TAG_MICROPHONE = 'a11y-microphone';
 
 /** Works-on choices and the platform values stored in `tools.platforms` that each one matches. */
 export const A11Y_PLATFORMS = [
-  { key: 'iphone', label: 'iPhone', values: ['iOS', 'iPhone'] },
+  { key: 'iphone', label: 'iPhone or iPad', values: ['iOS', 'iPadOS', 'iPhone', 'iPad'] },
   { key: 'android', label: 'Android', values: ['Android'] },
   { key: 'windows', label: 'Windows', values: ['Windows'] },
   { key: 'mac', label: 'Mac', values: ['Mac', 'macOS'] },
@@ -134,7 +145,6 @@ export type A11yFilters = {
   cost: A11yCostKey | null;
   offline: boolean;
   humanHelp: boolean;
-  cameraMic: boolean;
 };
 
 export type SearchParamsLike = Record<string, string | string[] | undefined>;
@@ -154,12 +164,11 @@ export function parseA11yFilters(params: SearchParamsLike): A11yFilters {
     cost: A11Y_COSTS.some((c) => c.key === cost) ? (cost as A11yCostKey) : null,
     offline: all(params.offline)[0] === '1',
     humanHelp: all(params.help)[0] === '1',
-    cameraMic: all(params.cammic)[0] === '1',
   };
 }
 
 export function hasActiveA11yFilters(f: A11yFilters): boolean {
-  return Boolean(f.need || f.platforms.length || f.cost || f.offline || f.humanHelp || f.cameraMic);
+  return Boolean(f.need || f.platforms.length || f.cost || f.offline || f.humanHelp);
 }
 
 /** Query string for a filter set (empty values left out), without sort or page. */
@@ -170,7 +179,6 @@ export function a11yFilterParams(f: A11yFilters): URLSearchParams {
   if (f.cost) params.set('cost', f.cost);
   if (f.offline) params.set('offline', '1');
   if (f.humanHelp) params.set('help', '1');
-  if (f.cameraMic) params.set('cammic', '1');
   return params;
 }
 
@@ -180,7 +188,6 @@ export function a11yRequiredTags(f: A11yFilters): string[] {
   if (f.need) tags.push(A11Y_NEEDS.find((n) => n.key === f.need)!.tag);
   if (f.offline) tags.push(A11Y_TAG_OFFLINE);
   if (f.humanHelp) tags.push(A11Y_TAG_HUMAN_HELP);
-  if (f.cameraMic) tags.push(A11Y_TAG_CAMERA_MIC);
   return tags;
 }
 
@@ -202,7 +209,8 @@ export function matchesA11yFilters(
   }
   if (f.cost === 'free' && tool.pricing_model !== 'free') return false;
   if (f.cost === 'free-plan' && !tool.has_free_tier) return false;
-  if (f.cost === 'paid' && tool.pricing_model === 'free') return false;
+  // "Paid" means no free plan at all: not a free tool, and no free tier.
+  if (f.cost === 'paid' && (tool.pricing_model === 'free' || tool.has_free_tier)) return false;
   return true;
 }
 
@@ -220,8 +228,19 @@ export function applyA11yFiltersToQuery<Q extends { contains: (c: string, v: any
   if (f.platforms.length) q = q.overlaps('platforms', a11yPlatformValues(f));
   if (f.cost === 'free') q = q.eq('pricing_model', 'free');
   if (f.cost === 'free-plan') q = q.eq('has_free_tier', true);
-  if (f.cost === 'paid') q = q.neq('pricing_model', 'free');
+  // Same rule as matchesA11yFilters: pricing_model !== 'free' && !has_free_tier.
+  // Caveat: SQL "<>" is not true for NULL, so a NULL pricing_model will not match "Paid" either way.
+  if (f.cost === 'paid') q = q.neq('pricing_model', 'free').eq('has_free_tier', false);
   return q;
+}
+
+/**
+ * "Works on: ..." line for a card, from the tool's stored platform values, listed as stored.
+ * Desktop and Mobile are shown as written; they are never mapped to a system.
+ */
+export function a11yWorksOnText(platforms: readonly string[] | null | undefined): string {
+  const list = (platforms || []).map((p) => String(p).trim()).filter(Boolean);
+  return list.length ? `Works on: ${list.join(', ')}` : 'Works on: not published';
 }
 
 /* ---------- Per-listing notes (tools.a11y_notes) ---------- */

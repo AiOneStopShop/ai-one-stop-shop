@@ -9,7 +9,8 @@ import {
   A11Y_PLATFORMS,
   A11Y_PURPOSE_LINE,
   A11Y_SAFETY_LINE_1,
-  A11Y_SAFETY_LINE_2,
+  A11Y_SAFETY_LINE_2_PLURAL,
+  A11Y_SAFETY_HEADING,
   A11Y_STANDARD_LINE,
   A11Y_WRONG_WORD_LINE,
   a11yFilterParams,
@@ -18,17 +19,31 @@ import {
   type A11yNotes,
 } from '@/lib/a11y-category';
 import { getBarrierReportEmail } from '@/lib/site-config';
+import { A11yFilterDetails } from '@/components/A11yFilterDetails';
+
+/** Shown only while the preview sample is on (never once the real category row exists). */
+export function A11yPreviewBanner() {
+  return (
+    <p
+      role="note"
+      className="mb-4 md:mb-6 rounded-xl px-4 py-2 md:py-3 font-medium"
+      style={{ backgroundColor: '#F4EAD6', color: '#22201B', border: '1px solid #B8360F' }}
+    >
+      Preview only: sample listings, not real tools
+    </p>
+  );
+}
 
 /** Page lines and camera safety lines at the top of the category page. */
 export function A11yCategoryNotes() {
   return (
-    <section aria-labelledby="a11y-notes-heading" className="note mb-8">
+    <section aria-labelledby="a11y-notes-heading" className="note mb-6 md:mb-8 !p-4 md:!p-6">
       <h2 id="a11y-notes-heading" className="heading-3 mb-3">About this category</h2>
       <p className="mb-2">{A11Y_OVERLAY_LINE}</p>
       <p className="mb-4">{A11Y_STANDARD_LINE}</p>
       <h3 className="font-semibold mb-2">If a tool uses your camera</h3>
       <p className="mb-2">{A11Y_SAFETY_LINE_1}</p>
-      <p>{A11Y_SAFETY_LINE_2}</p>
+      <p>{A11Y_SAFETY_LINE_2_PLURAL}</p>
     </section>
   );
 }
@@ -50,7 +65,7 @@ export function A11yReportBlock({ page, headingId = 'a11y-report-heading' }: { p
         <p className="mb-2">
           <a
             href={`mailto:${email}?subject=${encodeURIComponent(subject)}`}
-            className="text-green font-medium underline underline-offset-4 focus-ring rounded"
+            className="text-green font-medium underline underline-offset-4 focus-ring rounded inline-flex items-center min-h-11"
           >
             Email us about a barrier or wrong information ({email})
           </a>
@@ -82,12 +97,12 @@ export function A11yReportBlock({ page, headingId = 'a11y-report-heading' }: { p
 }
 
 /** Camera-tool safety lines. Plain text block, never a "safe" badge. */
-export function A11ySafetyNote({ lines, compact = false }: { lines: string[]; compact?: boolean }) {
-  const shown = compact ? lines.slice(0, 1) : lines;
+export function A11ySafetyNote({ lines }: { lines: string[] }) {
+  const shown = lines;
   if (shown.length === 0) return null;
   return (
     <div role="note" className="border-l-4 border-orange-ink bg-cream-2 rounded-r-xl p-3 mb-4 text-ink">
-      <p className="font-semibold">Safety note</p>
+      <p className="font-semibold">{A11Y_SAFETY_HEADING}</p>
       {shown.map((line) => (
         <p key={line} className="mt-1">{line}</p>
       ))}
@@ -113,7 +128,7 @@ export function A11yListingNotes({ notes }: { notes: A11yNotes }) {
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby="a11y-listing-notes-heading" className="mb-8">
-      <h2 id="a11y-listing-notes-heading" className="heading-2 mb-4">Accessibility notes</h2>
+      <h2 id="a11y-listing-notes-heading" className="heading-3 mb-4">Accessibility notes</h2>
       <dl className="space-y-4">
         {rows.map(([key, label]) => (
           <div key={key}>
@@ -130,22 +145,34 @@ function needHref(filters: A11yFilters, need: string | null, sort: string) {
   const params = a11yFilterParams({ ...filters, need: need as any });
   if (sort !== 'relevance') params.set('sort', sort);
   const qs = params.toString();
-  return qs ? `/category/${A11Y_CATEGORY_SLUG}?${qs}` : `/category/${A11Y_CATEGORY_SLUG}`;
+  return `${qs ? `/category/${A11Y_CATEGORY_SLUG}?${qs}` : `/category/${A11Y_CATEGORY_SLUG}`}#results`;
 }
 
-/** Browse by need: links, not a diagnosis menu. */
+function needLabel(filters: A11yFilters, key: string | null) {
+  return filters.need === key ? (
+    <span className="text-sm font-semibold block mt-1" style={{ color: '#1E3B2C' }}>Showing</span>
+  ) : null;
+}
+
+/**
+ * Browse by need: links, not a diagnosis menu. On phones it is a compact two-column grid of
+ * short labels; from md up the "covers" line shows too. The link name is only the label, and the
+ * "covers" line is its description.
+ */
 export function A11yNeedNav({ filters, sort }: { filters: A11yFilters; sort: string }) {
+  const card = 'card block min-h-11 h-full focus-ring hover:border-green aria-[current=true]:border-green aria-[current=true]:border-2 !px-3 !py-2 md:!p-6';
   return (
-    <nav aria-labelledby="a11y-needs-heading" className="mb-8">
+    <nav aria-labelledby="a11y-needs-heading" className="mb-6 md:mb-8">
       <h2 id="a11y-needs-heading" className="heading-3 mb-3">Browse by need</h2>
-      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 list-none p-0">
+      <ul className="grid grid-cols-2 gap-3 md:gap-3 md:grid-cols-2 lg:grid-cols-3 list-none p-0">
         <li>
           <Link
             href={needHref(filters, null, sort)}
             aria-current={filters.need === null ? 'true' : undefined}
-            className="card block min-h-11 focus-ring hover:border-green aria-[current=true]:border-green aria-[current=true]:border-2"
+            className={card}
           >
-            <span className="font-semibold text-ink">All needs</span>
+            <span className="font-semibold text-ink underline underline-offset-4">All needs</span>
+            {needLabel(filters, null)}
           </Link>
         </li>
         {A11Y_NEEDS.map((need) => (
@@ -153,10 +180,12 @@ export function A11yNeedNav({ filters, sort }: { filters: A11yFilters; sort: str
             <Link
               href={needHref(filters, need.key, sort)}
               aria-current={filters.need === need.key ? 'true' : undefined}
-              className="card block min-h-11 h-full focus-ring hover:border-green aria-[current=true]:border-green aria-[current=true]:border-2"
+              aria-describedby={`need-${need.key}-desc`}
+              className={card}
             >
-              <span className="font-semibold text-ink block">{need.label}</span>
-              <span className="text-sm text-soft block mt-1">{need.covers}</span>
+              <span className="font-semibold text-ink block underline underline-offset-4">{need.label}</span>
+              {needLabel(filters, need.key)}
+              <span id={`need-${need.key}-desc`} className="text-sm text-soft hidden md:block mt-1">{need.covers}</span>
             </Link>
           </li>
         ))}
@@ -165,19 +194,33 @@ export function A11yNeedNav({ filters, sort }: { filters: A11yFilters; sort: str
   );
 }
 
+/** Count of active filter choices (need, each Works-on box, price, offline, human help). */
+export function countActiveA11yFilters(f: A11yFilters): number {
+  return (f.need ? 1 : 0) + f.platforms.length + (f.cost ? 1 : 0) + (f.offline ? 1 : 0) + (f.humanHelp ? 1 : 0);
+}
+
 /** Filters. A plain GET form, so it works with the keyboard and without JavaScript. */
 export function A11yFilterForm({
   filters,
   sort,
-  total,
 }: {
   filters: A11yFilters;
   sort: string;
-  total: number;
 }) {
   const active = hasActiveA11yFilters(filters);
+  const count = countActiveA11yFilters(filters);
+  const summary = count === 0
+    ? 'Filter these tools (no filters applied)'
+    : `Filter these tools (${count} ${count === 1 ? 'filter' : 'filters'} applied)`;
+  const legend = 'block text-base font-semibold text-ink mb-2';
   return (
-    <form method="get" action={`/category/${A11Y_CATEGORY_SLUG}`} aria-labelledby="a11y-filters-heading" className="card mb-8">
+    <A11yFilterDetails openWhenActive={active} summary={summary}>
+    <form
+      method="get"
+      action={`/category/${A11Y_CATEGORY_SLUG}#results`}
+      aria-labelledby="a11y-filters-heading"
+      className="card a11y-filter"
+    >
       <h2 id="a11y-filters-heading" className="heading-3 mb-1">Filter these tools</h2>
       <p className="text-sm text-soft mb-4">
         Filters only match what a tool&apos;s own pages say. A tool with no answer on a point does not match that filter.
@@ -185,7 +228,10 @@ export function A11yFilterForm({
       {filters.need ? <input type="hidden" name="need" value={filters.need} /> : null}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <fieldset className="min-w-0">
-          <legend className="block text-sm font-medium mb-2">Works on</legend>
+          <legend className={legend}>Works on</legend>
+          <p className="text-sm text-soft mb-2">
+            Tools that only say &quot;desktop&quot; or &quot;mobile&quot;, with no system named, do not match these boxes.
+          </p>
           <div className="space-y-1">
             {A11Y_PLATFORMS.map((p) => (
               <label key={p.key} className="flex items-center gap-3 min-h-11">
@@ -196,7 +242,7 @@ export function A11yFilterForm({
           </div>
         </fieldset>
         <fieldset className="min-w-0">
-          <legend className="block text-sm font-medium mb-2">Price</legend>
+          <legend className={legend}>Price</legend>
           <div className="space-y-1">
             <label className="flex items-center gap-3 min-h-11">
               <input type="radio" name="cost" value="" defaultChecked={filters.cost === null} className="h-5 w-5 focus-ring" />
@@ -211,7 +257,7 @@ export function A11yFilterForm({
           </div>
         </fieldset>
         <fieldset className="min-w-0">
-          <legend className="block text-sm font-medium mb-2">More to check</legend>
+          <legend className={legend}>More to check</legend>
           <div className="space-y-1">
             <label className="flex items-center gap-3 min-h-11">
               <input type="checkbox" name="offline" value="1" defaultChecked={filters.offline} className="h-5 w-5 focus-ring" />
@@ -221,19 +267,15 @@ export function A11yFilterForm({
               <input type="checkbox" name="help" value="1" defaultChecked={filters.humanHelp} className="h-5 w-5 focus-ring" />
               Human help available as a backup
             </label>
-            <label className="flex items-center gap-3 min-h-11">
-              <input type="checkbox" name="cammic" value="1" defaultChecked={filters.cameraMic} className="h-5 w-5 focus-ring" />
-              Camera or microphone required
-            </label>
           </div>
         </fieldset>
       </div>
       <div className="mt-4 max-w-xs">
-        <label htmlFor="a11y-sort" className="block text-sm font-medium mb-2">Order</label>
+        <label htmlFor="a11y-sort" className={`${legend}`}>Order</label>
         <select id="a11y-sort" name="sort" defaultValue={sort} className="w-full px-3 py-2 border border-soft rounded-xl focus-ring bg-white min-h-12">
           <option value="relevance">Name (A to Z)</option>
           <option value="free">Free first</option>
-          <option value="newest">Recently checked</option>
+          <option value="newest">Recently updated</option>
         </select>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -244,11 +286,7 @@ export function A11yFilterForm({
           </Link>
         ) : null}
       </div>
-      <p className="mt-4 text-soft" id="a11y-result-count">
-        {active
-          ? `${total} ${total === 1 ? 'tool matches' : 'tools match'} your filters.`
-          : `Showing ${total} ${total === 1 ? 'tool' : 'tools'}.`}
-      </p>
     </form>
+    </A11yFilterDetails>
   );
 }

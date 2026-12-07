@@ -9,7 +9,7 @@ import { SponsoredLabel } from '@/components/SponsoredLabel';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { OrangeSwoosh } from '@/components/OrangeSwoosh';
 import { getPublishedCatalogTools } from '@/lib/catalog-tools';
-import { A11yListingNotes, A11yReportBlock, A11ySafetyNote } from '@/components/A11yCategory';
+import { A11yListingNotes, A11yPreviewBanner, A11yReportBlock, A11ySafetyNote } from '@/components/A11yCategory';
 import { getA11yNotesForTool } from '@/lib/a11y-notes';
 import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
 import { A11Y_FIXTURE_CATEGORY, A11Y_FIXTURE_SLUG_PREFIX, getA11yFixtureTool, isA11yPreviewFixtureEnabled } from '@/lib/a11y-preview-fixture';
@@ -90,6 +90,7 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
   const isPreviewSample = Boolean((tool as any)._preview_fixture);
   const affiliateSlug = isPreviewSample ? undefined : await getAffiliateLink(tool.id);
   const isSponsored = isPreviewSample ? false : await isToolSponsored(tool.id);
+  const inA11yCategory = (tool.tags || []).includes(A11Y_CATEGORY_SLUG);
   const a11yNotes = await getA11yNotesForTool(tool.id);
 
   const breadcrumbs = generateBreadcrumbSchema([
@@ -117,17 +118,19 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
       <div className="scroll-mt-16">
         <section className="py-10 md:py-14">
           <div className="container-max">
+            {isPreviewSample ? <A11yPreviewBanner /> : null}
+
             {/* Breadcrumbs */}
             <nav aria-label="Breadcrumb" className="mb-8">
               <ol className="flex items-center gap-2 text-sm">
                 <li>
-                  <Link href="/" className="text-soft hover:text-green focus-ring rounded">
+                  <Link href="/" className="text-soft hover:text-green focus-ring rounded inline-flex items-center min-h-11">
                     Home
                   </Link>
                 </li>
                 <li aria-hidden="true" className="text-soft">/</li>
                 <li>
-                  <Link href="/tools" className="text-soft hover:text-green focus-ring rounded">
+                  <Link href="/tools" className="text-soft hover:text-green focus-ring rounded inline-flex items-center min-h-11">
                     Tools
                   </Link>
                 </li>
@@ -178,7 +181,14 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                   </div>
                 )}
 
-                {a11yNotes ? <A11yListingNotes notes={a11yNotes} /> : null}
+                {a11yNotes ? (
+                  <A11yListingNotes notes={a11yNotes} />
+                ) : inA11yCategory ? (
+                  <section aria-labelledby="a11y-listing-notes-heading" className="mb-8">
+                    <h2 id="a11y-listing-notes-heading" className="heading-3 mb-4">Accessibility notes</h2>
+                    <p>We have not written accessibility notes for this tool yet.</p>
+                  </section>
+                ) : null}
 
                 {/* Editorial Why */}
                 {tool.editorial_why && (
@@ -234,9 +244,15 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     )}
                     
                     {tool.has_free_tier === true && (
-                      <span className="badge bg-leaf text-green border border-leaf-line mb-4 inline-block">
-                        Free tier available
-                      </span>
+                      inA11yCategory ? (
+                        <span className="pill-neutral mb-4">
+                          {tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}
+                        </span>
+                      ) : (
+                        <span className="badge bg-leaf text-green border border-leaf-line mb-4 inline-block">
+                          Free tier available
+                        </span>
+                      )
                     )}
 
                     {tool.pricing_model && (

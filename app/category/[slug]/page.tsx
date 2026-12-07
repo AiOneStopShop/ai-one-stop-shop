@@ -10,10 +10,11 @@ import { getCategoryBySlug, listPublishedTools, searchPublishedCatalog } from '@
 import { getCategorySpotlight } from '@/lib/sponsor-placements';
 import { applyFallbackTaxonomy, taxonomyFallbackCategories } from '@/lib/taxonomy-fallback';
 import { fallbackTools } from '@/lib/fallback-data';
-import { A11yCategoryNotes, A11yFilterForm, A11yNeedNav, A11yReportBlock, A11ySafetyNote } from '@/components/A11yCategory';
+import { A11yCategoryNotes, A11yFilterForm, A11yNeedNav, A11yPreviewBanner, A11yReportBlock, A11ySafetyNote } from '@/components/A11yCategory';
 import {
   a11yFilterParams,
   a11yNeedLabelsForTags,
+  a11yWorksOnText,
   getCategoryPageCopy,
   hasActiveA11yFilters,
   parseA11yFilters,
@@ -132,7 +133,14 @@ export default async function CategoryPage(props: {
     }
   }
 
+  // A page number past the last page sends the visitor back to page 1 with the same filters.
+  if (copy.accessibility && a11yFilters && page > 1 && listed.total > 0 && offset >= listed.total) {
+    redirect(hrefFor(category.slug, 1, sort, free, price, a11yFilters));
+  }
+
   const affiliates = await getActiveAffiliateGoSlugs();
+  // Accessibility only: tool cards sit one level under the "results" heading.
+  const CardHeading = copy.accessibility ? 'h3' : 'h2';
   const showRanks = !copy.unranked && sort === 'relevance' && listed.tools.some((tool: any) => tool.editorial_score != null);
   const a11yNotes = copy.accessibility
     ? await getA11yNotesForTools(listed.tools.map((tool: any) => tool.id).filter(Boolean))
@@ -145,7 +153,7 @@ export default async function CategoryPage(props: {
   ]);
 
   const itemList = generateItemListSchema(
-    copy.heading,
+    copy.accessibility ? copy.heading : `Best ${category.name} AI Tools`,
     copy.description || '',
     listed.tools.map((tool: any) => ({
       name: tool.name,
@@ -159,17 +167,17 @@ export default async function CategoryPage(props: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbs) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(itemList) }} />
 
-      <div className="scroll-mt-16">
+      <div className={copy.accessibility ? 'scroll-mt-16 a11y-compact-mobile' : 'scroll-mt-16'}>
         <PageIntro
           above={
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm">
                 <li>
-                  <Link href="/" className="text-soft hover:text-green focus-ring rounded">Home</Link>
+                  <Link href="/" className="text-soft hover:text-green focus-ring rounded inline-flex items-center min-h-11">Home</Link>
                 </li>
                 <li aria-hidden="true" className="text-soft">/</li>
                 <li>
-                  <Link href="/categories" className="text-soft hover:text-green focus-ring rounded">Categories</Link>
+                  <Link href="/categories" className="text-soft hover:text-green focus-ring rounded inline-flex items-center min-h-11">Categories</Link>
                 </li>
                 <li aria-hidden="true" className="text-soft">/</li>
                 <li aria-current="page" className="text-ink font-medium">{category.name}</li>
@@ -178,18 +186,31 @@ export default async function CategoryPage(props: {
           }
           title={copy.accessibility ? copy.heading : <>Best {category.name} AI tools</>}
           accent="notebook"
-          lead={<>{copy.description ? <>{copy.description} </> : null}<span className="text-soft">{listed.total} {listed.total === 1 ? 'tool' : 'tools'}</span></>}
+          compactMobile={copy.accessibility}
+          hideAccentOnMobile={copy.accessibility}
+          lead={
+            copy.accessibility ? (
+              <>
+                {copy.description}
+                <span className="block text-soft mt-2">{listed.total} {listed.total === 1 ? 'tool' : 'tools'}</span>
+              </>
+            ) : (
+              <>{copy.description ? <>{copy.description} </> : null}<span className="text-soft">{listed.total} {listed.total === 1 ? 'tool' : 'tools'}</span></>
+            )
+          }
         />
-        <section className="py-10 md:py-12">
+        <section className={copy.accessibility ? 'py-6 md:py-12' : 'py-10 md:py-12'}>
           <div className="container-max">
             {/* Category Spotlight */}
             {spotlight && <CategorySpotlight placement={spotlight} />}
+
+            {copy.accessibility && category.id === A11Y_FIXTURE_CATEGORY_ID ? <A11yPreviewBanner /> : null}
 
             {copy.accessibility && a11yFilters ? (
               <>
                 <A11yCategoryNotes />
                 <A11yNeedNav filters={a11yFilters} sort={sort} />
-                <A11yFilterForm filters={a11yFilters} sort={sort} total={listed.total} />
+                <A11yFilterForm filters={a11yFilters} sort={sort} />
               </>
             ) : (
             <form method="get" className="card mb-8 grid gap-4 md:grid-cols-3">
@@ -218,6 +239,14 @@ export default async function CategoryPage(props: {
             </form>
             )}
 
+            {copy.accessibility && a11yFilters ? (
+              <h2 id="results" tabIndex={-1} className="heading-3 mb-4 scroll-mt-24 focus-ring rounded">
+                {hasActiveA11yFilters(a11yFilters)
+                  ? `${listed.total} ${listed.total === 1 ? 'tool matches' : 'tools match'} your filters`
+                  : `${listed.total} ${listed.total === 1 ? 'tool' : 'tools'}, A to Z`}
+              </h2>
+            ) : null}
+
             {listed.tools.length > 0 ? (
               <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 list-none p-0">
                 {listed.tools.map((tool: any, index: number) => (
@@ -229,22 +258,29 @@ export default async function CategoryPage(props: {
                             #{(page - 1) * CATALOG_PAGE_SIZE + index + 1}
                           </span>
                         )}
-                        <h2 className="heading-3">
+                        <CardHeading className="heading-3">
                           <Link href={`/tools/${tool.slug}`} className="hover:text-green focus-ring rounded">
                             {tool.name}
                           </Link>
-                        </h2>
+                        </CardHeading>
                       </div>
                       {tool.has_free_tier && (
-                        <span className="badge bg-leaf text-green border border-leaf-line text-xs">Free</span>
+                        copy.accessibility ? (
+                          <span className="pill-neutral">{tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}</span>
+                        ) : (
+                          <span className="badge bg-leaf text-green border border-leaf-line text-xs">Free</span>
+                        )
                       )}
                     </div>
                     {tool.tagline && <p className="text-soft mb-3 line-clamp-2">{tool.tagline}</p>}
                     {copy.accessibility && a11yNotes?.get(tool.id)?.safetyLines ? (
-                      <A11ySafetyNote lines={a11yNotes.get(tool.id)!.safetyLines!} compact />
+                      <A11ySafetyNote lines={a11yNotes.get(tool.id)!.safetyLines!} />
                     ) : null}
                     {copy.accessibility && a11yNeedLabelsForTags(tool.tags).length > 0 ? (
                       <p className="text-sm text-soft mb-3">Listed under: {a11yNeedLabelsForTags(tool.tags).join(', ')}</p>
+                    ) : null}
+                    {copy.accessibility ? (
+                      <p className="text-sm text-soft mb-3">{a11yWorksOnText(tool.platforms)}</p>
                     ) : null}
                     {tool.pricing_summary && (
                       <p className="text-sm font-medium text-ink mb-4">{tool.pricing_summary}</p>
@@ -258,7 +294,13 @@ export default async function CategoryPage(props: {
                           goSlug={affiliates[tool.slug]}
                         />
                       )}
-                      <Link href={`/tools/${tool.slug}`} className="btn-secondary w-full">View details</Link>
+                      <Link
+                        href={`/tools/${tool.slug}`}
+                        className="btn-secondary w-full"
+                        aria-label={copy.accessibility ? `View details: ${tool.name}` : undefined}
+                      >
+                        View details
+                      </Link>
                     </div>
                   </li>
                 ))}
@@ -271,7 +313,7 @@ export default async function CategoryPage(props: {
                     : 'No tools in this category match those filters.'}
                 </p>
                 {copy.accessibility && a11yFilters && hasActiveA11yFilters(a11yFilters) ? (
-                  <Link href={`/category/${category.slug}`} className="text-green hover:underline focus-ring rounded inline-flex items-center min-h-11">Clear all filters</Link>
+                  <Link href={`/category/${category.slug}`} className="text-green font-medium underline underline-offset-4 focus-ring rounded inline-flex items-center min-h-11">Clear all filters</Link>
                 ) : (
                   <Link href="/tools" className="text-green hover:underline focus-ring rounded">Browse all tools</Link>
                 )}

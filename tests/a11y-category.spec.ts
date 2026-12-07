@@ -11,7 +11,11 @@ import {
   A11Y_STANDARD_LINE,
   A11Y_SAFETY_LINE_1,
   A11Y_SAFETY_LINE_2,
+  A11Y_SAFETY_LINE_2_PLURAL,
+  A11Y_SAFETY_HEADING,
+  A11Y_TAG_CAMERA,
   A11Y_TITLE,
+  a11yWorksOnText,
   A11Y_WRONG_WORD_LINE,
   a11yFilterParams,
   a11yNeedLabelsForTags,
@@ -52,13 +56,15 @@ test.describe('category page copy', () => {
 
   test('Lexi-approved strings are unchanged', () => {
     expect(A11Y_DESCRIPTION).toBe(
-      "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Each listing says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. We show the date we read each page, and details can change.",
+      "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Each tool's page says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. Where we can, each tool's page shows the date we read it, and details can change.",
     );
     expect(A11Y_OVERLAY_LINE).toBe('This category is about assistive AI tools people use. It does not list website overlay widgets.');
     expect(A11Y_SAFETY_LINE_1).toBe(
       'These tools can make mistakes. Do not rely on them alone for medicine, doses, allergies, or anything where a mistake could hurt you. Check with another person, the printed label, or your pharmacist.',
     );
     expect(A11Y_SAFETY_LINE_2).toBe('Do not use this tool to find your way or to spot obstacles. We have not reviewed it for that.');
+    expect(A11Y_SAFETY_LINE_2_PLURAL).toBe('Do not use these tools to find your way or to spot obstacles. We have not reviewed them for that.');
+    expect(A11Y_SAFETY_HEADING).toBe('Before you use this tool');
     expect(A11Y_WRONG_WORD_LINE).toBe('Is a word on this page wrong for you? Tell us.');
     expect(A11Y_NO_MEDICAL_DETAILS_LINE).toBe("Please don't send medical details. Tell us what's wrong on the page.");
     expect(A11Y_STANDARD_LINE).toBe('This page is about tools people use. It does not say whether any tool or website meets an accessibility standard.');
@@ -79,7 +85,7 @@ test.describe('filters', () => {
   });
 
   test('round trip through the query string', () => {
-    const f = parseA11yFilters({ need: 'seeing-reading', platform: 'android', cost: 'free-plan', help: '1', cammic: '1' });
+    const f = parseA11yFilters({ need: 'seeing-reading', platform: 'android', cost: 'free-plan', help: '1' });
     expect(parseA11yFilters(Object.fromEntries(new URLSearchParams(a11yFilterParams(f))))).toEqual(f);
     expect(hasActiveA11yFilters(f)).toBe(true);
     expect(hasActiveA11yFilters(parseA11yFilters({}))).toBe(false);
@@ -94,8 +100,7 @@ test.describe('filters', () => {
     expect(matchesA11yFilters(tool, parseA11yFilters({ platform: ['windows', 'mac'] }))).toBe(false);
     expect(matchesA11yFilters(tool, parseA11yFilters({ cost: 'free-plan' }))).toBe(true);
     expect(matchesA11yFilters(tool, parseA11yFilters({ cost: 'free' }))).toBe(false);
-    expect(matchesA11yFilters(tool, parseA11yFilters({ cost: 'paid' }))).toBe(true);
-    expect(matchesA11yFilters(tool, parseA11yFilters({ cammic: '1' }))).toBe(true);
+    expect(matchesA11yFilters(tool, parseA11yFilters({ cost: 'paid' }))).toBe(false); // it has a free tier
     // A tool with no answer on a point does not match that filter.
     expect(matchesA11yFilters(tool, parseA11yFilters({ offline: '1' }))).toBe(false);
     expect(matchesA11yFilters(tool, parseA11yFilters({ help: '1' }))).toBe(false);
@@ -110,6 +115,7 @@ test.describe('filters', () => {
       ['contains', 'tags', ['a11y-hearing-captions', 'a11y-offline']],
       ['overlaps', 'platforms', ['Mac', 'macOS']],
       ['neq', 'pricing_model', 'free'],
+      ['eq', 'has_free_tier', false],
     ]);
     calls.length = 0;
     applyA11yFiltersToQuery(q, parseA11yFilters({}));
@@ -154,7 +160,6 @@ test.describe('preview fixture is preview-only', () => {
   test('sample tools are clearly labelled and include one with empty notes', () => {
     expect(A11Y_FIXTURE_TOOLS.every((t) => t.name.startsWith('Preview sample'))).toBe(true);
     expect(A11Y_FIXTURE_TOOLS.some((t) => t.a11y_notes === null)).toBe(true);
-    expect(listA11yFixtureTools(parseA11yFilters({ cammic: '1' }), 24, 0).total).toBe(4);
     expect(listA11yFixtureTools(parseA11yFilters({ need: 'focus-planning-learning' }), 24, 0).total).toBe(1);
     expect(listA11yFixtureTools(parseA11yFilters({ offline: '1', help: '1' }), 24, 0).total).toBe(0);
   });
@@ -201,24 +206,25 @@ test.describe('with the preview fixture', () => {
     await expect(page.getByText(A11Y_OVERLAY_LINE)).toBeVisible();
     await expect(page.getByText(A11Y_STANDARD_LINE)).toBeVisible();
     await expect(page.getByText(A11Y_SAFETY_LINE_1).first()).toBeVisible();
-    await expect(page.getByText(A11Y_SAFETY_LINE_2)).toBeVisible();
+    await expect(page.getByText(A11Y_SAFETY_LINE_2_PLURAL)).toBeVisible();
     await expect(page.getByText(A11Y_WRONG_WORD_LINE)).toBeVisible();
     await expect(page.getByText(A11Y_NO_MEDICAL_DETAILS_LINE)).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Browse by need' })).toBeVisible();
     for (const legend of ['Works on', 'Price', 'More to check']) {
       await expect(page.getByRole('group', { name: legend })).toBeVisible();
     }
-    for (const label of ['iPhone', 'Android', 'Windows', 'Mac', 'Web', 'Works offline or on the device', 'Human help available as a backup', 'Camera or microphone required']) {
+    for (const label of ['iPhone or iPad', 'Android', 'Windows', 'Mac', 'Web', 'Works offline or on the device', 'Human help available as a backup']) {
       await expect(page.getByLabel(label, { exact: true })).toBeVisible();
     }
-    await expect(page.getByRole('heading', { level: 2, name: 'Preview sample: camera describer' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Preview sample: camera describer' })).toBeVisible();
+    await expect(page.getByText('Camera or microphone required')).toHaveCount(0);
     // no rank numbers
     await expect(page.locator('ol .text-green.font-bold')).toHaveCount(0);
   });
 
   test('filtering narrows the list, says how many, and can be cleared', async ({ page }) => {
     await page.goto(`${PAGE}?need=seeing-reading`, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#a11y-result-count')).toHaveText('1 tool matches your filters.');
+    await expect(page.locator('h2#results')).toHaveText('1 tool matches your filters');
     await page.goto(`${PAGE}?offline=1&help=1`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('No tools match all of those filters.')).toBeVisible();
     await page.getByRole('link', { name: 'Clear all filters' }).first().click();
@@ -227,17 +233,18 @@ test.describe('with the preview fixture', () => {
 
   test('filters work with the keyboard (no mouse)', async ({ page }) => {
     await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
-    await page.getByLabel('Camera or microphone required', { exact: true }).focus();
+    await page.getByLabel('Human help available as a backup', { exact: true }).focus();
     await page.keyboard.press('Space');
     await page.getByRole('button', { name: 'Apply filters' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/cammic=1/);
+    await expect(page).toHaveURL(/help=1/);
+    await expect(page).toHaveURL(/#results$/);
   });
 
   test('camera sample shows the safety note right under the tagline on its tool page', async ({ page }) => {
     await page.goto('/tools/preview-sample-camera-describer', { waitUntil: 'domcontentloaded' });
     const tagline = page.getByText('A made-up app that uses the phone camera');
-    const note = page.getByRole('note');
+    const note = page.getByRole('note').filter({ hasText: 'Before you use this tool' });
     await expect(note).toContainText(A11Y_SAFETY_LINE_1);
     await expect(note).toContainText(A11Y_SAFETY_LINE_2);
     const [t, n] = [await tagline.boundingBox(), await note.boundingBox()];
@@ -246,11 +253,11 @@ test.describe('with the preview fixture', () => {
     await expect(page.getByText('What we did not check')).toBeVisible();
   });
 
-  test('a listing with empty notes still renders and shows no empty notes block', async ({ page }) => {
+  test('a listing with empty notes says so, instead of showing nothing', async ({ page }) => {
     const response = await page.goto('/tools/preview-sample-task-planner', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { level: 2, name: 'Accessibility notes' })).toHaveCount(0);
-    await expect(page.getByRole('note')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Accessibility notes' })).toBeVisible();
+    await expect(page.getByText('We have not written accessibility notes for this tool yet.')).toBeVisible();
   });
 
   for (const route of [PAGE, `${PAGE}?need=hearing-captions&platform=web`, `${PAGE}?offline=1&help=1`, '/tools/preview-sample-camera-describer', '/tools/preview-sample-task-planner']) {
@@ -267,5 +274,120 @@ test.describe('with the preview fixture', () => {
     await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('paid filter, works-on text, safety lines on camera listings', () => {
+  test('"Paid" means no free plan: not free and no free tier (in memory and in the query)', () => {
+    const paid = parseA11yFilters({ cost: 'paid' });
+    expect(matchesA11yFilters({ pricing_model: 'subscription', has_free_tier: false }, paid)).toBe(true);
+    expect(matchesA11yFilters({ pricing_model: 'freemium', has_free_tier: true }, paid)).toBe(false);
+    expect(matchesA11yFilters({ pricing_model: 'subscription', has_free_tier: true }, paid)).toBe(false);
+    expect(matchesA11yFilters({ pricing_model: 'free', has_free_tier: true }, paid)).toBe(false);
+    expect(listA11yFixtureTools(paid, 24, 0).tools.map((t: any) => t.slug)).toEqual(['preview-sample-voice-training']);
+  });
+
+  test('Works-on line shows the stored values, or "not published"', () => {
+    expect(a11yWorksOnText(['iOS', 'Android'])).toBe('Works on: iOS, Android');
+    expect(a11yWorksOnText(['Desktop'])).toBe('Works on: Desktop');
+    expect(a11yWorksOnText([])).toBe('Works on: not published');
+    expect(a11yWorksOnText(null)).toBe('Works on: not published');
+  });
+
+  test('iPhone or iPad box also matches iPadOS; Desktop and Mobile are not mapped to any system', () => {
+    expect(matchesA11yFilters({ platforms: ['iPadOS'] }, parseA11yFilters({ platform: 'iphone' }))).toBe(true);
+    for (const key of ['windows', 'mac', 'android', 'iphone']) {
+      expect(matchesA11yFilters({ platforms: ['Desktop'] }, parseA11yFilters({ platform: key }))).toBe(false);
+      expect(matchesA11yFilters({ platforms: ['Mobile'] }, parseA11yFilters({ platform: key }))).toBe(false);
+    }
+  });
+
+  test('the old camera/microphone filter parameter is ignored', () => {
+    expect(hasActiveA11yFilters(parseA11yFilters({ cammic: '1' }))).toBe(false);
+  });
+
+  test('every camera-tagged sample listing carries both safety lines', () => {
+    const camera = A11Y_FIXTURE_TOOLS.filter((t: any) => (t.tags || []).includes(A11Y_TAG_CAMERA));
+    expect(camera.length).toBeGreaterThan(0);
+    for (const tool of camera) {
+      expect(tool.a11y_notes?.safetyLines, tool.slug).toEqual([A11Y_SAFETY_LINE_1, A11Y_SAFETY_LINE_2]);
+    }
+    const handsFree = A11Y_FIXTURE_TOOLS.find((t: any) => t.slug === 'preview-sample-hands-free');
+    expect(handsFree.tags).not.toContain(A11Y_TAG_CAMERA);
+  });
+});
+
+test.describe('with the preview fixture: fix-round checks', () => {
+  test.skip(!FIXTURE_ON, 'start the server with A11Y_PREVIEW_FIXTURE=1 to run these');
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('cookieConsent', 'declined'));
+  });
+
+  test('Privacy policy link in the report block points to /privacy', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('link', { name: 'Privacy policy', exact: true })).toHaveAttribute('href', '/privacy');
+  });
+
+  test('results heading: A to Z with no filters, filtered count with filters, and in the empty state', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2#results')).toHaveText('5 tools, A to Z');
+    await page.goto(`${PAGE}?cost=paid`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2#results')).toHaveText('1 tool matches your filters');
+    await page.goto(`${PAGE}?offline=1&help=1`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2#results')).toHaveText('0 tools match your filters');
+  });
+
+  test('need links and the filter form point to #results', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('form[action$="#results"]')).toHaveCount(1);
+    const hrefs = await page.getByRole('navigation', { name: 'Browse by need' }).getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href') || ''));
+    expect(hrefs.length).toBe(6);
+    for (const href of hrefs) expect(href.endsWith('#results')).toBe(true);
+  });
+
+  test('category intro uses the plural navigation line; the camera card uses the singular line and the new heading', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(A11Y_SAFETY_LINE_2_PLURAL)).toBeVisible();
+    const card = page.locator('li.card', { hasText: 'Preview sample: camera describer' });
+    await expect(card.getByRole('note')).toContainText('Before you use this tool');
+    await expect(card.getByRole('note')).toContainText(A11Y_SAFETY_LINE_1);
+    await expect(card.getByRole('note')).toContainText(A11Y_SAFETY_LINE_2);
+    await expect(page.getByText('Safety note')).toHaveCount(0);
+  });
+
+  test('no green Free pill on this category; cards show Works on', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('ol li.card .badge.bg-leaf')).toHaveCount(0);
+    await expect(page.locator('ol li.card .pill-neutral').first()).toBeVisible();
+    await expect(page.getByText('Works on: iOS, Android').first()).toBeVisible();
+  });
+
+  test('preview banner shows while the fixture is on', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Preview only: sample listings, not real tools')).toBeVisible();
+  });
+
+  test('page beyond the range goes back to page 1', async ({ page }) => {
+    await page.goto(`${PAGE}?page=99`, { waitUntil: 'domcontentloaded' });
+    await expect(page).not.toHaveURL(/page=99/);
+    await expect(page.locator('ol li.card')).toHaveCount(5);
+  });
+
+  test('phone (390px): filter is closed until a filter is active, and the first listing starts within about 1,500px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    const details = page.locator('details.a11y-filter-details');
+    expect(await details.evaluate((d: HTMLDetailsElement) => d.open)).toBe(false);
+    const y = await page.locator('ol li.card').first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(y).toBeLessThanOrEqual(1500);
+    await page.goto(`${PAGE}?cost=paid`, { waitUntil: 'domcontentloaded' });
+    expect(await details.evaluate((d: HTMLDetailsElement) => d.open)).toBe(true);
+  });
+
+  test('desktop: filter is open', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('button', { name: 'Apply filters' })).toBeVisible();
   });
 });

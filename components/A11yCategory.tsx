@@ -5,6 +5,7 @@ import {
   A11Y_NEEDS,
   A11Y_NO_MEDICAL_DETAILS_LINE,
   A11Y_OVERLAY_LINE,
+  A11Y_PRIVACY_LINK_TEXT,
   A11Y_PLATFORMS,
   A11Y_PURPOSE_LINE,
   A11Y_SAFETY_LINE_1,
@@ -60,7 +61,22 @@ export function A11yReportBlock({ page, headingId = 'a11y-report-heading' }: { p
         </p>
       )}
       <p className="mb-1">{A11Y_NO_MEDICAL_DETAILS_LINE}</p>
-      <p>{A11Y_PURPOSE_LINE}</p>
+      <p>
+        {(() => {
+          // Lexi's line ends "... under our Privacy policy." Link those two words to /privacy.
+          const at = A11Y_PURPOSE_LINE.lastIndexOf(A11Y_PRIVACY_LINK_TEXT);
+          if (at < 0) return A11Y_PURPOSE_LINE;
+          return (
+            <>
+              {A11Y_PURPOSE_LINE.slice(0, at)}
+              <Link href="/privacy" className="text-green underline underline-offset-4 focus-ring rounded">
+                {A11Y_PRIVACY_LINK_TEXT}
+              </Link>
+              {A11Y_PURPOSE_LINE.slice(at + A11Y_PRIVACY_LINK_TEXT.length)}
+            </>
+          );
+        })()}
+      </p>
     </section>
   );
 }

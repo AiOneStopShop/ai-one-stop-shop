@@ -43,7 +43,9 @@ export const A11Y_NO_MEDICAL_DETAILS_LINE =
   "Please don't send medical details. Tell us what's wrong on the page.";
 
 /** Purpose note Lexi asked for ("use it only to fix the page"). Her exact sentence was not given, so this one needs her check. */
-export const A11Y_PURPOSE_LINE = 'We use what you send only to fix the page.';
+export const A11Y_PURPOSE_LINE = 'We read what you send to review and fix this page. Your email goes to our contact inbox and is handled under our Privacy policy.';
+/** The words inside the purpose line that link to /privacy. */
+export const A11Y_PRIVACY_LINK_TEXT = 'Privacy policy';
 
 /* ---------- Category page copy override ---------- */
 

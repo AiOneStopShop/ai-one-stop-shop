@@ -6,9 +6,11 @@ import {
   A11Y_NEEDS,
   A11Y_NO_MEDICAL_DETAILS_LINE,
   A11Y_OVERLAY_LINE,
+  A11Y_PURPOSE_LINE,
+  A11Y_PRIVACY_LINK_TEXT,
+  A11Y_STANDARD_LINE,
   A11Y_SAFETY_LINE_1,
   A11Y_SAFETY_LINE_2,
-  A11Y_STANDARD_LINE,
   A11Y_TITLE,
   A11Y_WRONG_WORD_LINE,
   a11yFilterParams,
@@ -59,6 +61,9 @@ test.describe('category page copy', () => {
     expect(A11Y_SAFETY_LINE_2).toBe('Do not use this tool to find your way or to spot obstacles. We have not reviewed it for that.');
     expect(A11Y_WRONG_WORD_LINE).toBe('Is a word on this page wrong for you? Tell us.');
     expect(A11Y_NO_MEDICAL_DETAILS_LINE).toBe("Please don't send medical details. Tell us what's wrong on the page.");
+    expect(A11Y_STANDARD_LINE).toBe('This page is about tools people use. It does not say whether any tool or website meets an accessibility standard.');
+    expect(A11Y_PURPOSE_LINE).toBe('We read what you send to review and fix this page. Your email goes to our contact inbox and is handled under our Privacy policy.');
+    expect(A11Y_PURPOSE_LINE).toContain(A11Y_PRIVACY_LINK_TEXT);
   });
 });
 

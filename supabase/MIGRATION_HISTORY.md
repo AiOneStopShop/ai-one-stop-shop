@@ -20,6 +20,7 @@ Repo files use `NNN_name.sql`; production records Supabase timestamps. Replaying
 | 029_live_placements_invoker | not applied | | New in this PR, awaiting approval |
 | 030_trigger_function_hardening | not applied | | New in this PR, awaiting approval |
 | 031_profiles_role_grants | not applied | | New in this PR, awaiting approval |
+| 033_tool_accessibility_notes | not applied | | New in the accessibility category PR. Adds one nullable `tools.a11y_notes` column. Apply on launch day, after approval |
 
 The three 027 files share a numeric prefix, and they sort as base, `_rollback`, `_v2`, then 028,
 which is the production order. `tests/search-migration-history.spec.ts` replays that chain in

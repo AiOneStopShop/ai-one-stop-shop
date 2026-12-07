@@ -105,3 +105,12 @@ export function shouldBlockProductionAlias(
 export function disallowAllRobotsTxt(): string {
   return 'User-agent: *\nDisallow: /\n';
 }
+
+/**
+ * Where "Tell us what's wrong" reports go on accessibility pages. Prefers a dedicated address
+ * (NEXT_PUBLIC_BARRIER_REPORT_EMAIL) and otherwise uses the site contact address.
+ */
+export function getBarrierReportEmail(): string | null {
+  const email = (process.env.NEXT_PUBLIC_BARRIER_REPORT_EMAIL || '').trim();
+  return email || getSiteContactEmail();
+}

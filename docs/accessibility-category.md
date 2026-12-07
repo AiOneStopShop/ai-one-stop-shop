@@ -10,9 +10,10 @@ Status: code only. Nothing here changes the live site until the category row exi
 - **Notes block.** Lexi-approved wording, word for word, in `lib/a11y-category.ts` (a test pins every string).
 - **Need-based subcategories** (by need, never by diagnosis), stored as tags: `a11y-seeing-reading`,
   `a11y-hearing-captions`, `a11y-speech-communication`, `a11y-mobility-handsfree`, `a11y-focus-planning-learning`.
-- **Filters** (all labelled, plain GET form, keyboard friendly): Works on, Price, Works offline or on the device,
-  Human help available as a backup, Camera or microphone required. The last three use tags
-  `a11y-offline`, `a11y-human-help`, `a11y-camera-mic`. Add a tag only when the tool's own pages say so; a tool
+- **Filters** (all labelled, plain GET form, keyboard friendly): Works on (iPhone or iPad, Android, Windows, Mac, Web), Price, Works offline or on the device,
+  Human help available as a backup. The last three use tags
+  `a11y-offline`, `a11y-human-help`. Camera and microphone are separate data tags, `a11y-camera` and
+  `a11y-microphone`, with no filter on the page for now. Add a tag only when the tool's own pages say so; a tool
   with no answer on a point does not match that filter.
 - **Listing fields.** `tools.a11y_notes` (jsonb, migration 033). Shown on the tool page as "Accessibility notes", with
   the camera safety lines right under the tagline. Empty or missing fields are simply not shown.
@@ -42,3 +43,9 @@ added on launch day. Until then the page would 404 on every preview. So, **on Ve
 3. Set the barrier-report address; Secura reviews analytics and the report route.
 4. Insert the `categories` row and the `tool_categories` links, then flip the chosen drafts to `published`.
 5. Re-read prices, re-check the live tool count before quoting it, and have Lexi re-check the final copy.
+
+## Fix round (Dec 7, 2026, commit f92652d)
+- Neutral price pills in this category (no green), "Paid" means no free plan, camera/mic filter removed.
+- Phones: filter card is a closed `<details>` that opens when a filter is active; need cards are a 2-column label-only grid.
+- Results heading `<h2 id="results">` above the list; form and need links jump to it. Card titles are h3 in this category.
+- "Works on: ..." line on each card. Launch check: `npm run check:a11y-launch`.

@@ -17,9 +17,9 @@ export const A11Y_CATEGORY_SLUG = 'accessibility-assistive-ai';
 
 export const A11Y_TITLE = 'Accessibility & assistive AI tools';
 
-/** Lexi's revised category description (Addendum 2, Dec 7, 2026). This constant is what the page shows; it does not come from the database row. */
+/** Lexi's revised category description (Addendum 2, Dec 7, 2026; second sentence changed in her re-check, Dec 7, 2026). This constant is what the page shows; it does not come from the database row. */
 export const A11Y_DESCRIPTION =
-  "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Each tool's page says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. Where we can, each tool's page shows the date we read it, and details can change.";
+  "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Where we have written them, each tool's page says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. Where we can, each tool's page shows the date we read it, and details can change.";
 
 /** Page line, approved as is by Lexi. */
 export const A11Y_OVERLAY_LINE =
@@ -294,4 +294,16 @@ export function parseA11yNotes(raw: unknown): A11yNotes | null {
     if (lines.length) notes.safetyLines = lines;
   }
   return Object.keys(notes).length ? notes : null;
+}
+
+/**
+ * Results heading above the tool list (Quinn L-6): it must say how the list is ordered, and say
+ * "A to Z" only when the list really is A to Z. `sort` is the page's sort value.
+ */
+export function a11yResultsHeading(total: number, filtered: boolean, sort: string): string {
+  const tools = `${total} ${total === 1 ? 'tool' : 'tools'}`;
+  if (filtered) return `${total} ${total === 1 ? 'tool matches' : 'tools match'} your filters`;
+  if (sort === 'newest') return `${tools}, recently updated first`;
+  if (sort === 'free') return `${tools}, free first`;
+  return `${tools}, A to Z`;
 }

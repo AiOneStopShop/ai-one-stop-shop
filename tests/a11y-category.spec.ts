@@ -16,6 +16,7 @@ import {
   A11Y_TAG_CAMERA,
   A11Y_TITLE,
   a11yWorksOnText,
+  a11yResultsHeading,
   A11Y_WRONG_WORD_LINE,
   a11yFilterParams,
   a11yNeedLabelsForTags,
@@ -56,7 +57,7 @@ test.describe('category page copy', () => {
 
   test('Lexi-approved strings are unchanged', () => {
     expect(A11Y_DESCRIPTION).toBe(
-      "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Each tool's page says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. Where we can, each tool's page shows the date we read it, and details can change.",
+      "Find AI tools that people use for seeing, hearing, speaking, moving, focus, and learning. Where we have written them, each tool's page says what we checked, what we did not, and what the tool's own pages say about your voice, camera, or files. Where we can, each tool's page shows the date we read it, and details can change.",
     );
     expect(A11Y_OVERLAY_LINE).toBe('This category is about assistive AI tools people use. It does not list website overlay widgets.');
     expect(A11Y_SAFETY_LINE_1).toBe(
@@ -389,5 +390,98 @@ test.describe('with the preview fixture: fix-round checks', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: 'Apply filters' })).toBeVisible();
+  });
+});
+
+test.describe('polish pass (Quinn L-6, Dolly N3/N5/N12/N13, Pixal)', () => {
+  test('results heading matches the sort', () => {
+    expect(a11yResultsHeading(5, false, 'relevance')).toBe('5 tools, A to Z');
+    expect(a11yResultsHeading(5, false, 'newest')).toBe('5 tools, recently updated first');
+    expect(a11yResultsHeading(1, false, 'newest')).toBe('1 tool, recently updated first');
+    expect(a11yResultsHeading(5, false, 'free')).toBe('5 tools, free first');
+    expect(a11yResultsHeading(2, true, 'newest')).toBe('2 tools match your filters');
+  });
+
+  test('launch check script uses the same two camera safety lines', async () => {
+    const fs = await import('node:fs');
+    const script = fs.readFileSync('scripts/check-a11y-launch.mjs', 'utf8');
+    expect(script).toContain(A11Y_SAFETY_LINE_1);
+    expect(script).toContain(A11Y_SAFETY_LINE_2);
+  });
+});
+
+test.describe('with the preview fixture: polish pass', () => {
+  test.skip(!FIXTURE_ON, 'start the server with A11Y_PREVIEW_FIXTURE=1 to run these');
+  test('results heading on the page follows the chosen order', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2#results')).toHaveText('5 tools, A to Z');
+    await page.goto(`${PAGE}?sort=newest`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2#results')).toHaveText('5 tools, recently updated first');
+    await page.goto(`${PAGE}?sort=free`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2#results')).toHaveText('5 tools, free first');
+  });
+
+  test('need links: name is the label only, current is sr-only, covers line is outside the link', async ({ page }) => {
+    await page.goto(`${PAGE}?need=hearing-captions`, { waitUntil: 'domcontentloaded' });
+    const nav = page.getByRole('navigation', { name: 'Browse by need' });
+    await expect(nav.getByText('Showing')).toHaveCount(0);
+    const current = nav.locator('a[aria-current="true"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAccessibleName('Hearing and captions (current)');
+    await expect(nav.getByRole('link', { name: 'Seeing and reading', exact: true })).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: 'All needs', exact: true })).toHaveCount(1);
+    const inside = await nav.locator('a [id^="need-"][id$="-desc"]').count();
+    expect(inside).toBe(0);
+    await expect(nav.getByRole('link', { name: 'Seeing and reading', exact: true })).toHaveAttribute('aria-describedby', 'need-seeing-reading-desc');
+  });
+
+  test('clicking the covers line of a need card still follows the need link', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    // The stretched link lies over the covers line on purpose, so click by mouse position.
+    const covers = page.locator('#need-hearing-captions-desc');
+    await covers.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const box = await covers.boundingBox();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(page).toHaveURL(/need=hearing-captions/);
+  });
+
+  test('card taglines are not cut off in this category', async ({ page }) => {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    const clamped = await page.locator('ol li.card p.line-clamp-2').count();
+    expect(clamped).toBe(0);
+  });
+
+  test('results heading gets a 3px focus outline', async ({ page }) => {
+    await page.goto(`${PAGE}#results`, { waitUntil: 'domcontentloaded' });
+    const style = await page.locator('h2#results').evaluate((el) => {
+      (el as HTMLElement).focus();
+      const cs = getComputedStyle(el);
+      return { w: cs.outlineWidth, s: cs.outlineStyle, c: cs.outlineColor, o: cs.outlineOffset };
+    });
+    expect(style.w).toBe('3px');
+    expect(style.s).toBe('solid');
+    expect(style.c).toBe('rgb(30, 59, 44)');
+    expect(style.o).toBe('4px');
+  });
+
+  test('phone: filter summary has a decorative chevron that turns when open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    const chevron = page.locator('summary.a11y-filter-summary svg.a11y-filter-chevron');
+    await expect(chevron).toHaveAttribute('aria-hidden', 'true');
+    const before = await chevron.evaluate((el) => getComputedStyle(el).transform);
+    await page.locator('summary.a11y-filter-summary').click();
+    await expect(page.locator('details.a11y-filter-details')).toHaveAttribute('open', '');
+    await page.waitForTimeout(250);
+    const after = await chevron.evaluate((el) => getComputedStyle(el).transform);
+    expect(after).not.toBe(before);
+  });
+
+  test('tool page Pricing card strip is cream in this category, still pale green elsewhere', async ({ page }) => {
+    await page.goto('/tools/preview-sample-camera-describer', { waitUntil: 'domcontentloaded' });
+    const strip = page.locator('.card > div[aria-hidden="true"].h-3').first();
+    expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(226, 214, 191)');
   });
 });

@@ -148,10 +148,9 @@ function needHref(filters: A11yFilters, need: string | null, sort: string) {
   return `${qs ? `/category/${A11Y_CATEGORY_SLUG}?${qs}` : `/category/${A11Y_CATEGORY_SLUG}`}#results`;
 }
 
-function needLabel(filters: A11yFilters, key: string | null) {
-  return filters.need === key ? (
-    <span className="text-sm font-semibold block mt-1" style={{ color: '#1E3B2C' }}>Showing</span>
-  ) : null;
+/** Dolly N13: the current need is announced as "(current)" to screen readers only; the visible cue is the thicker border (aria-current stays). */
+function needCurrentSrText(filters: A11yFilters, key: string | null) {
+  return filters.need === key ? <span className="sr-only"> (current)</span> : null;
 }
 
 /**
@@ -161,32 +160,38 @@ function needLabel(filters: A11yFilters, key: string | null) {
  */
 export function A11yNeedNav({ filters, sort }: { filters: A11yFilters; sort: string }) {
   const card = 'card block min-h-11 h-full focus-ring hover:border-green aria-[current=true]:border-green aria-[current=true]:border-2 !px-3 !py-2 md:!p-6';
+  const needCard = 'card relative min-h-11 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-green hover:border-green has-[[aria-current=true]]:border-green has-[[aria-current=true]]:border-2 !px-3 !py-2 md:!p-6';
   return (
     <nav aria-labelledby="a11y-needs-heading" className="mb-6 md:mb-8">
       <h2 id="a11y-needs-heading" className="heading-3 mb-3">Browse by need</h2>
       <ul className="grid grid-cols-2 gap-3 md:gap-3 md:grid-cols-2 lg:grid-cols-3 list-none p-0">
-        <li>
+        <li className="flex">
           <Link
             href={needHref(filters, null, sort)}
             aria-current={filters.need === null ? 'true' : undefined}
-            className={card}
+            className={`${card} h-auto flex-1`}
           >
             <span className="font-semibold text-ink underline underline-offset-4">All needs</span>
-            {needLabel(filters, null)}
+            {needCurrentSrText(filters, null)}
           </Link>
         </li>
         {A11Y_NEEDS.map((need) => (
-          <li key={need.key}>
-            <Link
-              href={needHref(filters, need.key, sort)}
-              aria-current={filters.need === need.key ? 'true' : undefined}
-              aria-describedby={`need-${need.key}-desc`}
-              className={card}
-            >
-              <span className="font-semibold text-ink block underline underline-offset-4">{need.label}</span>
-              {needLabel(filters, need.key)}
+          <li key={need.key} className="flex">
+            {/* Dolly N3: the "covers" line sits outside the link, so the link's name is the label only.
+                aria-describedby still reads the line as the link's description. The stretched ::after
+                keeps the whole card clickable with a mouse. */}
+            <div className={`${needCard} flex h-auto flex-1 flex-col`}>
+              <Link
+                href={needHref(filters, need.key, sort)}
+                aria-current={filters.need === need.key ? 'true' : undefined}
+                aria-describedby={`need-${need.key}-desc`}
+                className="a11y-need-link focus-ring rounded w-fit"
+              >
+                <span className="font-semibold text-ink underline underline-offset-4">{need.label}</span>
+                {needCurrentSrText(filters, need.key)}
+              </Link>
               <span id={`need-${need.key}-desc`} className="text-sm text-soft hidden md:block mt-1">{need.covers}</span>
-            </Link>
+            </div>
           </li>
         ))}
       </ul>

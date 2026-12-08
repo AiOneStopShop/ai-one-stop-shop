@@ -395,3 +395,27 @@ a.card * {
     padding-bottom: 0.5rem;
   }
 }
+/* Dolly N3: need-card link covers the whole card while the "covers" line stays outside the link. */
+.a11y-need-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* Quinn via Dolly N12: visible focus ring when focus lands on the results heading after a filter or need link. */
+#results:focus {
+  outline: 3px solid #1E3B2C;
+  outline-offset: 4px;
+}
+/* Pixal: chevron on the mobile filter summary turns over when it is open. */
+.a11y-filter-chevron {
+  transition: transform 150ms ease;
+}
+.a11y-filter-details[open] > .a11y-filter-summary .a11y-filter-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .a11y-filter-chevron {
+    transition: none;
+  }
+}

@@ -49,3 +49,12 @@ added on launch day. Until then the page would 404 on every preview. So, **on Ve
 - Phones: filter card is a closed `<details>` that opens when a filter is active; need cards are a 2-column label-only grid.
 - Results heading `<h2 id="results">` above the list; form and need links jump to it. Card titles are h3 in this category.
 - "Works on: ..." line on each card. Launch check: `npm run check:a11y-launch`.
+
+## Polish pass (Dec 7, 2026, after all four reviewers re-checked 323e1ef)
+- Results heading matches the sort (Quinn L-6): "5 tools, A to Z", "5 tools, recently updated first", "5 tools, free first"; with filters it stays "N tools match your filters".
+- Lexi: the description's second sentence is now "Where we have written them, each tool's page says what we checked, ...". Pinned test updated.
+- Dolly N3: the "covers" line of each need card sits outside the link (still its `aria-describedby` description); a stretched link keeps the whole card clickable.
+- Dolly N5: card taglines in this category are no longer cut to two lines. N12: `#results:focus` outline 3px `#1E3B2C`, offset 4px.
+- Dolly N13: the visible "Showing" is gone; the current need has sr-only " (current)" and keeps `aria-current` and the thicker border.
+- Pixal: price pills `whitespace-nowrap`; chevron on the mobile filter summary that turns when open (`aria-hidden`); tool-page Pricing strip cream `#E2D6BF` in this category.
+- `npm run check:a11y-launch` also checks camera safety lines: every published or draft tool in this category tagged `a11y-camera` must have both Lexi safety lines in `a11y_notes.safety_lines`. Read-only.

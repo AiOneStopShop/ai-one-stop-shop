@@ -14,6 +14,7 @@ import { A11yCategoryNotes, A11yFilterForm, A11yNeedNav, A11yPreviewBanner, A11y
 import {
   a11yFilterParams,
   a11yNeedLabelsForTags,
+  a11yResultsHeading,
   a11yWorksOnText,
   getCategoryPageCopy,
   hasActiveA11yFilters,
@@ -241,9 +242,7 @@ export default async function CategoryPage(props: {
 
             {copy.accessibility && a11yFilters ? (
               <h2 id="results" tabIndex={-1} className="heading-3 mb-4 scroll-mt-24 focus-ring rounded">
-                {hasActiveA11yFilters(a11yFilters)
-                  ? `${listed.total} ${listed.total === 1 ? 'tool matches' : 'tools match'} your filters`
-                  : `${listed.total} ${listed.total === 1 ? 'tool' : 'tools'}, A to Z`}
+                {a11yResultsHeading(listed.total, hasActiveA11yFilters(a11yFilters), sort)}
               </h2>
             ) : null}
 
@@ -266,13 +265,13 @@ export default async function CategoryPage(props: {
                       </div>
                       {tool.has_free_tier && (
                         copy.accessibility ? (
-                          <span className="pill-neutral">{tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}</span>
+                          <span className="pill-neutral whitespace-nowrap">{tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}</span>
                         ) : (
                           <span className="badge bg-leaf text-green border border-leaf-line text-xs">Free</span>
                         )
                       )}
                     </div>
-                    {tool.tagline && <p className="text-soft mb-3 line-clamp-2">{tool.tagline}</p>}
+                    {tool.tagline && <p className={`text-soft mb-3 ${copy.accessibility ? '' : 'line-clamp-2'}`}>{tool.tagline}</p>}
                     {copy.accessibility && a11yNotes?.get(tool.id)?.safetyLines ? (
                       <A11ySafetyNote lines={a11yNotes.get(tool.id)!.safetyLines!} />
                     ) : null}

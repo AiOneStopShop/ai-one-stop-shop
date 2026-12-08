@@ -233,7 +233,11 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                 <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto space-y-6">
                   {/* Pricing Card */}
                   <div className="card !p-0 overflow-hidden">
-                    <div aria-hidden="true" className="h-3 bg-leaf" />
+                    <div
+                      aria-hidden="true"
+                      className="h-3 bg-leaf"
+                      style={inA11yCategory ? { backgroundColor: '#E2D6BF' } : undefined}
+                    />
                     <div className="p-6">
                     <h2 className="heading-3 mb-4">Pricing</h2>
                     
@@ -245,7 +249,7 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     
                     {tool.has_free_tier === true && (
                       inA11yCategory ? (
-                        <span className="pill-neutral mb-4">
+                        <span className="pill-neutral mb-4 whitespace-nowrap">
                           {tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}
                         </span>
                       ) : (

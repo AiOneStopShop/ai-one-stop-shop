@@ -9,6 +9,10 @@ import { SponsoredLabel } from '@/components/SponsoredLabel';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { OrangeSwoosh } from '@/components/OrangeSwoosh';
 import { getPublishedCatalogTools } from '@/lib/catalog-tools';
+import { A11yListingNotes, A11yPreviewBanner, A11yReportBlock, A11ySafetyNote } from '@/components/A11yCategory';
+import { getA11yNotesForTool } from '@/lib/a11y-notes';
+import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
+import { A11Y_FIXTURE_CATEGORY, A11Y_FIXTURE_SLUG_PREFIX, getA11yFixtureTool, isA11yPreviewFixtureEnabled } from '@/lib/a11y-preview-fixture';
 
 export const revalidate = 3600;
 
@@ -32,6 +36,15 @@ async function getTool(slug: string) {
     .eq('status', 'published')
     .single();
 
+  if (data) return data;
+
+  // Preview-only sample listings for the accessibility category. Never on production.
+  if (slug.startsWith(A11Y_FIXTURE_SLUG_PREFIX) && isA11yPreviewFixtureEnabled()) {
+    const sample = getA11yFixtureTool(slug);
+    if (sample) {
+      return { ...sample, tool_categories: [{ is_primary: true, categories: A11Y_FIXTURE_CATEGORY }] } as any;
+    }
+  }
   return data;
 }
 
@@ -60,6 +73,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     title: `${tool.name} - ${tool.tagline || 'AI Tool'}`,
     description: tool.description || tool.tagline,
     alternates: { canonical: `/tools/${tool.slug}` },
+    ...((tool as any)._preview_fixture ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -73,8 +87,11 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
 
   const categories = (tool.tool_categories as any[])?.map(tc => tc.categories).filter(Boolean) || [];
   const primaryCategory = (tool.tool_categories as any[])?.find(tc => tc.is_primary)?.categories;
-  const affiliateSlug = await getAffiliateLink(tool.id);
-  const isSponsored = await isToolSponsored(tool.id);
+  const isPreviewSample = Boolean((tool as any)._preview_fixture);
+  const affiliateSlug = isPreviewSample ? undefined : await getAffiliateLink(tool.id);
+  const isSponsored = isPreviewSample ? false : await isToolSponsored(tool.id);
+  const inA11yCategory = (tool.tags || []).includes(A11Y_CATEGORY_SLUG);
+  const a11yNotes = await getA11yNotesForTool(tool.id);
 
   const breadcrumbs = generateBreadcrumbSchema([
     { name: 'Home', url: '/' },
@@ -101,17 +118,19 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
       <div className="scroll-mt-16">
         <section className="py-10 md:py-14">
           <div className="container-max">
+            {isPreviewSample ? <A11yPreviewBanner /> : null}
+
             {/* Breadcrumbs */}
             <nav aria-label="Breadcrumb" className="mb-8">
               <ol className="flex items-center gap-2 text-sm">
                 <li>
-                  <Link href="/" className="text-soft hover:text-green focus-ring rounded">
+                  <Link href="/" className="text-soft hover:text-green focus-ring rounded inline-flex items-center min-h-11">
                     Home
                   </Link>
                 </li>
                 <li aria-hidden="true" className="text-soft">/</li>
                 <li>
-                  <Link href="/tools" className="text-soft hover:text-green focus-ring rounded">
+                  <Link href="/tools" className="text-soft hover:text-green focus-ring rounded inline-flex items-center min-h-11">
                     Tools
                   </Link>
                 </li>
@@ -134,6 +153,10 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                   {tool.tagline && (
                     <p className="text-lead">{tool.tagline}</p>
                   )}
+                  {/* Safety lines go right under the tagline, never in a footer. */}
+                  {a11yNotes?.safetyLines ? (
+                    <div className="mt-4"><A11ySafetyNote lines={a11yNotes.safetyLines} /></div>
+                  ) : null}
                 </div>
 
                 {/* Categories */}
@@ -157,6 +180,15 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     <p>{tool.description}</p>
                   </div>
                 )}
+
+                {a11yNotes ? (
+                  <A11yListingNotes notes={a11yNotes} />
+                ) : inA11yCategory ? (
+                  <section aria-labelledby="a11y-listing-notes-heading" className="mb-8">
+                    <h2 id="a11y-listing-notes-heading" className="heading-3 mb-4">Accessibility notes</h2>
+                    <p>We have not written accessibility notes for this tool yet.</p>
+                  </section>
+                ) : null}
 
                 {/* Editorial Why */}
                 {tool.editorial_why && (
@@ -201,7 +233,11 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                 <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto space-y-6">
                   {/* Pricing Card */}
                   <div className="card !p-0 overflow-hidden">
-                    <div aria-hidden="true" className="h-3 bg-leaf" />
+                    <div
+                      aria-hidden="true"
+                      className="h-3 bg-leaf"
+                      style={inA11yCategory ? { backgroundColor: '#E2D6BF' } : undefined}
+                    />
                     <div className="p-6">
                     <h2 className="heading-3 mb-4">Pricing</h2>
                     
@@ -212,9 +248,15 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     )}
                     
                     {tool.has_free_tier === true && (
-                      <span className="badge bg-leaf text-green border border-leaf-line mb-4 inline-block">
-                        Free tier available
-                      </span>
+                      inA11yCategory ? (
+                        <span className="pill-neutral mb-4 whitespace-nowrap">
+                          {tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}
+                        </span>
+                      ) : (
+                        <span className="badge bg-leaf text-green border border-leaf-line mb-4 inline-block">
+                          Free tier available
+                        </span>
+                      )
                     )}
 
                     {tool.pricing_model && (
@@ -244,6 +286,10 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                       </p>
                     )}
 
+                    {isPreviewSample ? (
+                      <p className="text-sm text-soft mb-3">Preview sample: there is no outside link.</p>
+                    ) : (
+                      <>
                     {/* Visit Button */}
                     <a
                       href={visitUrl}
@@ -256,6 +302,8 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                       <span className="sr-only">{isAffiliate ? ' (paid link, opens in a new tab)' : ' (opens in new tab)'}</span>
                       <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     </a>
+                      </>
+                    )}
 
                     {/* Compare Button */}
                     <Link
@@ -288,6 +336,8 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                 </div>
               </div>
             </div>
+
+            {(a11yNotes || (tool.tags || []).includes(A11Y_CATEGORY_SLUG)) ? <A11yReportBlock page={tool.name} headingId="a11y-listing-report-heading" /> : null}
 
             {/* Back to tools */}
             <div className="mt-12 pt-12 border-t border-line">

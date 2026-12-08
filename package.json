@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "prebuild": "node scripts/check-affiliate-flag.mjs",
+    "check:a11y-launch": "node scripts/check-a11y-launch.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

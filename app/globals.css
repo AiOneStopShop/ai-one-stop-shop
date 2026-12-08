@@ -344,3 +344,78 @@ a.card * {
 .cookie-banner .btn-secondary {
   border-color: var(--soft);
 }
+
+/* Accessibility category: on phones the filter card is a closed <details>; from 768px up it is always open. */
+.a11y-filter-details > summary {
+  list-style: none;
+}
+.a11y-filter-details > summary::-webkit-details-marker {
+  display: none;
+}
+@media (min-width: 768px) {
+  .a11y-filter-details > summary {
+    display: none;
+  }
+  .a11y-filter-details > .a11y-filter-body {
+    display: block !important;
+    content-visibility: visible !important;
+  }
+}
+/* Neutral price pill for the accessibility pages (Pixal): no green near the camera safety note. */
+.pill-neutral {
+  @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+  background-color: #F4EAD6;
+  color: #22201B;
+  border: 1px solid #5A5348;
+}
+/* Filter controls in the accessibility filter use the brand green, not browser blue. */
+.a11y-filter input[type='checkbox'],
+.a11y-filter input[type='radio'] {
+  accent-color: #1E3B2C;
+}
+
+/* Accessibility category on phones: tighter text in the intro and the notes block. */
+@media (max-width: 767px) {
+  .a11y-compact-mobile .text-lead {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .a11y-compact-mobile .note p {
+    line-height: 1.45;
+  }
+}
+@media (max-width: 767px) {
+  .a11y-compact-mobile .swoosh {
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .a11y-filter-summary {
+    min-height: 3rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+/* Dolly N3: need-card link covers the whole card while the "covers" line stays outside the link. */
+.a11y-need-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* Quinn via Dolly N12: visible focus ring when focus lands on the results heading after a filter or need link. */
+#results:focus {
+  outline: 3px solid #1E3B2C;
+  outline-offset: 4px;
+}
+/* Pixal: chevron on the mobile filter summary turns over when it is open. */
+.a11y-filter-chevron {
+  transition: transform 150ms ease;
+}
+.a11y-filter-details[open] > .a11y-filter-summary .a11y-filter-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .a11y-filter-chevron {
+    transition: none;
+  }
+}

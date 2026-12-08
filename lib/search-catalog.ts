@@ -1,6 +1,8 @@
 import { fallbackTools } from '@/lib/fallback-data';
 import { sanitizeSearchQuery, searchTools } from '@/lib/search-tools';
 import { supabase } from '@/lib/supabase';
+import { A11Y_CATEGORY_SLUG, applyA11yFiltersToQuery, type A11yFilters } from '@/lib/a11y-category';
+import { A11Y_FIXTURE_CATEGORY, isA11yPreviewFixtureEnabled } from '@/lib/a11y-preview-fixture';
 import { applyFallbackTaxonomy, taxonomyFallbackCategories } from '@/lib/taxonomy-fallback';
 import {
   CATALOG_PAGE_SIZE,
@@ -198,7 +200,10 @@ export async function listPublishedTools(options: {
   category?: string | null;
   price?: string | null;
   freeOnly?: boolean;
-  sort?: CategorySort;
+  /** 'name' is A to Z; only used by categories that must not be ranked. */
+  sort?: CategorySort | 'name';
+  /** Accessibility category filters (need, works on, price, offline, human help, camera or mic). */
+  a11y?: A11yFilters;
   limit?: number;
   offset?: number;
 }) {
@@ -221,8 +226,11 @@ export async function listPublishedTools(options: {
   }
   if (options.freeOnly) query = query.eq('has_free_tier', true);
   if (options.price) query = query.eq('pricing_model', options.price);
+  if (options.a11y) query = applyA11yFiltersToQuery(query, options.a11y);
 
-  if (options.sort === 'newest') {
+  if (options.sort === 'name') {
+    query = query.order('name');
+  } else if (options.sort === 'newest') {
     query = query.order('last_verified_at', { ascending: false, nullsFirst: false }).order('updated_at', { ascending: false });
   } else if (options.sort === 'free') {
     query = query.order('has_free_tier', { ascending: false }).order('name');
@@ -270,7 +278,12 @@ export async function getCategoryBySlug(slug: string) {
     .maybeSingle();
 
   if (data) return data;
-  return taxonomyFallbackCategories().find((category) => category.slug === normalized) || null;
+  const fallback = taxonomyFallbackCategories().find((category) => category.slug === normalized);
+  if (fallback) return fallback;
+  // Preview-only sample for the accessibility category while its database row does not exist yet.
+  // Never on production. See lib/a11y-preview-fixture.ts.
+  if (normalized === A11Y_CATEGORY_SLUG && isA11yPreviewFixtureEnabled()) return A11Y_FIXTURE_CATEGORY;
+  return null;
 }
 
 /** Live facet counts for the current query and filters (search_tool_facets, migration 028). */

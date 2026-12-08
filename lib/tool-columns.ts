@@ -6,6 +6,10 @@
  * `select('*')` on tools fails for those roles, because PostgREST expands `*` to
  * every column, including admin-only review_notes. Always list columns explicitly;
  * if you add a public column to tools, add it here and grant it in a migration.
+ *
+ * Exception: `a11y_notes` (migration 033) is read on its own in lib/a11y-notes.ts, inside a
+ * try/catch, so it is NOT listed here. Listing it would make every tool query fail until the
+ * migration is applied.
  */
 export const PUBLIC_TOOL_COLUMNS = [
   'id',

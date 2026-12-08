@@ -108,7 +108,7 @@ export default function PartnersPage() {
             <div>
               <h2 className="heading-2 mb-4">Interested in working together?</h2>
               <p className="mb-6">
-                Fill out our request form and tell us what you're looking for. A person on our team reviews every reply before it goes out. We use AI to help us sort and draft, never to replace human judgment.
+                Fill out our request form and tell us what you're looking for. A person on our team reviews every reply before it goes out. AI helps us sort incoming messages and draft replies.
               </p>
               <div className="flex gap-4 flex-wrap">
                 <Link href="/advertise/request?package=partner-program" className="btn-primary">

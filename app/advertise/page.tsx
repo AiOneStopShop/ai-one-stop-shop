@@ -195,7 +195,7 @@ export default function AdvertisePage() {
                 <p>
                   Email{' '}
                   <ContactEmailText className="text-green hover:underline focus-ring rounded" />
-                  . A person on our team reviews every reply before it goes out. We use AI to help us sort and draft, never to replace human judgment.
+                  . A person on our team reviews every reply before it goes out. AI helps us sort incoming messages and draft replies.
                 </p>
               </div>
             )}

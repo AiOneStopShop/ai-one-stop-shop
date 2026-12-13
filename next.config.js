@@ -51,19 +51,29 @@ const nextConfig = {
         source: '/((?!_next/).*)',
         headers: securityHeaders,
       },
-      {
-        // Category pages read searchParams (page/sort/filters), so Next renders them
-        // dynamically. They show only public catalog data, so let Vercel's CDN cache
-        // each URL (query string included) for 5 minutes. Vercel-CDN-Cache-Control
-        // applies only to Vercel's edge, not to browsers.
-        source: '/category/:slug',
+      // These routes read searchParams, so Next renders them per request
+      // (Cache-Control: private, no-store) and skips the route revalidate window.
+      // The HTML is public catalog data only: no cookies, sessions, or admin state.
+      // Vercel's CDN cache key includes the full URL, so ?persona=, ?free=1, ?q=,
+      // ?tools=, and the other filters stay separate entries.
+      // Vercel-CDN-Cache-Control applies only to Vercel's edge, not to browsers.
+      // Do not add /admin, /api, or /go: those depend on auth, mutations, or click logs.
+      ...[
+        '/category/:slug',
+        '/budget',
+        '/personas/:slug',
+        '/tools',
+        '/compare',
+        '/finder',
+      ].map((source) => ({
+        source,
         headers: [
           {
             key: 'Vercel-CDN-Cache-Control',
             value: 'max-age=300, stale-while-revalidate=3600'
           },
         ],
-      },
+      })),
     ];
   },
 

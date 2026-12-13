@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { AFFILIATE_GO_SLUGS_CACHE_TAG, PUBLISHED_CATALOG_CACHE_TAG } from '@/lib/public-cache';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
@@ -96,6 +97,8 @@ export async function approveTool(toolId: string) {
     revalidatePath('/admin/review');
     revalidatePath('/tools');
     revalidatePath('/');
+    revalidateTag(PUBLISHED_CATALOG_CACHE_TAG);
+    revalidateTag(AFFILIATE_GO_SLUGS_CACHE_TAG);
     
     return { success: true };
   } catch (error: any) {
@@ -175,6 +178,8 @@ export async function rejectTool(toolId: string) {
     }
     
     revalidatePath('/admin/review');
+    revalidateTag(PUBLISHED_CATALOG_CACHE_TAG);
+    revalidateTag(AFFILIATE_GO_SLUGS_CACHE_TAG);
     
     return { success: true };
   } catch (error: any) {

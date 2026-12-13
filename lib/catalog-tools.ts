@@ -1,4 +1,6 @@
+import { unstable_cache } from 'next/cache';
 import { fallbackTools } from '@/lib/fallback-data';
+import { cacheableRows, PUBLIC_DATA_REVALIDATE_SECONDS, PUBLISHED_CATALOG_CACHE_TAG } from '@/lib/public-cache';
 import { supabase } from '@/lib/supabase';
 import { applyFallbackTaxonomy } from '@/lib/taxonomy-fallback';
 
@@ -66,19 +68,76 @@ export function publishedFallbackTools(): CatalogTool[] {
     .map((tool) => applyFallbackTaxonomy(tool)) as CatalogTool[];
 }
 
+export type PublishedToolName = { slug: string; name: string };
+
+export function publishedFallbackToolNames(): PublishedToolName[] {
+  return fallbackTools
+    .filter((tool) => tool.status === 'published')
+    .map((tool) => ({ slug: tool.slug, name: tool.name }));
+}
+
+const catalogCache = {
+  revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+  tags: [PUBLISHED_CATALOG_CACHE_TAG],
+};
+
+// Throw on failure or zero rows so unstable_cache does not store them.
+// Callers catch and serve the local fallback, and the next request tries again.
+async function fetchPublishedCatalogTools(): Promise<CatalogTool[]> {
+  const { data, error } = await supabase
+    .from('tools')
+    .select(CATALOG_FIELDS)
+    .eq('status', 'published')
+    .order('updated_at', { ascending: false })
+    .limit(CATALOG_CAP);
+
+  return cacheableRows(data, error, 'catalog query returned no published tools') as CatalogTool[];
+}
+
+async function fetchPublishedToolNames(): Promise<PublishedToolName[]> {
+  const { data, error } = await supabase
+    .from('tools')
+    .select('slug, name')
+    .eq('status', 'published')
+    .order('name')
+    .limit(1000);
+
+  return cacheableRows(data, error, 'catalog names query returned no published tools') as PublishedToolName[];
+}
+
+const getCachedPublishedCatalogTools = unstable_cache(
+  fetchPublishedCatalogTools,
+  ['published-catalog-tools'],
+  catalogCache,
+);
+
+const getCachedPublishedToolNames = unstable_cache(
+  fetchPublishedToolNames,
+  ['published-tool-names'],
+  catalogCache,
+);
+
+function logCatalogMiss(scope: string, error: unknown) {
+  const message = error instanceof Error ? error.message : 'unknown';
+  console.error(`[catalog] ${scope} unavailable: ${message}`);
+}
+
 export async function getPublishedCatalogTools(): Promise<CatalogTool[]> {
-  if (supabaseConfigured()) {
-    const { data, error } = await supabase
-      .from('tools')
-      .select(CATALOG_FIELDS)
-      .eq('status', 'published')
-      .order('updated_at', { ascending: false })
-      .limit(CATALOG_CAP);
-
-    if (!error && data && data.length > 0) {
-      return data as CatalogTool[];
-    }
+  if (!supabaseConfigured()) return publishedFallbackTools();
+  try {
+    return await getCachedPublishedCatalogTools();
+  } catch (error) {
+    logCatalogMiss('published tools', error);
+    return publishedFallbackTools();
   }
+}
 
-  return publishedFallbackTools();
+export async function getPublishedToolNames(): Promise<PublishedToolName[]> {
+  if (!supabaseConfigured()) return publishedFallbackToolNames();
+  try {
+    return await getCachedPublishedToolNames();
+  } catch (error) {
+    logCatalogMiss('tool names', error);
+    return publishedFallbackToolNames();
+  }
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
 import { supabase } from '@/lib/supabase';
 import { knownSlugsInOrder, orderBySlug } from '@/lib/compare-tools';
+import { getPublishedToolNames } from '@/lib/catalog-tools';
 import { getActiveAffiliateGoSlugs, toolHasAffiliate, visitHref } from '@/lib/affiliate-links';
 import { fallbackTools } from '@/lib/fallback-data';
 import { PUBLIC_TOOL_COLUMNS } from '@/lib/tool-columns';
@@ -59,17 +60,7 @@ export default async function ComparePage(props: {
 }) {
   const searchParams = await props.searchParams;
   const requestedSlugs = searchParams.tools?.split(',').filter(Boolean) || [];
-
-  const { data: allTools } = await supabase
-    .from('tools')
-    .select('slug, name')
-    .eq('status', 'published')
-    .order('name')
-    .limit(1000);
-
-  const availableTools = (allTools && allTools.length > 0)
-    ? allTools
-    : fallbackTools.filter(t => t.status === 'published').map(t => ({ slug: t.slug, name: t.name }));
+  const availableTools = await getPublishedToolNames();
 
   const toolSlugs = knownSlugsInOrder(requestedSlugs, availableTools);
   const [tools, affiliates] = await Promise.all([

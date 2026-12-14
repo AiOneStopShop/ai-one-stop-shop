@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
 import { PaidVisitLink } from '@/components/PaidVisitLink';
-import type { AffiliateGoMap } from '@/lib/affiliate-links';
-import { toolHasAffiliate } from '@/lib/affiliate-links';
+import type { AffiliateGoMap } from '@/lib/affiliate-flag';
+import { toolHasAffiliate } from '@/lib/affiliate-flag';
 
 type UseCase = 'coding' | 'writing' | 'design' | 'productivity' | 'other';
 type Budget = 'free' | 'low' | 'medium' | 'high';

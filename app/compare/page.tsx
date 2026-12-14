@@ -2,12 +2,11 @@ import { PageJsonLd } from '@/components/PageJsonLd';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
-import { supabase } from '@/lib/supabase';
-import { knownSlugsInOrder, orderBySlug } from '@/lib/compare-tools';
+import { knownSlugsInOrder } from '@/lib/compare-tools';
+import { getToolsForComparison } from '@/lib/compare-catalog';
 import { getPublishedToolNames } from '@/lib/catalog-tools';
-import { getActiveAffiliateGoSlugs, toolHasAffiliate, visitHref } from '@/lib/affiliate-links';
-import { fallbackTools } from '@/lib/fallback-data';
-import { PUBLIC_TOOL_COLUMNS } from '@/lib/tool-columns';
+import { getActiveAffiliateGoSlugs } from '@/lib/affiliate-links';
+import { toolHasAffiliate, visitHref } from '@/lib/affiliate-flag';
 import { ChangeSelectionLink } from './ChangeSelectionLink';
 import { CompareSelector } from './CompareSelector';
 
@@ -16,44 +15,6 @@ export const metadata = {
   description: 'Compare AI tools side-by-side to find the best fit for your needs.',
   alternates: { canonical: '/compare' },
 };
-
-async function getToolsForComparison(slugs: string[]) {
-  try {
-    const { data, error } = await supabase
-      .from('tools')
-      .select(`
-        ${PUBLIC_TOOL_COLUMNS},
-        tool_categories(
-          is_primary,
-          categories(*)
-        )
-      `)
-      .in('slug', slugs)
-      .eq('status', 'published');
-
-    if (error) {
-      console.error('Supabase error in compare:', error);
-    }
-    
-    const filtered = (data || []).filter((tool: any) => 
-      slugs.includes(tool.slug) && tool.status === 'published'
-    );
-
-    if (filtered.length > 0) {
-      return orderBySlug(filtered, slugs);
-    }
-
-    return orderBySlug(
-      fallbackTools.filter((tool: any) =>
-        slugs.includes(tool.slug) && tool.status === 'published'
-      ),
-      slugs
-    );
-  } catch (error) {
-    console.error('Exception in getToolsForComparison:', error);
-    return [];
-  }
-}
 
 export default async function ComparePage(props: {
   searchParams: Promise<{ tools?: string }>;

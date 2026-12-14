@@ -1,8 +1,10 @@
 import { unstable_cache } from 'next/cache';
+import { toolHasAffiliate, visitHref, type AffiliateGoMap } from '@/lib/affiliate-flag';
 import { AFFILIATE_GO_SLUGS_CACHE_TAG, PUBLIC_DATA_REVALIDATE_SECONDS, type QueryError } from '@/lib/public-cache';
 import { supabase } from '@/lib/supabase';
 
-export type AffiliateGoMap = Record<string, string>;
+export type { AffiliateGoMap };
+export { toolHasAffiliate, visitHref };
 
 type AffiliateTool = { slug?: string | null };
 type AffiliateRow = {
@@ -60,12 +62,4 @@ export async function getActiveAffiliateGoSlugs(): Promise<AffiliateGoMap> {
     console.error(`[affiliates] go slugs unavailable: ${message}`);
     return {};
   }
-}
-
-export function toolHasAffiliate(affiliates: AffiliateGoMap, toolSlug: string): boolean {
-  return Boolean(affiliates[toolSlug]);
-}
-
-export function visitHref(affiliates: AffiliateGoMap, toolSlug: string): string {
-  return `/go/${affiliates[toolSlug] || toolSlug}`;
 }

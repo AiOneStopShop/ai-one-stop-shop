@@ -4,8 +4,8 @@ import { budgetPath, withPick } from '@/lib/budget-url';
 import type { ToolkitResult } from '@/lib/toolkit';
 import { PaidVisitLink } from '@/components/PaidVisitLink';
 import { ResultLiveRegion } from '@/components/ResultLiveRegion';
-import type { AffiliateGoMap } from '@/lib/affiliate-links';
-import { toolHasAffiliate } from '@/lib/affiliate-links';
+import type { AffiliateGoMap } from '@/lib/affiliate-flag';
+import { toolHasAffiliate } from '@/lib/affiliate-flag';
 
 export function ToolkitResults({
   result,

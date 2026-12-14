@@ -1,4 +1,6 @@
+import { unstable_cache } from 'next/cache';
 import { fallbackTools } from '@/lib/fallback-data';
+import { cacheableRows, PUBLIC_DATA_REVALIDATE_SECONDS, PUBLISHED_CATALOG_CACHE_TAG, type QueryError } from '@/lib/public-cache';
 import { sanitizeSearchQuery, searchTools } from '@/lib/search-tools';
 import { supabase } from '@/lib/supabase';
 import { A11Y_CATEGORY_SLUG, applyA11yFiltersToQuery, type A11yFilters } from '@/lib/a11y-category';
@@ -52,6 +54,88 @@ function supabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
+const catalogReadCache = {
+  revalidate: PUBLIC_DATA_REVALIDATE_SECONDS,
+  tags: [PUBLISHED_CATALOG_CACHE_TAG],
+};
+
+export type NormalizedCatalogSearch = {
+  q: string;
+  category: string | null;
+  price: string | null;
+  freeOnly: boolean;
+  platform: string | null;
+  sort: NonNullable<CatalogSearchOptions['sort']>;
+  exact: boolean;
+  limit: number;
+  offset: number;
+};
+
+/** Arguments the search data cache is keyed by. Equivalent inputs share one entry. */
+export function normalizeCatalogSearch(options: CatalogSearchOptions = {}): NormalizedCatalogSearch {
+  const sort = options.sort || 'relevance';
+  return {
+    q: sanitizeSearchQuery(options.q),
+    category: normalizeCategorySlug(options.category),
+    price: options.price && options.price !== 'all' ? options.price : null,
+    freeOnly: Boolean(options.freeOnly),
+    platform: options.platform && options.platform !== 'all' ? options.platform : null,
+    sort,
+    exact: Boolean(options.exact),
+    limit: Math.min(Math.max(options.limit ?? CATALOG_PAGE_SIZE, 1), 50),
+    offset: Math.max(options.offset ?? 0, 0),
+  };
+}
+
+export type NormalizedFacetQuery = {
+  q: string;
+  category: string | null;
+  price: string | null;
+  freeOnly: boolean;
+  platform: string | null;
+  exact: boolean;
+};
+
+export function normalizeFacetQuery(options: CatalogSearchOptions = {}): NormalizedFacetQuery {
+  const search = normalizeCatalogSearch(options);
+  return {
+    q: search.q,
+    category: search.category,
+    price: search.price,
+    freeOnly: search.freeOnly,
+    platform: search.platform,
+    exact: search.exact,
+  };
+}
+
+/** An empty first page of the unfiltered catalog means the read failed, not "no such tools". */
+export function emptyCatalogIsFailure(args: NormalizedCatalogSearch): boolean {
+  return !args.q && !args.category && !args.price && !args.freeOnly && !args.platform && args.offset === 0;
+}
+
+/** Throws on a Supabase error, and on an empty payload when that emptiness is a failure. */
+export function searchToolsRowsForCache<T>(data: T[] | null, error: QueryError, args: NormalizedCatalogSearch): T[] {
+  return cacheableRows(data, error, 'search_tools query failed', { allowEmpty: !emptyCatalogIsFailure(args) });
+}
+
+/** search_tool_facets() always returns a total row. An empty payload is a failed read. */
+export function facetRowsForCache<T>(data: T[] | null, error: QueryError): T[] {
+  return cacheableRows(data, error, 'search_tool_facets query failed');
+}
+
+export function categoryRowsForCache<T>(data: T[] | null, error: QueryError): T[] {
+  return cacheableRows(data, error, 'categories query returned no rows');
+}
+
+export function suggestionPoolRowsForCache<T>(data: T[] | null, error: QueryError): T[] {
+  return cacheableRows(data, error, 'suggestion pool returned no published tools');
+}
+
+function logSearchMiss(scope: string, error: unknown) {
+  const message = error instanceof Error ? error.message : 'unknown';
+  console.error(`[search] ${scope} unavailable: ${message}`);
+}
+
 export function toListTool(tool: any) {
   return {
     id: tool.id,
@@ -77,10 +161,16 @@ export async function attachCategories(rows: any[]): Promise<any[]> {
   const ids = rows.map((row) => row.id).filter(Boolean);
   if (ids.length === 0) return rows.map(toListTool);
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('tool_categories')
     .select('tool_id, is_primary, categories(id, slug, name, icon)')
     .in('tool_id', ids);
+
+  // A failed join must not be cached as tools with no categories.
+  if (error || !data) {
+    const detail = error?.code || error?.message;
+    throw new Error(detail ? `tool categories query failed: ${String(detail).slice(0, 180)}` : 'tool categories query failed');
+  }
 
   const byTool = new Map<string, any[]>();
   for (const relation of data || []) {
@@ -151,49 +241,65 @@ async function searchPublishedInMemory(options: CatalogSearchOptions) {
   };
 }
 
+function searchRpcArgs(args: NormalizedCatalogSearch) {
+  return {
+    q: args.q,
+    category: args.category,
+    price: args.price,
+    free_only: args.freeOnly,
+    limit: args.limit,
+    offset: args.offset,
+    // Optional args are only sent when used, so older function versions keep working.
+    ...(args.exact ? { exact: true } : {}),
+    ...(args.platform ? { platform: args.platform } : {}),
+    ...(args.sort !== 'relevance' ? { sort: args.sort } : {}),
+  };
+}
+
+async function fetchSearchTools(args: NormalizedCatalogSearch) {
+  const { data, error } = await supabase.rpc('search_tools', searchRpcArgs(args));
+  const rows = searchToolsRowsForCache(Array.isArray(data) ? data : null, error, args);
+  const tools = await attachCategories(rows);
+  return {
+    tools,
+    total: rows[0]?.result_total ?? rows.length,
+    publishedCount: rows[0]?.result_total ?? rows.length,
+    suggestionPool: tools,
+    correctedQuery: (typeof rows[0]?.corrected_query === 'string' && rows[0].corrected_query) || null,
+  };
+}
+
+const getCachedSearchTools = unstable_cache(
+  fetchSearchTools,
+  ['search-tools-rpc'],
+  catalogReadCache,
+);
+
 export async function searchPublishedCatalog(options: CatalogSearchOptions = {}) {
-  const q = sanitizeSearchQuery(options.q);
-  const category = normalizeCategorySlug(options.category);
-  const price = options.price && options.price !== 'all' ? options.price : null;
-  const freeOnly = Boolean(options.freeOnly);
-  const limit = Math.min(Math.max(options.limit ?? CATALOG_PAGE_SIZE, 1), 50);
-  const offset = Math.max(options.offset ?? 0, 0);
-  const sort = options.sort || 'relevance';
-  const platform = options.platform && options.platform !== 'all' ? options.platform : null;
+  const args = normalizeCatalogSearch(options);
 
   if (supabaseConfigured()) {
     // One code path for browsing and searching: search_tools() (migration 028) ranks, filters,
-    // sorts and paginates. Optional args are only sent when used, so older function versions
-    // keep working for plain searches.
-    const { data, error } = await supabase.rpc('search_tools', {
-      q,
-      category,
-      price,
-      free_only: freeOnly,
-      limit,
-      offset,
-      ...(options.exact ? { exact: true } : {}),
-      ...(platform ? { platform } : {}),
-      ...(sort !== 'relevance' ? { sort } : {}),
-    });
-
-    if (!error && Array.isArray(data)) {
-      const tools = await attachCategories(data);
-      return {
-        tools,
-        total: data[0]?.result_total ?? data.length,
-        publishedCount: data[0]?.result_total ?? data.length,
-        suggestionPool: tools,
-        correctedQuery: (typeof data[0]?.corrected_query === 'string' && data[0].corrected_query) || null,
-      };
-    }
-    if (!q && !platform && (sort === 'relevance' || sort === 'free' || sort === 'newest')) {
-      const listed = await listPublishedTools({ category, price, freeOnly, sort, limit, offset });
-      if (listed) return listed;
+    // sorts and paginates. A failed read throws inside the cache and falls through here.
+    try {
+      return await getCachedSearchTools(args);
+    } catch (error) {
+      logSearchMiss('search_tools', error);
+      if (!args.q && !args.platform && (args.sort === 'relevance' || args.sort === 'free' || args.sort === 'newest')) {
+        const listed = await listPublishedTools({
+          category: args.category,
+          price: args.price,
+          freeOnly: args.freeOnly,
+          sort: args.sort,
+          limit: args.limit,
+          offset: args.offset,
+        });
+        if (listed) return listed;
+      }
     }
   }
 
-  return searchPublishedInMemory({ q, category, price, freeOnly, platform, sort, limit, offset });
+  return searchPublishedInMemory(args);
 }
 
 export async function listPublishedTools(options: {
@@ -249,24 +355,72 @@ export async function listPublishedTools(options: {
   };
 }
 
-export async function getPublishedSuggestionPool() {
-  const { data } = await supabase
-    .from('tools')
-    .select('id, slug, name, status, tagline')
-    .eq('status', 'published');
-
-  if (data && data.length > 0) return data;
+function publishedSuggestionFallback() {
   return fallbackTools.filter((tool) => tool.status === 'published');
 }
 
-export async function getCategories() {
-  const { data } = await supabase
+function suggestionPoolQuery() {
+  return supabase
+    .from('tools')
+    .select('id, slug, name, status, tagline')
+    .eq('status', 'published');
+}
+
+async function fetchSuggestionPool() {
+  const { data, error } = await suggestionPoolQuery();
+  return suggestionPoolRowsForCache(data, error);
+}
+
+const getCachedSuggestionPool = unstable_cache(
+  fetchSuggestionPool,
+  ['published-suggestion-pool'],
+  catalogReadCache,
+);
+
+export async function getPublishedSuggestionPool() {
+  if (!supabaseConfigured()) {
+    const { data } = await suggestionPoolQuery();
+    if (data && data.length > 0) return data;
+    return publishedSuggestionFallback();
+  }
+  try {
+    return await getCachedSuggestionPool();
+  } catch (error) {
+    logSearchMiss('suggestion pool', error);
+    return publishedSuggestionFallback();
+  }
+}
+
+function categoriesQuery() {
+  return supabase
     .from('categories')
     .select('id, slug, name, description, icon, sort_order')
     .order('sort_order');
+}
 
-  if (data && data.length > 0) return data;
-  return taxonomyFallbackCategories();
+async function fetchCategories() {
+  const { data, error } = await categoriesQuery();
+  return categoryRowsForCache(data, error);
+}
+
+const getCachedCategories = unstable_cache(
+  fetchCategories,
+  ['published-categories'],
+  catalogReadCache,
+);
+
+export async function getCategories() {
+  if (!supabaseConfigured()) {
+    const { data } = await categoriesQuery();
+    if (data && data.length > 0) return data;
+    return taxonomyFallbackCategories();
+  }
+  try {
+    return await getCachedCategories();
+  } catch (error) {
+    logSearchMiss('categories', error);
+    return taxonomyFallbackCategories();
+  }
 }
 
 export async function getCategoryBySlug(slug: string) {
@@ -286,32 +440,47 @@ export async function getCategoryBySlug(slug: string) {
   return null;
 }
 
-/** Live facet counts for the current query and filters (search_tool_facets, migration 028). */
-export async function getSearchFacets(options: CatalogSearchOptions = {}): Promise<SearchFacets | null> {
-  const q = sanitizeSearchQuery(options.q);
-  const category = normalizeCategorySlug(options.category);
-  const price = options.price && options.price !== 'all' ? options.price : null;
-  const platform = options.platform && options.platform !== 'all' ? options.platform : null;
-  const freeOnly = Boolean(options.freeOnly);
-
-  if (supabaseConfigured()) {
-    const { data, error } = await supabase.rpc('search_tool_facets', {
-      q,
-      category,
-      price,
-      free_only: freeOnly,
-      platform,
-      exact: Boolean(options.exact),
-    });
-    if (!error && Array.isArray(data)) return facetsFromRows(data);
-    if (error) return null; // migration 028 not applied yet: hide counts rather than show wrong ones
-  }
-
+function offlineFacets(args: NormalizedFacetQuery): SearchFacets {
   const pool = fallbackTools.filter((tool) => tool.status === 'published').map(applyFallbackTaxonomy);
-  const matched = q ? searchTools(pool, { q }) : pool;
+  const matched = args.q ? searchTools(pool, { q: args.q }) : pool;
   return computeFacets(
     matched as any[],
-    { category: category || 'all', price: price || 'all', free: freeOnly, platform: platform || 'all' },
+    { category: args.category || 'all', price: args.price || 'all', free: args.freeOnly, platform: args.platform || 'all' },
     taxonomyFallbackCategories().map((c: any) => ({ slug: c.slug, name: c.name })),
   );
+}
+
+async function fetchSearchFacets(args: NormalizedFacetQuery): Promise<SearchFacets> {
+  const { data, error } = await supabase.rpc('search_tool_facets', {
+    q: args.q,
+    category: args.category,
+    price: args.price,
+    free_only: args.freeOnly,
+    platform: args.platform,
+    exact: args.exact,
+  });
+  return facetsFromRows(facetRowsForCache(Array.isArray(data) ? data : null, error));
+}
+
+const getCachedSearchFacets = unstable_cache(
+  fetchSearchFacets,
+  ['search-tool-facets'],
+  catalogReadCache,
+);
+
+/** Live facet counts for the current query and filters (search_tool_facets, migration 028). */
+export async function getSearchFacets(options: CatalogSearchOptions = {}): Promise<SearchFacets | null> {
+  const args = normalizeFacetQuery(options);
+
+  if (supabaseConfigured()) {
+    try {
+      return await getCachedSearchFacets(args);
+    } catch (error) {
+      // Migration 028 not applied yet, or the read failed: hide counts rather than show wrong ones.
+      logSearchMiss('facets', error);
+      return null;
+    }
+  }
+
+  return offlineFacets(args);
 }

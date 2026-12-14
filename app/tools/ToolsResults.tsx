@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { CompareCheckbox } from './CompareCheckbox';
 import { HighlightedText } from '@/components/HighlightedText';
 import { PaidVisitLink } from '@/components/PaidVisitLink';
-import type { AffiliateGoMap } from '@/lib/affiliate-links';
-import { toolHasAffiliate } from '@/lib/affiliate-links';
+import type { AffiliateGoMap } from '@/lib/affiliate-flag';
+import { toolHasAffiliate } from '@/lib/affiliate-flag';
 
 function buildToolsHref(query: string, category: string, price: string, free: boolean, exact = false, platform = 'all'): string {
   const params = new URLSearchParams();

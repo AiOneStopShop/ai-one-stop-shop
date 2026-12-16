@@ -1,3 +1,5 @@
+import { getCategories } from '@/lib/search-catalog';
+import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { generateOrganizationSchema, generateWebSiteSchema, safeJsonLd } from '@/lib/json-ld';
@@ -24,11 +26,26 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  const toolsCount = await getToolsCount();
+  const [toolsCount, categories] = await Promise.all([getToolsCount(), getCategories()]);
+  // Match the public category index. Preview-only sample tools stay unlisted.
+  const assistiveToolsListed = categories.some((category: { slug: string }) => category.slug === A11Y_CATEGORY_SLUG);
   return (
     <div className="discovery-home scroll-mt-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(generateOrganizationSchema()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(generateWebSiteSchema()) }} />
+      {assistiveToolsListed && (
+        <nav aria-label="Assistive tools" className="bg-[#E9EFE4]">
+          <div className="discovery-wrap">
+            <Link
+              href={`/category/${A11Y_CATEGORY_SLUG}`}
+              className="flex min-h-[48px] flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-lg py-3 text-center text-[#113E33] focus-ring"
+            >
+              <span className="font-bold underline underline-offset-4">Accessibility &amp; assistive AI tools</span>
+              <span className="text-sm">Explore tools for seeing, hearing, communication, mobility, focus and learning.</span>
+            </Link>
+          </div>
+        </nav>
+      )}
       <HomeDiscovery toolsCount={toolsCount} />
       <section className="discovery-wrap discovery-section" aria-labelledby="business-guides-title">
         <h2 id="business-guides-title" className="!text-[clamp(1.8rem,3vw,2.65rem)]">Starting AI in your business?</h2>

@@ -1,0 +1,98 @@
+import type { CatalogTool } from './catalog-tools';
+
+export type FinderUseCase = 'coding' | 'writing' | 'design' | 'productivity' | 'other';
+export type FinderBudget = 'free' | 'low' | 'medium' | 'high';
+export const FINDER_USE_CASES: FinderUseCase[] = ['coding', 'writing', 'design', 'productivity', 'other'];
+export const FINDER_BUDGETS: FinderBudget[] = ['free', 'low', 'medium', 'high'];
+export type FinderRecommendation = {
+  id: string; name: string; slug: string; why: string; price: string;
+  checked: string; source: string; limitation: string; firstTask: string;
+};
+export type FinderRecommendations = Partial<Record<`${FinderUseCase}:${FinderBudget}`, FinderRecommendation[]>>;
+
+const MAX_AGE_DAYS = 180;
+const categories: Record<FinderUseCase, string[]> = {
+  coding: ['coding', 'developer-tools'],
+  writing: ['writing', 'content', 'marketing', 'email', 'chat-assistants'],
+  design: ['design', 'image', 'image-generation', 'graphic-design', 'slides'],
+  productivity: ['productivity', 'business', 'workflow-automation', 'automation', 'agents-automation', 'research-notes', 'chat-assistants'],
+  other: ['productivity', 'writing', 'content', 'design', 'education', 'chat-assistants', 'research-notes'],
+};
+const firstTasks: Record<FinderUseCase, string> = {
+  coding: 'Ask for help explaining or reviewing a small piece of sample code.',
+  writing: 'Try drafting or improving a short, non-sensitive paragraph.',
+  design: 'Try creating a simple visual from a short description.',
+  productivity: 'Try turning a small list of tasks into an organized plan.',
+  other: 'Try a simple everyday task using fictional information.',
+};
+
+// Only exact USD monthly summaries are accepted as paid plans. Complex pricing,
+// trials, annual commitments, per-seat and usage pricing need structured plan data.
+function eligiblePrice(tool: CatalogTool, budget: FinderBudget): { price: string; limitation: string; cost: number } | null {
+  const summary = tool.pricing_summary?.trim() || '';
+  const model = tool.pricing_model?.toLowerCase();
+  if (!summary || /\btrial\b|credit card|limited time|\bintroductory\b/i.test(summary)) return null;
+  if (model === 'free' || tool.has_free_tier === true) {
+    return {
+      price: model === 'free' ? 'Listed as free' : 'Free tier listed',
+      limitation: 'Free-tier limits and eligibility may vary. Confirm that your task is included before signing up.',
+      cost: 0,
+    };
+  }
+  if (budget === 'free' || !['subscription', 'freemium'].includes(model || '')) return null;
+  const match = summary.match(/^\$(\d+(?:\.\d{1,2})?)\s*(?:\/\s*(?:month|mo)|per month)$/i);
+  if (!match) return null;
+  const cost = Number(match[1]);
+  const max = budget === 'low' ? 15 : budget === 'medium' ? 30 : Infinity;
+  if (!Number.isFinite(cost) || cost > max) return null;
+  return { price: summary, limitation: 'Confirm the billing interval, taxes, seat requirements and any limits with the provider.', cost };
+}
+
+function validSource(tool: CatalogTool): string | null {
+  try {
+    const url = new URL(tool.source_url || '');
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch { return null; }
+}
+
+export function recommendFinderTools(tools: CatalogTool[], useCase: FinderUseCase, budget: FinderBudget, now = Date.now()): FinderRecommendation[] {
+  const candidates = tools.flatMap(tool => {
+    const source = validSource(tool);
+    const checked = Date.parse(tool.last_verified_at || '');
+    if (!source || !Number.isFinite(checked) || checked > now || now - checked > MAX_AGE_DAYS * 86_400_000) return [];
+    const pricing = eligiblePrice(tool, budget);
+    if (!pricing) return [];
+    const toolCategories = tool.tool_categories || [];
+    const matches = toolCategories.filter(relation => relation.categories?.slug && categories[useCase].includes(relation.categories.slug));
+    const matching = matches.find(relation => relation.is_primary) || matches[0];
+    if (!matching) return [];
+    const category = matching.categories?.name || matching.categories?.slug || 'your task';
+    return [{
+      score: matching.is_primary ? 2 : 1,
+      cost: pricing.cost,
+      result: {
+        id: tool.id, name: tool.name, slug: tool.slug,
+        why: `Listed in ${category}. ${tool.tagline || 'See the tool details to check whether it fits your task.'}`,
+        price: pricing.price,
+        checked: new Date(checked).toISOString().slice(0, 10),
+        source,
+        limitation: pricing.limitation,
+        firstTask: firstTasks[useCase],
+      },
+    }];
+  });
+  // Deterministic editorial category fit then cost then slug; no sponsored or affiliate fields.
+  return candidates.sort((a, b) => b.score - a.score || a.cost - b.cost || a.result.slug.localeCompare(b.result.slug))
+    .filter((candidate, index, sorted) => sorted.findIndex(other => other.result.id === candidate.result.id) === index)
+    .slice(0, 3).map(candidate => candidate.result);
+}
+
+export function buildFinderRecommendations(tools: CatalogTool[]): FinderRecommendations {
+  const results: FinderRecommendations = {};
+  for (const useCase of FINDER_USE_CASES) {
+    for (const budget of FINDER_BUDGETS) {
+      results[`${useCase}:${budget}`] = recommendFinderTools(tools, useCase, budget);
+    }
+  }
+  return results;
+}

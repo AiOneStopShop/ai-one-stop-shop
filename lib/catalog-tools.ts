@@ -16,6 +16,8 @@ export type CatalogTool = {
   has_free_tier: boolean;
   features: string[];
   last_verified_at: string | null;
+  source_url?: string | null;
+  platforms?: string[];
   is_sponsored: boolean;
   tool_categories?: Array<{
     is_primary?: boolean;
@@ -35,6 +37,8 @@ const CATALOG_FIELDS = `
   has_free_tier,
   features,
   last_verified_at,
+  source_url,
+  platforms,
   is_sponsored,
   status,
   tool_categories(

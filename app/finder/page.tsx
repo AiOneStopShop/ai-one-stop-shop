@@ -1,5 +1,7 @@
 import { getActiveAffiliateGoSlugs } from '@/lib/affiliate-links';
 import { PageJsonLd } from '@/components/PageJsonLd';
+import { getPublishedCatalogTools } from '@/lib/catalog-tools';
+import { buildFinderRecommendations } from '@/lib/finder-recommendations';
 import FinderClient from './FinderClient';
 
 export default async function FinderPage({
@@ -8,7 +10,8 @@ export default async function FinderPage({
   searchParams: Promise<{ situation?: string }>;
 }) {
   const params = await searchParams;
-  const affiliates = await getActiveAffiliateGoSlugs();
+  const [affiliates, catalog] = await Promise.all([getActiveAffiliateGoSlugs(), getPublishedCatalogTools()]);
+  const recommendations = buildFinderRecommendations(catalog);
   return (
     <>
       <PageJsonLd
@@ -17,7 +20,7 @@ export default async function FinderPage({
         description="Answer a few quick questions and get AI tools that fit your job and budget."
         type="WebApplication"
       />
-      <FinderClient affiliates={affiliates} initialSituation={params.situation} />
+      <FinderClient affiliates={affiliates} initialSituation={params.situation} recommendationsByAnswer={recommendations} />
     </>
   );
 }

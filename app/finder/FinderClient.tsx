@@ -6,6 +6,7 @@ import { PageIntro } from '@/components/PageIntro';
 import { PaidVisitLink } from '@/components/PaidVisitLink';
 import type { AffiliateGoMap } from '@/lib/affiliate-links';
 import { toolHasAffiliate } from '@/lib/affiliate-links';
+import type { FinderRecommendations } from '@/lib/finder-recommendations';
 
 type UseCase = 'coding' | 'writing' | 'design' | 'productivity' | 'other';
 type Budget = 'free' | 'low' | 'medium' | 'high';
@@ -16,9 +17,11 @@ const SITUATION_USE_CASE: Record<string, UseCase> = { work: 'writing', business:
 export default function FinderClient({
   affiliates = {},
   initialSituation = '',
+  recommendationsByAnswer = {},
 }: {
   affiliates?: AffiliateGoMap;
   initialSituation?: string;
+  recommendationsByAnswer?: FinderRecommendations;
 }) {
   const [useCase, setUseCase] = useState<UseCase | ''>(SITUATION_USE_CASE[initialSituation] || '');
   const [situation, setSituation] = useState(initialSituation);
@@ -73,100 +76,13 @@ export default function FinderClient({
     setFocusFirstQuestion(true);
   };
 
-  const getRecommendations = () => {
-    const recommendations: Array<{ name: string; slug: string; why: string }> = [];
+  const getRecommendations = () => useCase && budget
+    ? recommendationsByAnswer[`${useCase}:${budget}`] || []
+    : [];
 
-    if (useCase === 'coding') {
-      if (budget === 'free') {
-        recommendations.push({
-          name: 'GitHub Copilot',
-          slug: 'github-copilot',
-          why: 'Free for students and open-source maintainers, works in multiple IDEs'
-        });
-      }
-      if (experience === 'beginner') {
-        recommendations.push({
-          name: 'Replit Agent',
-          slug: 'replit-agent',
-          why: 'Build complete apps from natural language, great for learning'
-        });
-      }
-      if (budget === 'medium' || budget === 'high') {
-        recommendations.push({
-          name: 'Cursor',
-          slug: 'cursor',
-          why: 'AI-first code editor with deep codebase understanding'
-        });
-      }
-    }
-
-    if (useCase === 'writing') {
-      if (budget === 'free' || budget === 'low') {
-        recommendations.push({
-          name: 'Grammarly',
-          slug: 'grammarly',
-          why: 'Free version covers basics, premium adds style suggestions'
-        });
-      }
-      if (budget === 'medium' || budget === 'high') {
-        recommendations.push({
-          name: 'Jasper AI',
-          slug: 'jasper-ai',
-          why: 'Professional content generation with brand voice'
-        });
-      }
-    }
-
-    if (useCase === 'design') {
-      if (budget === 'free' || budget === 'low') {
-        recommendations.push({
-          name: 'Canva AI',
-          slug: 'canva-ai',
-          why: 'Easy to use with free tier and AI design features'
-        });
-      }
-      if (experience === 'advanced') {
-        recommendations.push({
-          name: 'Midjourney',
-          slug: 'midjourney',
-          why: 'Professional-grade AI image generation'
-        });
-      }
-    }
-
-    if (useCase === 'productivity') {
-      if (budget === 'free' || budget === 'low') {
-        recommendations.push({
-          name: 'Notion AI',
-          slug: 'notion-ai',
-          why: 'All-in-one workspace with AI features'
-        });
-      }
-      recommendations.push({
-        name: 'ChatGPT Plus',
-        slug: 'chatgpt-plus',
-        why: 'Versatile AI assistant for various tasks'
-      });
-    }
-
-    if (recommendations.length === 0) {
-      recommendations.push({
-        name: 'ChatGPT Plus',
-        slug: 'chatgpt-plus',
-        why: 'Versatile AI assistant good for most tasks'
-      });
-      recommendations.push({
-        name: 'Claude Pro',
-        slug: 'claude-pro',
-        why: 'Strong at analysis and long-form content'
-      });
-    }
-
-    const unique = recommendations.filter((rec, index, self) =>
-      index === self.findIndex((r) => r.slug === rec.slug)
-    );
-
-    return unique.slice(0, 3);
+  const editAnswers = () => {
+    setShowResults(false);
+    setFocusFirstQuestion(true);
   };
 
   const recommendations = showResults ? getRecommendations() : [];
@@ -313,7 +229,15 @@ export default function FinderClient({
                 </p>
               </div>
 
-              <h2 className="heading-2 mb-6">Our recommendations:</h2>
+              <h2 className="heading-2 mb-3">Our recommendations:</h2>
+              <p className="text-soft mb-6">Matches are based on the catalog’s categories and listed pricing. Experience is recorded in your answers; setup difficulty and free-plan limits still need confirmation.</p>
+              {recommendations.length === 0 && (
+                <div className="note mb-6">
+                  <h3 className="heading-3 mb-2">No verified matches for these answers</h3>
+                  <p>We don’t want to suggest a tool outside your budget. Try editing the task or budget, or browse the directory with your free-only filter intact.</p>
+                  <Link href={budget === 'free' ? '/tools?free=1' : '/tools'} className="inline-flex min-h-[44px] items-center underline">Browse matching directory options</Link>
+                </div>
+              )}
 
               <ol className="space-y-6 mb-8 list-none p-0">
                 {recommendations.map((rec, index) => (
@@ -326,7 +250,11 @@ export default function FinderClient({
                         <h3 className="heading-3">{rec.name}</h3>
                       </div>
                     </div>
-                    <p className="text-soft mb-4">{rec.why}</p>
+                    <p className="text-soft mb-3">{rec.why}</p>
+                    <p className="font-bold text-green">{rec.price}</p>
+                    <p className="text-sm text-soft mb-4">Catalog checked {rec.checked} · <a href={rec.source} target="_blank" rel="noopener noreferrer">Listed source</a></p>
+                    <p className="mb-2"><strong>What to check:</strong> {rec.limitation}</p>
+                    <p className="mb-4"><strong>Try first:</strong> {rec.firstTask}</p>
                     <div className="flex flex-wrap gap-3 items-start">
                       <PaidVisitLink
                         slug={rec.slug}
@@ -348,13 +276,14 @@ export default function FinderClient({
               <div className="flex gap-4 flex-wrap">
                 <button
                   type="button"
-                  onClick={reset}
+                  onClick={editAnswers}
                   className="btn-secondary"
                 >
-                  Start over
+                  Edit answers
                 </button>
-                <Link href="/tools" className="btn-secondary">
-                  Browse all tools
+                <button type="button" onClick={reset} className="btn-secondary">Start over</button>
+                <Link href={budget === 'free' ? '/tools?free=1' : '/tools'} className="btn-secondary">
+                  Browse tools
                 </Link>
               </div>
             </div>

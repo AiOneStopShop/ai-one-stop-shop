@@ -18,6 +18,7 @@ type FieldErrorCode = keyof typeof FIELD_ERROR_TEXT;
 function formErrorText() {
   const email = getSiteContactEmail();
   return {
+    temporarily_unavailable: 'Submissions are temporarily unavailable. Your entries are still on this page. Please try again later.',
     too_many: 'Too many requests. Please try again later.',
     submit_failed: email
       ? `Something went wrong. Please try again or email ${email}`

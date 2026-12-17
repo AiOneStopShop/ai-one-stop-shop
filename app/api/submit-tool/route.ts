@@ -2,7 +2,7 @@ import { recordFormSuccess } from '@/lib/site-stats';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServiceSupabase } from '@/lib/supabase';
 import { z } from 'zod';
-import { submitToolRateLimit } from '@/lib/rate-limit';
+import { apiMemoryBurst, submitToolRateLimit } from '@/lib/rate-limit';
 import { getClientKey } from '@/lib/client-ip';
 
 const FIELD_ERROR_CODES = [
@@ -25,7 +25,7 @@ function isHttpOrHttpsUrl(value: string): boolean {
 }
 
 const submitToolSchema = z.object({
-  toolName: z.string().min(1).max(200),
+  toolName: z.string().trim().min(1).max(200),
   websiteUrl: z.string().max(500).refine(isHttpOrHttpsUrl),
   contactEmail: z.string().email().max(200),
   description: z.string().max(2000).optional(),
@@ -61,20 +61,29 @@ const NEUTRAL_SUCCESS = { success: true };
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientKey(request);
-    const { success: rateLimitOk } = await submitToolRateLimit.limit(ip);
+    // A zero limit is the fail-closed sentinel for a missing shared limiter.
+    // Still offer field feedback behind a local burst guard, but never allow
+    // a submission through that guard alone.
+    const limit = await submitToolRateLimit.limit(ip).catch(() => null);
+    const unavailable = !limit || limit.limit === 0;
+    const allowValidation = unavailable
+      ? (await apiMemoryBurst.limit('submit-validation:' + ip)).success
+      : limit.success;
 
-    if (!rateLimitOk) {
+    if (!allowValidation) {
       return NextResponse.json(
         { error: 'too_many' },
-        { status: 429, headers: { 'Retry-After': '900' } }
+        { status: 429, headers: { 'Retry-After': unavailable ? '10' : '900' } }
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+    }
     const parsed = submitToolSchema.safeParse(body);
 
     if (!parsed.success) {
-      console.error('Validation failed:', parsed.error.issues.map((i) => i.path.join('.')).join(','));
       return NextResponse.json(
         { errors: mapZodIssues(parsed.error.issues) },
         { status: 400 }
@@ -89,6 +98,10 @@ export async function POST(request: NextRequest) {
         { errors: [{ field: 'rightsConfirmed', code: 'rights_required' }] },
         { status: 400 }
       );
+    }
+
+    if (unavailable) {
+      return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503 });
     }
 
     // Honeypot: same success body as a real submit so bots cannot probe

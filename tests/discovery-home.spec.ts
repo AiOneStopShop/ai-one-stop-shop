@@ -39,3 +39,17 @@ test('mobile layout has no horizontal overflow; motion preference is respected',
   await page.getByRole('button', { name: 'Change 3D view' }).click();
   await expect(page.getByRole('link', { name: 'Get recommendations' })).toBeVisible();
 });
+
+test('mobile suggestions leave the Search button usable', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 812});
+  await page.goto('/');
+  await page.getByRole('combobox', {name: /Search tools/}).fill('Grammarly');
+  const list = page.getByRole('listbox', {name: 'Search suggestions'});
+  await expect(list).toBeVisible();
+  const submit = page.getByRole('button', {name: 'Search', exact: true});
+  const button = await submit.boundingBox();
+  const options = await list.boundingBox();
+  expect(options!.y).toBeGreaterThanOrEqual(button!.y + button!.height);
+  await submit.click();
+  await expect(page).toHaveURL(/\/tools\?q=Grammarly/);
+});

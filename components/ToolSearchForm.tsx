@@ -244,7 +244,7 @@ export function ToolSearchForm({
       </label>
       <div className="relative flex flex-col sm:flex-row gap-2">
         <div
-          className="relative flex-1"
+          className="sm:relative flex-1 min-w-0"
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close();
           }}

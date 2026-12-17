@@ -90,6 +90,8 @@ function validateClient(formData: {
 
 export default function SubmitPage() {
   const review = process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1';
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true) }, []);
   const [formData, setFormData] = useState({
     toolName: '',
     websiteUrl: '',
@@ -251,7 +253,10 @@ export default function SubmitPage() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="card space-y-6 !p-5 md:!p-7" noValidate>
+              <form method="post" onSubmit={handleSubmit} className="card space-y-6 !p-5 md:!p-7" noValidate>
+              <noscript>Enable JavaScript to submit a tool. No information has been sent.</noscript>
+              <fieldset disabled={!ready} className="min-w-0 space-y-6">
+              <legend className="sr-only">Tool suggestion details</legend>
               <p className="text-sm text-soft">
                 Fields marked <span aria-hidden="true">*</span><span className="sr-only">asterisk</span> are required.
               </p>
@@ -404,11 +409,12 @@ export default function SubmitPage() {
 
               <button
                 type="submit"
-                disabled={status === 'submitting'}
+                disabled={!ready || status === 'submitting'}
                 className="btn-primary w-full"
               >
                 {status === 'submitting' ? 'Checking...' : review ? 'Check preview form' : 'Submit tool'}
               </button>
+              </fieldset>
               </form>
             </>
           )}

@@ -192,6 +192,11 @@ export default async function CategoryPage(props: {
           lead={
             copy.accessibility ? (
               <>
+                <nav aria-label="Tool shortcuts" className="flex flex-wrap gap-x-5 text-base font-semibold text-green">
+                  <a href="#filter-toggle" className="inline-flex min-h-11 items-center underline focus-ring md:hidden">Jump to filters</a>
+                  <a href="#assistive-filter-body" className="hidden min-h-11 items-center underline focus-ring md:inline-flex">Jump to filters</a>
+                  <a href="#results" className="inline-flex min-h-11 items-center underline focus-ring">Jump to results</a>
+                </nav>
                 {copy.description}
                 <span className="block text-soft mt-2">{listed.total} {listed.total === 1 ? 'tool' : 'tools'}</span>
               </>

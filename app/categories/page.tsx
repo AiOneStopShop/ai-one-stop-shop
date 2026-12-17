@@ -1,3 +1,5 @@
+import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
+import { isA11yPreviewFixtureEnabled } from '@/lib/a11y-preview-fixture';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -42,6 +44,11 @@ export default async function CategoriesPage() {
       />
       <section className="py-10 md:py-14">
         <div className="container-max">
+          {isA11yPreviewFixtureEnabled() && !categories.some((category: { slug: string }) => category.slug === A11Y_CATEGORY_SLUG) && (
+            <Link className="card block mb-5 underline focus-ring" href={`/category/${A11Y_CATEGORY_SLUG}`}>
+              Accessibility &amp; assistive AI tools (preview with sample listings)
+            </Link>
+          )}
           <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0">
             {categories.map((category: any, i: number) => (
               <li key={category.id || category.slug}>

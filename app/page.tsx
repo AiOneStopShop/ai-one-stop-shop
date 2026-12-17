@@ -1,3 +1,4 @@
+import { isA11yPreviewFixtureEnabled } from '@/lib/a11y-preview-fixture';
 import { getCategories } from '@/lib/search-catalog';
 import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
 import Link from 'next/link';
@@ -33,14 +34,14 @@ export default async function HomePage() {
     <div className="discovery-home scroll-mt-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(generateOrganizationSchema()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(generateWebSiteSchema()) }} />
-      {assistiveToolsListed && (
+      {(assistiveToolsListed || isA11yPreviewFixtureEnabled()) && (
         <nav aria-label="Assistive tools" className="bg-[#E9EFE4]">
           <div className="discovery-wrap">
             <Link
               href={`/category/${A11Y_CATEGORY_SLUG}`}
               className="flex min-h-[48px] flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-lg py-3 text-center text-[#113E33] focus-ring"
             >
-              <span className="font-bold underline underline-offset-4">Accessibility &amp; assistive AI tools</span>
+              <span className="font-bold underline underline-offset-4">{!assistiveToolsListed && 'Preview with sample listings: '}Accessibility &amp; assistive AI tools</span>
               <span className="text-sm">Explore tools for seeing, hearing, communication, mobility, focus and learning.</span>
             </Link>
           </div>

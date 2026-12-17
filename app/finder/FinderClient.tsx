@@ -6,13 +6,13 @@ import { PageIntro } from '@/components/PageIntro';
 import { PaidVisitLink } from '@/components/PaidVisitLink';
 import type { AffiliateGoMap } from '@/lib/affiliate-links';
 import { toolHasAffiliate } from '@/lib/affiliate-links';
-import type { FinderRecommendations } from '@/lib/finder-recommendations';
+import { FINDER_USE_CASES, FINDER_BUDGETS, type FinderRecommendations } from '@/lib/finder-recommendations';
 
 type UseCase = 'coding' | 'writing' | 'design' | 'productivity' | 'other';
 type Budget = 'free' | 'low' | 'medium' | 'high';
 type Experience = 'beginner' | 'intermediate' | 'advanced';
 
-const SITUATION_USE_CASE: Record<string, UseCase> = { work: 'writing', business: 'productivity', everyday: 'other' };
+const SITUATION_USE_CASE: Record<string, UseCase> = { work: 'writing', business: 'writing', everyday: 'other' };
 
 export default function FinderClient({
   affiliates = {},
@@ -39,6 +39,18 @@ export default function FinderClient({
       setUseCase((current) => current || SITUATION_USE_CASE[next]);
     }
     setSituation(next);
+    // Restore only fixed choices from this history entry. No persistent visitor profile.
+    const saved = new URLSearchParams(window.location.hash.slice(1));
+    const task = saved.get('task') as UseCase;
+    const limit = saved.get('budget') as Budget;
+    const level = saved.get('level');
+    if (FINDER_USE_CASES.includes(task) && FINDER_BUDGETS.includes(limit) &&
+        (level === 'beginner' || level === 'intermediate' || level === 'advanced')) {
+      setUseCase(task);
+      setBudget(limit);
+      setExperience(level);
+      setShowResults(saved.get('view') === 'results');
+    }
   }, []);
 
   useEffect(() => {
@@ -50,9 +62,17 @@ export default function FinderClient({
     }
   }, [showResults, focusFirstQuestion]);
 
+  function saveView(view: 'results' | 'edit' | 'reset') {
+    const url = new URL(window.location.href);
+    url.hash = view === 'reset' ? '' : new URLSearchParams({ task: useCase, budget, level: experience, view }).toString();
+    if (view === 'reset') url.searchParams.delete('situation');
+    window.history.replaceState(null, '', url);
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (useCase && budget && experience) {
+      saveView('results');
       setShowResults(true);
       // Aggregate count only: the three answers (fixed choices) and a result-count bucket.
       try {
@@ -69,6 +89,8 @@ export default function FinderClient({
   };
 
   const reset = () => {
+    saveView('reset');
+    setSituation('');
     setUseCase('');
     setBudget('');
     setExperience('');
@@ -77,14 +99,22 @@ export default function FinderClient({
   };
 
   const getRecommendations = () => useCase && budget
-    ? recommendationsByAnswer[`${useCase}:${budget}`] || []
+    ? recommendationsByAnswer[`${useCase}:${budget}`]?.[experience || 'intermediate'] || []
     : [];
 
   const editAnswers = () => {
+    saveView('edit');
     setShowResults(false);
     setFocusFirstQuestion(true);
   };
 
+  const starter = situation === 'everyday' && useCase === 'other'
+    ? 'Ask for three dinner ideas using a short list of ingredients. Check the suggestions yourself.'
+    : situation === 'work' && useCase === 'writing'
+      ? 'Use a fictional CV and a job listing to draft a short skills summary.'
+      : situation === 'business' && useCase === 'writing'
+        ? 'Draft a friendly reply to a sample customer question, without personal details.'
+        : null;
   const recommendations = showResults ? getRecommendations() : [];
 
   const useCaseOptions = [
@@ -92,7 +122,7 @@ export default function FinderClient({
     { value: 'productivity', label: 'Planning and organizing' },
     { value: 'design', label: 'Design: flyers, images, social posts' },
     { value: 'coding', label: 'Coding and building apps' },
-    { value: 'other', label: 'Something else, just exploring' },
+    { value: 'other', label: 'Everyday questions and exploring' },
   ] as const;
 
   return (
@@ -230,7 +260,7 @@ export default function FinderClient({
               </div>
 
               <h2 className="heading-2 mb-3">Our recommendations:</h2>
-              <p className="text-soft mb-6">Matches are based on the catalog’s categories and listed pricing. Experience is recorded in your answers; setup difficulty and free-plan limits still need confirmation.</p>
+              <p className="text-soft mb-6">Matches are based on the catalog’s categories and listed pricing. For beginners we favor web and mobile options. For advanced users we favor tools with APIs or integrations. Check setup and free-plan limits with the provider.</p>
               {recommendations.length === 0 && (
                 <div className="note mb-6">
                   <h3 className="heading-3 mb-2">No verified matches for these answers</h3>
@@ -254,7 +284,7 @@ export default function FinderClient({
                     <p className="font-bold text-green">{rec.price}</p>
                     <p className="text-sm text-soft mb-4">Catalog checked {rec.checked} · <a href={rec.source} target="_blank" rel="noopener noreferrer">Listed source</a></p>
                     <p className="mb-2"><strong>What to check:</strong> {rec.limitation}</p>
-                    <p className="mb-4"><strong>Try first:</strong> {rec.firstTask}</p>
+                    <p className="mb-4"><strong>Try first:</strong> {starter || rec.firstTask}</p>
                     <div className="flex flex-wrap gap-3 items-start">
                       <PaidVisitLink
                         slug={rec.slug}

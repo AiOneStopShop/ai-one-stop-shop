@@ -120,7 +120,7 @@ export function CookieConsent() {
       const rect = target.getBoundingClientRect();
       const bannerTop = banner.getBoundingClientRect().top;
       if (rect.bottom > bannerTop - 8) {
-        window.scrollBy(0, rect.bottom - bannerTop + 16);
+        window.scrollBy({ top: rect.bottom - bannerTop + 16, behavior: 'instant' });
       }
     };
     document.addEventListener('focusin', onFocusIn);

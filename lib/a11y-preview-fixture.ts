@@ -9,7 +9,7 @@
  * Safety rules:
  *  - Never enabled when VERCEL_ENV is "production".
  *  - Only used when the database has no row for the category. After launch the real row wins.
- *  - Only reachable by typing the URL. It is not in /categories, the sitemap or the API.
+ *  - Preview navigation labels samples explicitly. Never add them to the catalog, sitemap or API.
  *  - Sample tools are clearly named "Preview sample" and contain no real vendor claims.
  */
 import {

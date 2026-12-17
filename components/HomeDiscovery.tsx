@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, Check, Coins, House, RotateCw, Scale, Sparkles } from 'lucide-react';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ToolSearchForm } from './ToolSearchForm';
 
 const GOALS = {
@@ -28,7 +28,17 @@ const GOAL_KEYS = Object.keys(GOALS) as Goal[];
 const VIEWS = [[0, 0], [-12, -7], [12, 6]] as const;
 
 export function HomeDiscovery({ toolsCount }: { toolsCount: number }) {
-  const [goal, setGoal] = useState<Goal>('work');
+  const [goal, updateGoal] = useState<Goal>('work');
+  useEffect(() => {
+    const saved = new URLSearchParams(window.location.search).get('goal') as Goal;
+    if (GOAL_KEYS.includes(saved)) updateGoal(saved);
+  }, []);
+  function setGoal(next: Goal) {
+    updateGoal(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set('goal', next);
+    window.history.replaceState(null, '', url);
+  }
   const [view, setView] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const current = GOALS[goal];

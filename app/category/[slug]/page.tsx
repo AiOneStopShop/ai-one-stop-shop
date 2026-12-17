@@ -200,7 +200,7 @@ export default async function CategoryPage(props: {
             )
           }
         />
-        <section className={copy.accessibility ? 'py-6 md:py-12' : 'py-10 md:py-12'}>
+        <section className={copy.accessibility ? 'py-2 md:py-12' : 'py-10 md:py-12'}>
           <div className="container-max">
             {/* Category Spotlight */}
             {spotlight && <CategorySpotlight placement={spotlight} />}

@@ -56,7 +56,7 @@ function validSource(tool: CatalogTool): string | null {
   } catch { return null; }
 }
 
-export function recommendFinderTools(tools: CatalogTool[], useCase: FinderUseCase, budget: FinderBudget, now = Date.now(), level: Level = 'intermediate'): FinderRecommendation[] {
+export function recommendFinderTools(tools: CatalogTool[], useCase: FinderUseCase, budget: FinderBudget, now = Date.now(), level: Level = 'intermediate', situation = ''): FinderRecommendation[] {
   const candidates = tools.flatMap(tool => {
     const source = validSource(tool);
     const checked = Date.parse(tool.last_verified_at || '');
@@ -80,9 +80,19 @@ export function recommendFinderTools(tools: CatalogTool[], useCase: FinderUseCas
     const advancedFeatures = /\bapi\b|integration|automation/i.test([platforms, ...(tool.features || [])].join(' '));
     const fit = level === 'beginner' ? easyAccess : level === 'advanced' && advancedFeatures;
     const specializedCopy = useCase === 'writing' && toolCategories.some(item => item.categories?.slug === 'marketing');
+    // Role-specific assistants (e.g. classroom tools) are often indexed as chat.
+    // Require the headline to describe a relevant capability before boosting it.
+    const headline = tool.tagline || '';
+    const generalChat = /\bai chat\b|assistant for chat|ai assistant across/i.test(headline)
+      && !/teacher|lesson|coding|multi-model|self-hosted|marketing|developer|classroom/i.test(headline);
+    const writing = /writing assistant|writing support|grammar|proofread|assistant for chat, writing/i.test(headline);
+    const email = /email writer|email replies|reply to emails|draft emails/i.test(headline);
+    const draft = /writing assistant|assistant for chat, writing|rephrasing/i.test(headline);
+    const taskFit = useCase === 'other' ? Number(generalChat)
+      : useCase === 'writing' ? (situation === 'business' && email ? 3 : draft ? 2 : Number(writing)) : 0;
     const category = matching.categories?.name || matching.categories?.slug || 'your task';
     return [{
-      score: (preferred ? 4 : 0) - (specializedCopy ? 4 : 0) + (fit ? 2 : 0) + (matching.is_primary ? 1 : 0),
+      score: 8 * taskFit + (preferred ? 4 : 0) - (specializedCopy ? 4 : 0) + (fit ? 2 : 0) + (matching.is_primary ? 1 : 0),
       cost: pricing.cost,
       result: {
         id: tool.id, name: tool.name, slug: tool.slug,
@@ -101,15 +111,15 @@ export function recommendFinderTools(tools: CatalogTool[], useCase: FinderUseCas
     .slice(0, 3).map(candidate => candidate.result);
 }
 
-export function buildFinderRecommendations(tools: CatalogTool[]): FinderRecommendations {
+export function buildFinderRecommendations(tools: CatalogTool[], situation = ''): FinderRecommendations {
   const results: FinderRecommendations = {};
   const now = Date.now();
   for (const useCase of FINDER_USE_CASES) {
     for (const budget of FINDER_BUDGETS) {
       results[`${useCase}:${budget}`] = {
-        beginner: recommendFinderTools(tools, useCase, budget, now, 'beginner'),
-        intermediate: recommendFinderTools(tools, useCase, budget, now),
-        advanced: recommendFinderTools(tools, useCase, budget, now, 'advanced'),
+        beginner: recommendFinderTools(tools, useCase, budget, now, 'beginner', situation),
+        intermediate: recommendFinderTools(tools, useCase, budget, now, 'intermediate', situation),
+        advanced: recommendFinderTools(tools, useCase, budget, now, 'advanced', situation),
       };
     }
   }

@@ -29,7 +29,9 @@ export function A11yPreviewBanner() {
       className="mb-2 md:mb-6 rounded-xl px-4 py-2 md:py-3 font-medium"
       style={{ backgroundColor: '#F4EAD6', color: '#22201B', border: '1px solid #B8360F' }}
     >
-      Preview only: sample listings, not real tools
+      {process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1'
+        ? 'Preview only. These listings are under review. We checked documentation, not the products in use.'
+        : 'Preview only: sample listings, not real tools'}
     </p>
   );
 }

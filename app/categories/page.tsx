@@ -46,7 +46,7 @@ export default async function CategoriesPage() {
         <div className="container-max">
           {isA11yPreviewFixtureEnabled() && !categories.some((category: { slug: string }) => category.slug === A11Y_CATEGORY_SLUG) && (
             <Link className="card block mb-5 underline focus-ring" href={`/category/${A11Y_CATEGORY_SLUG}`}>
-              Accessibility &amp; assistive AI tools (preview with sample listings)
+              Accessibility &amp; assistive AI tools {process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1' ? '(under review)' : '(preview with sample listings)'}
             </Link>
           )}
           <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0">

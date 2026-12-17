@@ -41,7 +41,7 @@ export default async function HomePage() {
               href={`/category/${A11Y_CATEGORY_SLUG}`}
               className="flex min-h-[48px] flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-lg py-3 text-center text-[#113E33] focus-ring"
             >
-              <span className="font-bold underline underline-offset-4">{!assistiveToolsListed && 'Preview with sample listings: '}Accessibility &amp; assistive AI tools</span>
+              <span className="font-bold underline underline-offset-4">{!assistiveToolsListed && (process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1' ? 'Under review · ' : 'Preview with sample listings: ')}Accessibility &amp; assistive AI tools</span>
               <span className="text-sm">Explore tools for seeing, hearing, communication, mobility, focus and learning.</span>
             </Link>
           </div>

@@ -11,7 +11,7 @@ export default async function FinderPage({
 }) {
   const params = await searchParams;
   const [affiliates, catalog] = await Promise.all([getActiveAffiliateGoSlugs(), getPublishedCatalogTools()]);
-  const recommendations = buildFinderRecommendations(catalog);
+  const recommendations = buildFinderRecommendations(catalog, params.situation);
   return (
     <>
       <PageJsonLd

@@ -7,7 +7,9 @@
 // - v0, Bolt, and Descript marked has_free_tier after checking their $0 plans (2026-10-11)
 // - Replit left has_free_tier false: current pricing page has no $0 plan (Starter dropped)
 
-export const fallbackTools = [
+import { classifyTool, TAXONOMY } from './taxonomy';
+
+const baseTools = [
   {
     "id": "5c9e644a-9506-4a30-93c0-ad0af8030dcd",
     "slug": "chatgpt-plus",
@@ -1166,6 +1168,22 @@ export const fallbackTools = [
     ]
   }
 ];
+
+// Read-only snapshot of published listing fields, Dec 16, 2026. No accounts,
+// submission data, internal review notes or production credentials.
+const review = process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1' && typeof window === 'undefined';
+export const fallbackTools: typeof baseTools = review
+  ? (require('./review-catalog.json') as Record<string, any>[]).map(tool => {
+      const { slugs, primary } = classifyTool(tool);
+      return {
+        ...tool, status: 'published', is_sponsored: false, editorial_score: null, editorial_why: null,
+        tool_categories: TAXONOMY.filter(c => slugs.includes(c.slug)).map(c => ({
+          category_id: 'tax-' + c.slug, is_primary: c.slug === primary,
+          categories: { ...c, id: 'tax-' + c.slug },
+        })),
+      };
+    }) as unknown as typeof baseTools
+  : baseTools;
 
 export const fallbackCategories = [
   {

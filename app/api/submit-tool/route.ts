@@ -100,6 +100,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Only the isolated redesign preview can acknowledge a dry run. No writes or messages.
+    if (process.env.VERCEL_ENV === 'preview' && process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1') {
+      return NextResponse.json({ preview: true, validated: true, saved: false });
+    }
+
     if (unavailable) {
       return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503 });
     }

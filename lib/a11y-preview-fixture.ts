@@ -82,7 +82,7 @@ function sample(slugSuffix: string, name: string, tagline: string, fields: Recor
   } as any;
 }
 
-export const A11Y_FIXTURE_TOOLS: any[] = [
+const samples: any[] = [
   sample('camera-describer', 'Preview sample: camera describer', 'A made-up app that uses the phone camera', {
     pricing_model: 'free',
     has_free_tier: true,
@@ -120,6 +120,30 @@ export const A11Y_FIXTURE_TOOLS: any[] = [
     a11y_notes: null,
   }),
 ];
+
+// Keep public-source review cards separate from the synthetic test fixtures.
+export const A11Y_FIXTURE_TOOLS: any[] = process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1'
+  ? (require('./assistive-review.json') as typeof import('./assistive-review.json')).map(row => {
+      const camera = row.tags.includes(A11Y_TAG_CAMERA);
+      const notes = parseA11yNotes({
+        who_recommends: 'Included for review based on the linked source. No endorsement is implied.',
+        checked: row.task,
+        not_checked: 'We did not test this product with assistive devices or audit its data practices.',
+        testing_status: 'Documentation review only, December 16, 2026.',
+        ownership: row.maker,
+        privacy: row.privacy,
+        known_limits: row.limits,
+        human_help: row.help || 'We could not verify a live person as a backup for this task.',
+        price_read: 'Reviewed December 16, 2026. ' + row.price,
+        safety_lines: camera ? [A11Y_SAFETY_LINE_1, A11Y_SAFETY_LINE_2] : [],
+      });
+      return sample(row.slug, row.name, row.task, {
+        description: row.limits, source_url: row.source, platforms: row.platforms,
+        pricing_summary: row.price, pricing_model: row.pricing_model, has_free_tier: row.has_free_tier,
+        tags: [A11Y_CATEGORY_SLUG, ...row.tags], a11y_notes: notes,
+      });
+    })
+  : samples;
 
 export function getA11yFixtureTool(slug: string) {
   return A11Y_FIXTURE_TOOLS.find((tool) => tool.slug === slug) || null;

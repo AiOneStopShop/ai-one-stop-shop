@@ -77,3 +77,17 @@ test('submission outage keeps entries and announces a retry without blaming the 
   await expect(alert).toBeFocused();
   await expect(page.locator('#toolName')).toHaveValue('Example');
 });
+
+test('before JavaScript starts, submission details cannot enter a URL', async ({browser, baseURL}) => {
+  const context = await browser.newContext({javaScriptEnabled: false, baseURL});
+  try {
+    const page = await context.newPage();
+    await page.goto('/submit');
+    await expect(page.locator('form:has(#toolName)')).toHaveAttribute('method', 'post');
+    await expect(page.locator('#contactEmail')).toBeDisabled();
+    await expect(page.locator('form:has(#toolName) button[type=submit]')).toBeDisabled();
+    await expect(page.locator('form noscript')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

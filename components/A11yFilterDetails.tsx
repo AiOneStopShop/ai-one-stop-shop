@@ -13,7 +13,7 @@ export function A11yFilterDetails({ openWhenActive, summary, children }: { openW
   return (
     <div className="mb-3 md:mb-8">
       <details className="a11y-filter-details md:hidden" open={openWhenActive}>
-        <summary aria-controls="assistive-filter-body" className="a11y-filter-summary card !py-3 md:!py-6 cursor-pointer font-semibold text-ink focus-ring min-h-12 flex items-center justify-between gap-3">
+        <summary id="filter-toggle" aria-controls="assistive-filter-body" className="a11y-filter-summary scroll-mt-24 card !py-3 md:!py-6 cursor-pointer font-semibold text-ink focus-ring min-h-12 flex items-center justify-between gap-3">
           <span>{summary}</span>
           {/* Pixal: chevron that turns over when the filter is open. Decoration only. */}
           <svg
@@ -31,7 +31,7 @@ export function A11yFilterDetails({ openWhenActive, summary, children }: { openW
           </svg>
         </summary>
       </details>
-      <div id="assistive-filter-body" className="a11y-filter-body mt-3 md:mt-0">{children}</div>
+      <div id="assistive-filter-body" tabIndex={-1} role="group" aria-label="Tool filters" className="a11y-filter-body scroll-mt-24 focus-ring mt-3 md:mt-0">{children}</div>
     </div>
   );
 }

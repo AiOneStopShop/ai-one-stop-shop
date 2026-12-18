@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Fraunces, Source_Sans_3 } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -11,22 +11,22 @@ import Script from 'next/script';
 
 const brandUrl = getBrandUrl();
 
-const fraunces = Fraunces({
-  subsets: ['latin'],
+const fraunces = localFont({
+  src: './fonts/fraunces.woff2',
   variable: '--font-fraunces',
-  weight: ['600', '700'],
+  weight: '100 900',
   display: 'swap',
   preload: true,
-  adjustFontFallback: true,
+  adjustFontFallback: 'Times New Roman',
 });
 
-const sourceSans3 = Source_Sans_3({
-  subsets: ['latin'],
+const sourceSans3 = localFont({
+  src: './fonts/source-sans-3.woff2',
   variable: '--font-source-sans',
-  weight: ['400', '600', '700'],
+  weight: '200 900',
   display: 'swap',
   preload: true,
-  adjustFontFallback: true,
+  adjustFontFallback: 'Arial',
 });
 
 export const metadata: Metadata = {

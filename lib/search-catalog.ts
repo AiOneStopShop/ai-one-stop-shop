@@ -49,7 +49,7 @@ export type CatalogSearchOptions = {
 };
 
 function supabaseConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return process.env.NEXT_PUBLIC_CATALOG_REVIEW !== '1' && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
 export function toListTool(tool: any) {

@@ -18,6 +18,7 @@ type FieldErrorCode = keyof typeof FIELD_ERROR_TEXT;
 function formErrorText() {
   const email = getSiteContactEmail();
   return {
+    temporarily_unavailable: 'Submissions are temporarily unavailable. Your entries are still on this page. Please try again later.',
     too_many: 'Too many requests. Please try again later.',
     submit_failed: email
       ? `Something went wrong. Please try again or email ${email}`
@@ -88,6 +89,9 @@ function validateClient(formData: {
 }
 
 export default function SubmitPage() {
+  const review = process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1';
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true) }, []);
   const [formData, setFormData] = useState({
     toolName: '',
     websiteUrl: '',
@@ -137,7 +141,7 @@ export default function SubmitPage() {
 
       const data = await response.json().catch(() => ({}));
 
-      if (response.ok) {
+      if (response.ok && (review ? data.preview === true && data.saved === false : data.success === true)) {
         setStatus('success');
         setFormData({ toolName: '', websiteUrl: '', contactEmail: '', description: '', rightsConfirmed: false, extra_ref: '' });
         return;
@@ -183,7 +187,7 @@ export default function SubmitPage() {
       <PageIntro
         accent="magnifier"
         title="Suggest a tool"
-        lead="Know an AI tool that helps people get real work done? Tell us about it. A person on our team looks at every suggestion."
+        lead={review ? 'Preview only. Use fictional details. This checks your entries without saving or submitting them.' : 'Know an AI tool that helps people get real work done? Tell us about it. A person on our team looks at every suggestion.'}
         above={
           <nav aria-label="Breadcrumb">
             <ol className="flex items-center gap-2 text-sm">
@@ -211,10 +215,10 @@ export default function SubmitPage() {
                 tabIndex={-1}
                 className="heading-2 mb-2 text-green focus:outline-none"
               >
-                Submitted!
+                {review ? 'Preview check passed' : 'Submitted!'}
               </h2>
               <p className="text-green mb-6">
-                Thanks for the suggestion. We'll take a look and reach out if we have questions.
+                {review ? 'The form passed validation. Nothing was saved or sent for review.' : "Thanks for the suggestion. We'll take a look and reach out if we have questions."}
               </p>
               <Link href="/tools" className="btn-primary inline-block">
                 Browse tools
@@ -249,7 +253,10 @@ export default function SubmitPage() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="card space-y-6 !p-5 md:!p-7" noValidate>
+              <form method="post" onSubmit={handleSubmit} className="card space-y-6 !p-5 md:!p-7" noValidate>
+              <noscript>Enable JavaScript to submit a tool. No information has been sent.</noscript>
+              <fieldset disabled={!ready} className="min-w-0 space-y-6">
+              <legend className="sr-only">Tool suggestion details</legend>
               <p className="text-sm text-soft">
                 Fields marked <span aria-hidden="true">*</span><span className="sr-only">asterisk</span> are required.
               </p>
@@ -402,17 +409,18 @@ export default function SubmitPage() {
 
               <button
                 type="submit"
-                disabled={status === 'submitting'}
+                disabled={!ready || status === 'submitting'}
                 className="btn-primary w-full"
               >
-                {status === 'submitting' ? 'Submitting...' : 'Submit tool'}
+                {status === 'submitting' ? 'Checking...' : review ? 'Check preview form' : 'Submit tool'}
               </button>
+              </fieldset>
               </form>
             </>
           )}
           </div>
 
-          <aside aria-labelledby="submit-next-heading" className="lg:sticky lg:top-24">
+          {!review && <aside aria-labelledby="submit-next-heading" className="lg:sticky lg:top-24">
             <h2 id="submit-next-heading" className="heading-3 mb-4">What happens next</h2>
             <ol className="space-y-4 list-none p-0 m-0">
               {[
@@ -437,7 +445,7 @@ export default function SubmitPage() {
             <p className="note mt-6">
               How we choose what to list: <Link href="/how-we-rank" className="underline underline-offset-2 focus-ring rounded">How we rank</Link>.
             </p>
-          </aside>
+          </aside>}
         </div>
       </section>
     </div>

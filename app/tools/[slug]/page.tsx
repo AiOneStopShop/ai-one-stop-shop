@@ -17,6 +17,7 @@ import { A11Y_FIXTURE_CATEGORY, A11Y_FIXTURE_SLUG_PREFIX, getA11yFixtureTool, is
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
+  if (process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1') return [];
   const tools = await getPublishedCatalogTools();
   return tools.map((tool) => ({ slug: tool.slug }));
 }
@@ -287,7 +288,7 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     )}
 
                     {isPreviewSample ? (
-                      <p className="text-sm text-soft mb-3">Preview sample: there is no outside link.</p>
+                      <p className="text-sm text-soft mb-3">{tool.source_url ? 'Review listing. See the source below for details.' : 'Preview sample: there is no outside link.'}</p>
                     ) : (
                       <>
                     {/* Visit Button */}
@@ -325,7 +326,7 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                         rel="noopener noreferrer"
                         className="text-sm text-green hover:underline focus-ring rounded"
                       >
-                        {/\/(pricing|plans|price)(\/|$|\?)/i.test(tool.source_url)
+                        {isPreviewSample ? 'Read the review source' : /\/(pricing|plans|price)(\/|$|\?)/i.test(tool.source_url)
                           ? 'Official pricing page'
                           : 'Official site'}
                         <span className="sr-only"> (opens in new tab)</span>

@@ -25,6 +25,7 @@
   }
 
   html.has-cookie-banner {
+    scroll-behavior: auto;
     scroll-padding-bottom: calc(var(--cookie-banner-height, 6.5rem) + 1rem);
   }
 
@@ -352,13 +353,9 @@ a.card * {
 .a11y-filter-details > summary::-webkit-details-marker {
   display: none;
 }
-@media (min-width: 768px) {
-  .a11y-filter-details > summary {
+@media (width < 768px) {
+  .a11y-filter-details:not([open]) + .a11y-filter-body {
     display: none;
-  }
-  .a11y-filter-details > .a11y-filter-body {
-    display: block !important;
-    content-visibility: visible !important;
   }
 }
 /* Neutral price pill for the accessibility pages (Pixal): no green near the camera safety note. */

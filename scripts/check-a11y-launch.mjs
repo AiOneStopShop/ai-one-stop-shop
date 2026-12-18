@@ -16,9 +16,9 @@
  *    category tag, and are listed as such.
  *
  * Run on launch day:  npm run check:a11y-launch
- * Optional database read: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (reads
+ * Required read-only database check: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (reads
  * only published rows), or SUPABASE_SERVICE_ROLE_KEY to also read draft rows. Without a key, the
- * camera check is skipped and says so.
+ * launch check cannot verify the real listings and fails.
  * Exit code 1 = do not launch.
  */
 import { createClient } from '@supabase/supabase-js';
@@ -64,7 +64,8 @@ async function checkCameraSafetyLines() {
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const key = service || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
-    console.log('SKIP: camera safety-line check needs NEXT_PUBLIC_SUPABASE_URL and a Supabase key.');
+    console.error('FAIL: cannot verify published listings and camera safety without a Supabase connection.');
+    failed = true;
     return;
   }
   const supabase = createClient(url, key, { auth: { persistSession: false } });
@@ -74,12 +75,19 @@ async function checkCameraSafetyLines() {
   const probe = await supabase.from('tools').select('a11y_notes').limit(1);
   const hasNotesColumn = !probe.error;
 
-  const { data: cat } = await supabase.from('categories').select('id').eq('slug', CATEGORY).maybeSingle();
-  let linkedIds = [];
-  if (cat?.id) {
-    const { data: links } = await supabase.from('tool_categories').select('tool_id').eq('category_id', cat.id);
-    linkedIds = (links || []).map((l) => l.tool_id);
+  const { data: cat, error: categoryError } = await supabase.from('categories').select('id').eq('slug', CATEGORY).maybeSingle();
+  if (categoryError || !cat?.id) {
+    console.error('FAIL: the assistive category is missing or unreadable.');
+    failed = true;
+    return;
   }
+  const { data: links, error: linkError } = await supabase.from('tool_categories').select('tool_id').eq('category_id', cat.id);
+  if (linkError || !links?.length) {
+    console.error('FAIL: no readable links to assistive tools.');
+    failed = true;
+    return;
+  }
+  const linkedIds = links.map((link) => link.tool_id);
 
   const columns = `id, slug, status, tags${hasNotesColumn ? ', a11y_notes' : ''}`;
   const { data: rows, error } = await supabase
@@ -92,6 +100,17 @@ async function checkCameraSafetyLines() {
     return;
   }
 
+  const published = rows.filter(row => row.status === 'published' && linkedIds.includes(row.id));
+  for (const slug of PLANNED_LIVE) {
+    if (!published.some(row => row.slug === slug)) {
+      console.error(`FAIL: ${slug} must be published and linked to the category to appear in the directory.`);
+      failed = true;
+    }
+  }
+  if (published.some(row => row.slug.startsWith('preview-sample-'))) {
+    console.error('FAIL: preview samples cannot be published in the assistive category.');
+    failed = true;
+  }
   const inCategory = (r) => (r.tags || []).includes(CATEGORY) || linkedIds.includes(r.id) || PLANNED_LIVE.includes(r.slug);
   const camera = (rows || []).filter((r) => inCategory(r) && (r.tags || []).includes(CAMERA_TAG));
   const categoryRows = (rows || []).filter(inCategory);

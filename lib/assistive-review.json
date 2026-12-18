@@ -1,0 +1,424 @@
+[
+  {
+    "slug": "apple-live-speech-personal-voice",
+    "name": "Apple Live Speech and Personal Voice",
+    "platforms": [
+      "iOS",
+      "iPadOS",
+      "Mac",
+      "watchOS"
+    ],
+    "tags": [
+      "a11y-speech-communication",
+      "a11y-microphone"
+    ],
+    "maker": "Apple",
+    "source": "https://support.apple.com/en-us/104993",
+    "task": "Speak typed messages using Live Speech or make a voice from your recordings.",
+    "privacy": "Apple describes on-device processing. Check which apps and devices may use the voice.",
+    "limits": "Personal Voice requires a supported device and language. Live Speech also works with system voices.",
+    "price": "Included on compatible Apple devices.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "apple-voice-control",
+    "name": "Apple Voice Control",
+    "platforms": [
+      "iOS",
+      "iPadOS",
+      "Mac"
+    ],
+    "tags": [
+      "a11y-mobility-handsfree",
+      "a11y-microphone"
+    ],
+    "maker": "Apple",
+    "source": "https://support.apple.com/guide/iphone/use-voice-control-iph2c21a3c88/ios",
+    "task": "Use spoken commands to select controls and dictate text on iPhone.",
+    "privacy": "The microphone listens for commands. Pause it before private conversations.",
+    "limits": "Command names and language support vary. Try the numbered overlay when labels are unclear.",
+    "price": "Built into supported Apple devices.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "ava-captions",
+    "name": "Ava",
+    "platforms": [
+      "iOS",
+      "Android",
+      "Web",
+      "Desktop"
+    ],
+    "tags": [
+      "a11y-hearing-captions",
+      "a11y-human-help",
+      "a11y-microphone"
+    ],
+    "maker": "Ava",
+    "source": "https://www.ava.me/pricing",
+    "task": "Follow a conversation in captions and review the session limits.",
+    "privacy": "Ask participants before captioning. Check whether transcripts are saved or shared.",
+    "limits": "The free plan limits session length. Verify names and numbers with the speaker.",
+    "price": "Free sessions up to 40 minutes. Paid plans available.",
+    "help": "Ava offers human Scribe captions on selected plans. Arrange this in advance.",
+    "pricing_model": "freemium",
+    "has_free_tier": true
+  },
+  {
+    "slug": "be-my-eyes",
+    "name": "Be My Eyes (with Be My AI)",
+    "platforms": [
+      "iOS",
+      "Android",
+      "Desktop"
+    ],
+    "tags": [
+      "a11y-seeing-reading",
+      "a11y-camera",
+      "a11y-human-help",
+      "a11y-microphone"
+    ],
+    "maker": "Be My Eyes",
+    "source": "https://www.bemyeyes.com/",
+    "task": "Ask a volunteer to look at a live video or use an AI description.",
+    "privacy": "A volunteer can see the camera view during a call. Keep IDs, faces and private documents out of frame.",
+    "limits": "Lighting and framing affect descriptions. Confirm important details with someone you trust.",
+    "price": "Volunteer calls are free.",
+    "help": "You can call a human volunteer for visual help.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "envision-ally",
+    "name": "Envision Ally",
+    "platforms": [
+      "iOS",
+      "Android"
+    ],
+    "tags": [
+      "a11y-seeing-reading",
+      "a11y-camera"
+    ],
+    "maker": "Envision",
+    "source": "https://afb.org/aw/summer2025/ally-ai-app-review",
+    "task": "Ask questions about an image using Ally. The source is an American Foundation for the Blind review.",
+    "privacy": "The review describes syncing across devices. Check account and image settings before sharing photos.",
+    "limits": "The review is from 2025. Current features, availability and limits need confirmation.",
+    "price": "Current vendor price unconfirmed. Check separately for hardware costs.",
+    "pricing_model": "contact",
+    "has_free_tier": false
+  },
+  {
+    "slug": "genio-notes",
+    "name": "Genio Notes (formerly Glean)",
+    "platforms": [
+      "Web",
+      "iOS",
+      "Android",
+      "Windows",
+      "Mac"
+    ],
+    "tags": [
+      "a11y-focus-planning-learning",
+      "a11y-microphone"
+    ],
+    "maker": "Genio",
+    "source": "https://genio.co/blog/goodbye-glean-hello-genio",
+    "task": "Identify Genio Notes as the successor to Glean for taking study notes.",
+    "privacy": "Get permission before recording lessons. Check your school’s storage and sharing rules.",
+    "limits": "Institutional access and individual plans can differ. Ask your school which features are available.",
+    "price": "Individual price unconfirmed. Check institutional access.",
+    "pricing_model": "contact",
+    "has_free_tier": false
+  },
+  {
+    "slug": "goblin-tools",
+    "name": "Goblin Tools",
+    "platforms": [
+      "Web",
+      "iOS",
+      "Android"
+    ],
+    "tags": [
+      "a11y-focus-planning-learning"
+    ],
+    "maker": "Goblin Tools",
+    "source": "https://goblin.tools/About",
+    "task": "Break an overwhelming task into smaller steps with Magic ToDo.",
+    "privacy": "Use fictional names. Do not paste confidential work or school information.",
+    "limits": "Generated steps may leave out dependencies or assume an unrealistic pace.",
+    "price": "Core website free. Mobile apps and some advanced features cost extra.",
+    "pricing_model": "freemium",
+    "has_free_tier": true
+  },
+  {
+    "slug": "google-live-transcribe",
+    "name": "Google Live Transcribe and Live Caption",
+    "platforms": [
+      "Android"
+    ],
+    "tags": [
+      "a11y-hearing-captions",
+      "a11y-microphone"
+    ],
+    "maker": "Google",
+    "source": "https://www.android.com/accessibility/audio/",
+    "task": "Use Live Transcribe for nearby speech and Live Caption for audio playing on Android.",
+    "privacy": "Live Transcribe uses the microphone. Check transcription history before lending the phone.",
+    "limits": "Languages and offline support vary by phone. Check the features separately.",
+    "price": "Android accessibility features. Device compatibility varies.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "google-lookout",
+    "name": "Google Lookout",
+    "platforms": [
+      "Android"
+    ],
+    "tags": [
+      "a11y-seeing-reading",
+      "a11y-camera"
+    ],
+    "maker": "Google",
+    "source": "https://support.google.com/accessibility/android/answer/9031274?hl=en",
+    "task": "Point an Android camera at printed text or switch modes to explore an image.",
+    "privacy": "Check camera and image permissions. Avoid capturing people or sensitive paperwork.",
+    "limits": "The selected mode, camera angle and lighting affect what gets read.",
+    "price": "Free Android app. Check Google Play in your region.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "google-project-gameface",
+    "name": "Google Project Gameface",
+    "platforms": [
+      "Windows",
+      "Android"
+    ],
+    "tags": [
+      "a11y-mobility-handsfree",
+      "a11y-camera"
+    ],
+    "maker": "Google",
+    "source": "https://blog.google/innovation-and-ai/products/google-project-gameface/",
+    "task": "Control a pointer with head movements and facial gestures using Project Gameface.",
+    "privacy": "A camera observes facial movements. Check permissions and close the app when finished.",
+    "limits": "This is an open-source project. Check platform setup and how to pause tracking before relying on it.",
+    "price": "Open source. Compatible camera and device required.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "microsoft-immersive-reader",
+    "name": "Microsoft Immersive Reader",
+    "platforms": [
+      "Web",
+      "Windows",
+      "Mac",
+      "iOS"
+    ],
+    "tags": [
+      "a11y-seeing-reading",
+      "a11y-focus-planning-learning"
+    ],
+    "maker": "Microsoft",
+    "source": "https://support.microsoft.com/en-us/education/learning-accelerators/use-immersive-reader-in-microsoft-edge?shownav=false",
+    "task": "Open a supported page in Edge to adjust reading layout or hear it read aloud.",
+    "privacy": "Try a public article first. Check organizational policies before using online voices with private material.",
+    "limits": "Reader mode is not available for every page or app.",
+    "price": "Included in supported Microsoft products. Host product costs may vary.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "otter-ai",
+    "name": "Otter.ai",
+    "platforms": [
+      "Web",
+      "Desktop",
+      "Android"
+    ],
+    "tags": [
+      "a11y-hearing-captions",
+      "a11y-microphone"
+    ],
+    "maker": "Otter.ai",
+    "source": "https://otter.ai/pricing",
+    "task": "Review an automatic meeting transcript and the Basic plan limits.",
+    "privacy": "Tell everyone before recording. Review meeting bot, auto-share and transcript access settings.",
+    "limits": "Check who said what, especially when voices overlap. Minutes and imports are limited by plan.",
+    "price": "Basic is free. Paid plans add capacity.",
+    "pricing_model": "freemium",
+    "has_free_tier": true
+  },
+  {
+    "slug": "rylo",
+    "name": "Rylo (formerly Nagish)",
+    "platforms": [
+      "iOS",
+      "Android",
+      "Desktop"
+    ],
+    "tags": [
+      "a11y-hearing-captions",
+      "a11y-speech-communication",
+      "a11y-microphone"
+    ],
+    "maker": "Rylo",
+    "source": "https://help.rylo.com/en/articles/5811619-is-rylo-free",
+    "task": "Read captions during calls and check who qualifies for the free service.",
+    "privacy": "Calls involve sensitive audio and text. Review registration and transcript handling before setup.",
+    "limits": "Registration and eligibility rules apply. Availability varies by location and service.",
+    "price": "Free for eligible registered users. Check terms for other services.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "seeing-ai",
+    "name": "Seeing AI",
+    "platforms": [
+      "iOS",
+      "Android"
+    ],
+    "tags": [
+      "a11y-seeing-reading",
+      "a11y-camera"
+    ],
+    "maker": "Microsoft",
+    "source": "https://www.seeingai.com/",
+    "task": "Use Seeing AI to hear descriptions of text and photos.",
+    "privacy": "Check what is in the camera frame. Avoid sharing photos with identifying details.",
+    "limits": "Recognition can omit text or confuse objects, especially in poor lighting.",
+    "price": "Free app on supported devices.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  },
+  {
+    "slug": "speechify",
+    "name": "Speechify",
+    "platforms": [
+      "Web",
+      "iOS",
+      "Android",
+      "Chrome"
+    ],
+    "tags": [
+      "a11y-seeing-reading"
+    ],
+    "maker": "Speechify",
+    "source": "https://speechify.com/pricing",
+    "task": "Listen to text, documents and web pages with the free reader.",
+    "privacy": "Remove private details before uploading a document. Check library sync settings.",
+    "limits": "Voice choices, reading speed and usage limits differ by plan.",
+    "price": "Free tier with paid upgrades. Check the billing period before subscribing.",
+    "pricing_model": "freemium",
+    "has_free_tier": true
+  },
+  {
+    "slug": "talon",
+    "name": "Talon",
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "tags": [
+      "a11y-mobility-handsfree",
+      "a11y-microphone"
+    ],
+    "maker": "Talon",
+    "source": "https://talonvoice.com/",
+    "task": "Use voice commands to operate desktop apps and enter text.",
+    "privacy": "Check microphone permissions and the speech engine you select. Pause listening during private conversations.",
+    "limits": "Plan time to install commands and learn vocabulary. Linux support lists X11.",
+    "price": "Base download available. Talon+ offers paid extras.",
+    "pricing_model": "freemium",
+    "has_free_tier": true
+  },
+  {
+    "slug": "tiimo",
+    "name": "Tiimo",
+    "platforms": [
+      "iOS",
+      "iPadOS",
+      "watchOS",
+      "Android",
+      "Web"
+    ],
+    "tags": [
+      "a11y-focus-planning-learning"
+    ],
+    "maker": "Tiimo",
+    "source": "https://www.tiimoapp.com/faq",
+    "task": "Organize a day using a visual schedule and timers.",
+    "privacy": "A planner can reveal routines and appointments. Check access before syncing calendars.",
+    "limits": "The web planner requires a trial or paid plan. Check renewal settings before starting a trial.",
+    "price": "Free version available. Web access requires a trial or Pro.",
+    "pricing_model": "freemium",
+    "has_free_tier": true
+  },
+  {
+    "slug": "voice-dream-reader",
+    "name": "Voice Dream Reader",
+    "platforms": [
+      "iOS",
+      "iPadOS",
+      "Mac"
+    ],
+    "tags": [
+      "a11y-seeing-reading"
+    ],
+    "maker": "Voice Dream",
+    "source": "https://apps.apple.com/us/app/voice-dream-reader/id496177674",
+    "task": "Listen to PDFs and other documents with reading controls.",
+    "privacy": "Check cloud folders and library sync before importing private files.",
+    "limits": "Scanned pages may need text recognition. Check whether the voice you want costs extra.",
+    "price": "Free download with in-app purchases. Confirm subscription requirements.",
+    "pricing_model": "subscription",
+    "has_free_tier": false
+  },
+  {
+    "slug": "voiceitt",
+    "name": "Voiceitt",
+    "platforms": [
+      "Web",
+      "iOS",
+      "Android"
+    ],
+    "tags": [
+      "a11y-speech-communication",
+      "a11y-microphone"
+    ],
+    "maker": "Voiceitt",
+    "source": "https://voiceitt.com/",
+    "task": "Explore speech recognition designed for atypical speech.",
+    "privacy": "Voice recordings can identify you. Review account and recording terms before supplying speech samples.",
+    "limits": "An account and setup may be needed. Check fit with your speech and device during a trial.",
+    "price": "Trial advertised. Ongoing cost unconfirmed.",
+    "pricing_model": "contact",
+    "has_free_tier": false
+  },
+  {
+    "slug": "windows-voice-access",
+    "name": "Windows Voice Access",
+    "platforms": [
+      "Windows"
+    ],
+    "tags": [
+      "a11y-mobility-handsfree",
+      "a11y-offline",
+      "a11y-microphone"
+    ],
+    "maker": "Microsoft",
+    "source": "https://support.microsoft.com/en-us/accessibility/windows/voice-access/use-voice-access-to-control-your-pc-author-text-with-your-voice",
+    "task": "Use spoken commands to operate Windows 11 and edit text.",
+    "privacy": "Microsoft describes on-device speech recognition. Turn off the microphone when you finish.",
+    "limits": "Requires supported Windows 11 hardware and language setup. Download the speech model first.",
+    "price": "Included with supported Windows 11 systems.",
+    "pricing_model": "free",
+    "has_free_tier": true
+  }
+]

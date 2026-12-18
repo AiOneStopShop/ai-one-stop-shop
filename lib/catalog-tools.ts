@@ -16,6 +16,8 @@ export type CatalogTool = {
   has_free_tier: boolean;
   features: string[];
   last_verified_at: string | null;
+  source_url?: string | null;
+  platforms?: string[];
   is_sponsored: boolean;
   tool_categories?: Array<{
     is_primary?: boolean;
@@ -35,6 +37,8 @@ const CATALOG_FIELDS = `
   has_free_tier,
   features,
   last_verified_at,
+  source_url,
+  platforms,
   is_sponsored,
   status,
   tool_categories(
@@ -46,7 +50,7 @@ const CATALOG_FIELDS = `
 const CATALOG_CAP = 2000;
 
 function supabaseConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return process.env.NEXT_PUBLIC_CATALOG_REVIEW !== '1' && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
 export function categorySlugsOf(tool: CatalogTool): string[] {

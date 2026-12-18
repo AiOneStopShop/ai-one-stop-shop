@@ -112,6 +112,7 @@ export function ToolSearchForm({
         const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal });
         if (!res.ok) return;
         const data = await res.json() as { q?: string; suggestions?: Suggestion[] };
+        if (controller.signal.aborted) return;
         setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
         setSuggestQuery(trimmed.toLowerCase());
       } catch {
@@ -243,7 +244,7 @@ export function ToolSearchForm({
       </label>
       <div className="relative flex flex-col sm:flex-row gap-2">
         <div
-          className="relative flex-1"
+          className="sm:relative flex-1 min-w-0"
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close();
           }}
@@ -267,7 +268,7 @@ export function ToolSearchForm({
             enterKeyHint="search"
             inputMode="search"
             maxLength={100}
-            className="w-full pl-10 pr-4 py-3 text-base border border-soft rounded-xl focus-ring bg-white min-h-11"
+            className="w-full pl-10 pr-12 py-3 text-base border border-soft rounded-xl focus-ring bg-white min-h-11"
             value={text}
             onChange={(event) => {
               setText(event.target.value);
@@ -279,6 +280,17 @@ export function ToolSearchForm({
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
           />
+          {text && (
+            <button
+              type="button"
+              aria-label="Clear search text"
+              className="absolute right-1 top-0 grid h-11 w-11 place-items-center rounded-lg text-soft hover:text-ink focus-ring"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { setText(''); close(); inputRef.current?.focus(); }}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <ul
             id={listId}
             role="listbox"

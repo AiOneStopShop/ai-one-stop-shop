@@ -154,7 +154,13 @@ export default async function ComparePage(props: {
                   </th>
                   {tools.map((tool: any) => (
                     <td key={tool.id} className="p-4 border-b border-l border-line align-top">
-                      {tool.pricing_summary || 'See website'}
+                      {tool.pricing_model === 'free' ? 'Free' : tool.has_free_tier ? (
+                        <>
+                          <strong className="block">Free tier available</strong>
+                          {tool.pricing_summary && <span>Paid pricing: {tool.pricing_summary}</span>}
+                          <span className="block text-sm">Check free limits with the provider.</span>
+                        </>
+                      ) : tool.pricing_summary || 'See website'}
                     </td>
                   ))}
                 </tr>

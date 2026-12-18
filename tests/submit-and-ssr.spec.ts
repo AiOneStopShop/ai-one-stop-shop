@@ -59,3 +59,35 @@ test('/tools server HTML includes published tool cards', async ({ request }) => 
   expect(grepCount).toBe(articles.length);
   expect(html).not.toContain('Loading tools…');
 });
+
+test('submission outage keeps entries and announces a retry without blaming the visitor', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('cookieConsent', 'declined'));
+  await page.route('**/api/submit-tool', route => route.fulfill({
+    status: 503, json: {error: 'temporarily_unavailable'},
+  }));
+  await page.goto('/submit');
+  await page.locator('#toolName').fill('Example');
+  await page.locator('#websiteUrl').fill('https://example.com');
+  await page.locator('#contactEmail').fill('reviewer@example.com');
+  const rights = page.locator('#rightsConfirmed');
+  if (await rights.isVisible()) await rights.check();
+  await page.getByRole('button', {name: 'Submit tool'}).click();
+  const alert = page.getByRole('main').getByRole('alert');
+  await expect(alert).toContainText('temporarily unavailable');
+  await expect(alert).toBeFocused();
+  await expect(page.locator('#toolName')).toHaveValue('Example');
+});
+
+test('before JavaScript starts, submission details cannot enter a URL', async ({browser, baseURL}) => {
+  const context = await browser.newContext({javaScriptEnabled: false, baseURL});
+  try {
+    const page = await context.newPage();
+    await page.goto('/submit');
+    await expect(page.locator('form:has(#toolName)')).toHaveAttribute('method', 'post');
+    await expect(page.locator('#contactEmail')).toBeDisabled();
+    await expect(page.locator('form:has(#toolName) button[type=submit]')).toBeDisabled();
+    await expect(page.locator('form noscript')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

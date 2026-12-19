@@ -6,12 +6,12 @@ export const runtime = 'nodejs';
 
 const SUGGEST_LIMIT = 6;
 
-/** Instant suggestions for the search combobox. Read-only, edge-cacheable, no logging. */
+/** Instant suggestions for the search combobox. Read-only, private, no logging. */
 export async function GET(request: NextRequest) {
   const q = sanitizeSearchQuery(request.nextUrl.searchParams.get('q'));
   if (q.length < 2) {
     return NextResponse.json({ q, total: 0, suggestions: [] }, {
-      headers: { 'Cache-Control': 'public, s-maxage=3600' },
+      headers: { 'Cache-Control': 'private, no-store' },
     });
   }
 
@@ -22,9 +22,9 @@ export async function GET(request: NextRequest) {
       .slice(0, SUGGEST_LIMIT)
       .map((tool) => ({ slug: tool.slug, name: tool.name, tagline: tool.tagline ?? '' }));
     return NextResponse.json({ q, total: result.total ?? suggestions.length, suggestions }, {
-      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' },
+      headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch {
-    return NextResponse.json({ q, total: 0, suggestions: [] }, { status: 200 });
+    return NextResponse.json({ q, total: 0, suggestions: [] }, { status: 200, headers: { "Cache-Control": "private, no-store" } });
   }
 }

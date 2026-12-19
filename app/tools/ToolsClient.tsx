@@ -95,6 +95,13 @@ export function ToolsClient({
     // Keep ?exact=1 ("Search instead for ...") only while the query is unchanged.
     const next = buildToolsHref(searchQuery, selectedCategory, priceFilter, hasFreeTier, sort, initialExact && searchQuery === initialQuery, platform);
     const current = `${pathname}${window.location.search}`;
+    // Keep pagination on hydration. Only a filter change should reset the page.
+    if (pathname.startsWith('/tools/page/') && next === '/tools') return;
+    const withoutPage = new URLSearchParams(window.location.search);
+    if (withoutPage.has('page')) {
+      withoutPage.delete('page');
+      if (next === '/tools?' + withoutPage.toString()) return;
+    }
     if (next === current) {
       if (historyMode.current === 'push') {
         window.history.pushState(window.history.state ?? {}, '', current);

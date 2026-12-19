@@ -75,20 +75,15 @@ export function generateToolSchema(tool: Tool, categories: Category[]) {
     operatingSystem: tool.platforms.join(', ') || 'Web',
   };
 
-  // Add offers if we have pricing
-  if (tool.pricing_summary && tool.pricing_model !== 'contact') {
+  // A check date is not an expiry. Only publish a known free tier.
+  if (tool.pricing_summary && tool.has_free_tier && tool.pricing_model !== 'contact') {
     schema.offers = {
       '@type': 'Offer',
-      price: tool.has_free_tier ? '0' : undefined,
+      name: 'Free tier',
+      price: '0',
       priceCurrency: 'USD',
-      availability: 'https://schema.org/InStock',
       url: tool.website_url,
     };
-    
-    // Add price validation date
-    if (tool.last_verified_at) {
-      schema.offers.priceValidUntil = tool.last_verified_at;
-    }
   }
 
   return schema;

@@ -69,6 +69,12 @@ export function slugSegment(slug: unknown): string | null {
   return encodeURIComponent(trimmed);
 }
 
+function latestChange(now: Date, ...values: unknown[]): Date | undefined {
+  const times = values.map(value => safeDate(new Date(0), value).getTime())
+    .filter(time => time > 0 && time <= now.getTime());
+  return times.length ? new Date(Math.max(...times)) : undefined;
+}
+
 export function buildSitemap(options: {
   baseUrl: string;
   tools: SitemapToolRow[] | null | undefined;
@@ -80,7 +86,6 @@ export function buildSitemap(options: {
 
   const staticPages: MetadataRoute.Sitemap = STATIC_SITEMAP_ROUTES.map((route) => ({
     url: `${base}${route}`,
-    lastModified: now,
     changeFrequency: 'weekly',
     priority: route === '' ? 1 : 0.8,
   }));
@@ -98,7 +103,7 @@ export function buildSitemap(options: {
     if (!segment) continue;
     add(toolPages, {
       url: `${base}/tools/${segment}`,
-      lastModified: safeDate(now, tool.last_verified_at, tool.updated_at),
+      lastModified: latestChange(now, tool.last_verified_at, tool.updated_at),
       changeFrequency: 'monthly',
       priority: 0.7,
     });
@@ -117,7 +122,7 @@ export function buildSitemap(options: {
     if (!segment) continue;
     add(categoryPages, {
       url: `${base}/category/${segment}`,
-      lastModified: safeDate(now, category.updated_at),
+      lastModified: latestChange(now, category.updated_at),
       changeFrequency: 'weekly',
       priority: 0.6,
     });

@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         <div className="container-max max-w-3xl">
           <div className="guide-prose">
             <p className="text-sm text-soft">
-              Last updated: October 27, 2026
+              Last updated: December 19, 2026
             </p>
 
             <div>
@@ -90,6 +90,15 @@ export default function PrivacyPage() {
                 If you join our newsletter list on the <Link href="/newsletter">Newsletter page</Link>, we store your email address in our database (Supabase), along with the date you joined. We use it only to send the newsletter. We keep it until you unsubscribe: reply &quot;unsubscribe&quot; to any issue or email us, and we delete it.
               </p>
 
+              <h3 className="heading-3 mb-3 mt-6">Speaking with Grace</h3>
+              <p>
+                Hearing the greeting does not turn on your microphone. If you choose Speak,
+                your browser may send audio to its speech provider for transcription.
+                You can stop listening or type instead. Grace does not send your draft to
+                our suggestion service. Close search to clear the draft. When you choose
+                a results link, the search words appear in the address and may be saved
+                in browser history and server logs. Avoid sharing personal information.
+              </p>
               <h3 className="heading-3 mb-3 mt-6">Search queries</h3>
               <p>
                 When you search the tool catalog, we add one to a daily count for the category filter and a rough result range (for example &quot;no results&quot; or &quot;6 to 20 results&quot;). Separately, we keep the words you searched for, how many results came back, and when, so we can see which tools are missing from the catalog. Before saving, we remove anything that looks like an email address or phone number and cut the text to 60 characters; queries that look like an email address or a long number are discarded. We do not store your IP address, any account or user identifier, or your browser details with any of it. Please don&apos;t type personal information into the search box.

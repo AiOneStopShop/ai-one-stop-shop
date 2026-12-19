@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Play, Pause, Square } from 'lucide-react';
 import Link from 'next/link';
-import { ToolSearchForm } from './ToolSearchForm';
 
 type Dictation = {
   start(): void;
@@ -74,8 +73,8 @@ export function GraceHero() {
         if (active !== mic.current) return;
         const words = event.results[0]?.[0]?.transcript.trim();
         if (!words) return;
-        edit(words);
-        setStatus('Check the words, then choose Search.');
+        edit(words.slice(0, 100));
+        setStatus(words.length > 100 ? 'Only the first 100 characters fit. Review before searching.' : 'Check the words, then choose Search.');
         document.getElementById('home-search')?.focus();
       };
       active.onerror = active.onend = () => {
@@ -121,24 +120,36 @@ export function GraceHero() {
         <p>Not sure where to start? Grace will help you find the right AI tool, one conversation at a time.</p>
         <div className="grace-options">
           <button type="button" className="grace-mic" aria-expanded={asking} aria-controls="grace-ask"
-            onClick={() => { stop(); setAsking(!asking); }}>{asking ? 'Close search' : 'Ask Grace'}</button>
+            onClick={() => { edit(""); setAsking(!asking); }}>{asking ? 'Close search' : 'Ask Grace'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
         <div id="grace-ask" hidden={!asking}>
-        <ToolSearchForm id="home-search" shortcut={false} value={query} onQueryChange={edit}
-          placeholder="Try “plan a lesson”" className="discovery-search"
-          onSearchSubmit={event => {
+        <form className="discovery-search" role="search" autoComplete="off"
+          onSubmit={event => {
+            event.preventDefault();
             stop();
             const words = query.trim();
+            if (!words) return;
             const match = tasks.find(([label]) => label.toLowerCase() === words.toLowerCase());
-            if (match || words.split(/\s+/).length > 1) {
-              event.preventDefault();
-              setChoice(match?.[1] || words);
-              question.current?.focus();
-            }
-          }} />
+            setChoice(match?.[1] || words);
+            setStatus('');
+          }}>
+          <label htmlFor="home-search" className="font-semibold">What would you like to do?</label>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <input id="home-search" type="search" required maxLength={100} autoComplete="off"
+              spellCheck={false} autoCorrect="off" value={query} onChange={event => edit(event.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-green px-3 py-3 text-base"
+              placeholder="Try “plan a lesson”" aria-describedby="grace-privacy" />
+            <button className="btn-primary" type="submit" disabled={!query.trim()}>Search</button>
+          </div>
+          <p id="grace-privacy" className="mt-2 text-sm leading-relaxed">
+            {voice && 'Your browser may send audio to its speech service. '}
+            Avoid personal details. Review your words before choosing results.
+            Your search will appear in the results URL. <Link className="underline" href="/privacy">Privacy</Link>
+          </p>
+        </form>
         <div className="grace-options">
-          {voice && <button type="button" className="grace-mic" onClick={listen} aria-pressed={listening}>
+          {voice && <button type="button" className="grace-mic" aria-describedby="grace-privacy" onClick={listen} aria-pressed={listening}>
             {listening ? <Square aria-hidden size={17}/> : <Mic aria-hidden size={18}/>}
             {listening ? 'Stop' : 'Speak'}
           </button>}
@@ -146,8 +157,8 @@ export function GraceHero() {
         {choice ? <div className="grace-question">
           <h2 tabIndex={-1} ref={question}>Do you need a free tool?</h2>
           <div className="grace-options">
-            <Link href={'/tools?q=' + encodeURIComponent(choice) + '&free=1'}>Free tools only</Link>
-            <Link href={'/tools?q=' + encodeURIComponent(choice)}>Show all matches</Link>
+            <a href={'/tools?q=' + encodeURIComponent(choice) + '&free=1'}>Free tools only</a>
+            <a href={'/tools?q=' + encodeURIComponent(choice)}>Show all matches</a>
           </div>
         </div> : <div className="grace-options grace-picks" role="group" aria-label="Try an example">
           {tasks.map(([label, term]) => <button key={term} type="button" onClick={() => { edit(label); setChoice(term); }}>{label}</button>)}

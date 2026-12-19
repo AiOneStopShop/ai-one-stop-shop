@@ -55,6 +55,10 @@ const nextConfig = {
         source: '/((?!_next/).*)',
         headers: securityHeaders,
       },
+      {
+        source: '/',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' }],
+      },
       // These routes read searchParams, so Next renders them per request
       // (Cache-Control: private, no-store) and skips the route revalidate window.
       // The HTML is public catalog data only: no cookies, sessions, or admin state.

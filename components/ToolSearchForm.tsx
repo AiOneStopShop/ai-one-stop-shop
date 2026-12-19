@@ -21,6 +21,7 @@ type ToolSearchFormProps = {
   onQueryChange?: (value: string) => void;
   onSearchSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   className?: string;
+  placeholder?: string;
   submitLabel?: string;
   shortcut?: boolean;
   children?: ReactNode;
@@ -47,6 +48,7 @@ export function ToolSearchForm({
   onQueryChange,
   onSearchSubmit,
   className = '',
+  placeholder = 'Search tools by name, job, or category...',
   submitLabel = 'Search',
   shortcut = true,
   children,
@@ -261,7 +263,7 @@ export function ToolSearchForm({
             aria-controls={listId}
             aria-activedescendant={activeId}
             data-tool-search-input=""
-            placeholder="Search tools by name, job, or category..."
+            placeholder={placeholder}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}

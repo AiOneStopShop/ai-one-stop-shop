@@ -107,3 +107,32 @@
   .discovery-tile{--tilt-x:0deg!important;--tilt-y:0deg!important}
   .discovery-goal:hover,.discovery-primary:hover{transform:none}
 }
+
+.grace{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding-block:clamp(36px,5vw,76px)}
+.grace-copy{grid-row:1;grid-column:1;min-width:0;font-size:1.1rem}
+.grace-film{grid-column:2;position:relative;border-radius:32px;overflow:hidden;background:#103f34;box-shadow:0 15px 36px #203c2924}
+.grace-film video{display:block;width:100%;height:auto;aspect-ratio:17/11;object-fit:cover}
+.grace-film button,.grace-options button,.grace-options a{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:99px;font-weight:600;font-size:1rem}
+.grace-film button{position:absolute;top:14px;left:14px;color:white;background:#123a31ed;border:1px solid #ffffff85}
+.grace :is(button,a,input,h2):focus-visible{outline:3px solid #bd461c;outline-offset:3px}
+.grace-film button:focus-visible{outline-color:white}
+.grace .grace-label{font-size:1rem;font-weight:700;color:#79502e}
+.grace h1{font-size:clamp(2.4rem,4vw,3.9rem);margin:10px 0 16px;text-wrap:balance}
+.grace h1 em{color:#9c3e22}
+.grace-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.grace-options a{text-decoration:underline;text-underline-offset:4px}
+.grace-options button{border:1px solid #9aaea1}
+.grace-options .grace-mic,.grace-question a:first-child{background:#113e33;color:white;text-decoration:none}
+.grace-options button:hover,.grace-options a:hover{background:#e2ebdc;color:#113e33}
+.grace-picks button{font-size:.95rem;padding-inline:13px;font-weight:500}
+.grace-question{margin-top:16px;background:#e9efe4;padding:18px;border-radius:18px}
+.grace-question h2{font-size:1.55rem}
+.grace .discovery-search{max-width:none;text-align:left;margin-top:18px}
+@media(max-width:800px){
+.grace{display:flex;flex-direction:column;gap:18px;padding-block:18px 30px}
+.grace-film{width:min(100%,410px);border-radius:22px}
+.grace-copy{width:min(100%,510px);font-size:1rem}
+.grace h1{font-size:clamp(1.95rem,7vw,2.6rem);margin:4px 0 8px}
+.grace-film button{top:9px;left:9px;padding:6px 12px;font-size:.9rem}
+.grace-options{gap:6px}
+}

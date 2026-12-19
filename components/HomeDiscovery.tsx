@@ -1,10 +1,10 @@
 'use client';
 
-import Image from 'next/image';
+
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, Check, Coins, House, RotateCw, Scale, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ToolSearchForm } from './ToolSearchForm';
+import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, Check, Coins, House, Scale, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { GraceHero } from './GraceHero';
 
 const GOALS = {
   work: {
@@ -25,7 +25,6 @@ const GOALS = {
 } as const;
 type Goal = keyof typeof GOALS;
 const GOAL_KEYS = Object.keys(GOALS) as Goal[];
-const VIEWS = [[0, 0], [-12, -7], [12, 6]] as const;
 
 export function HomeDiscovery({ toolsCount }: { toolsCount: number }) {
   const [goal, updateGoal] = useState<Goal>('work');
@@ -39,64 +38,11 @@ export function HomeDiscovery({ toolsCount }: { toolsCount: number }) {
     url.searchParams.set('goal', next);
     window.history.replaceState(null, '', url);
   }
-  const [view, setView] = useState(0);
-  const stage = useRef<HTMLDivElement>(null);
   const current = GOALS[goal];
-  const SceneIcon = current.Icon;
-
-  const positionScene = (x: number, y: number) => {
-    stage.current?.style.setProperty('--tilt-x', x + 'deg');
-    stage.current?.style.setProperty('--tilt-y', y + 'deg');
-  };
-  const turn = () => {
-    const next = (view + 1) % VIEWS.length;
-    setView(next);
-    positionScene(VIEWS[next][0], VIEWS[next][1]);
-  };
-  const move = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    positionScene(((event.clientX - rect.left) / rect.width - .5) * 20, ((event.clientY - rect.top) / rect.height - .5) * 14);
-  };
 
   return (
     <>
-      <section className="discovery-hero discovery-wrap" aria-labelledby="discovery-title">
-        <div className="discovery-copy">
-          <p className="discovery-kicker"><Sparkles size={18} aria-hidden="true" /> A beginner-friendly AI tool directory</p>
-          <h1 id="discovery-title">Find AI for your <em>real life.</em></h1>
-          <p className="discovery-lead">Tell us what you want to do. We’ll help you find a tool that fits your task, your experience and your budget.</p>
-          <div className="discovery-actions">
-            <a className="discovery-button discovery-primary" href="#finder">Find my tools <ArrowRight size={20} aria-hidden="true" /></a>
-            <Link className="discovery-button discovery-text" href="/tools">Browse tools <ArrowUpRight size={17} aria-hidden="true" /></Link>
-          </div>
-          <p className="discovery-reassurance">Free to explore · No account needed</p>
-          <div className="discovery-search">
-            <ToolSearchForm id="home-search" shortcut={false} />
-          </div>
-        </div>
-        <div className="discovery-studio" data-goal={goal}>
-          <div className="discovery-studio-top">
-            <span><i aria-hidden="true" /> Explore by goal</span>
-            <button type="button" className="discovery-turn" onClick={turn} aria-label="Change 3D view" title="Change 3D view"><RotateCw size={20} aria-hidden="true" /></button>
-          </div>
-          <div className="discovery-stage" ref={stage} onPointerMove={move} onPointerLeave={() => positionScene(VIEWS[view][0], VIEWS[view][1])} aria-hidden="true">
-            <Image src="/discovery-art.webp" alt="" fill priority sizes="(max-width: 850px) 92vw, 600px" className="discovery-art" />
-            <div className="discovery-art-shade" />
-            <div className="discovery-tile">
-              <div className="discovery-tile-back" /><div className="discovery-tile-side" />
-              <div className="discovery-tile-face"><SceneIcon aria-hidden="true" /></div>
-            </div>
-          </div>
-          <div className="discovery-studio-bottom">
-            <p className="discovery-caption">{current.caption}</p>
-            <p className="discovery-caption-detail">{current.description}</p>
-            <div className="discovery-switch" role="group" aria-label="Explore another goal">
-              {GOAL_KEYS.map(key => <button key={key} type="button" aria-pressed={goal === key} onClick={() => setGoal(key)}>{GOALS[key].name}</button>)}
-            </div>
-          </div>
-        </div>
-      </section>
+      <GraceHero />
       <div className="discovery-trust">
         <div className="discovery-wrap discovery-trust-inner">
           <span><Coins aria-hidden="true" /> Prices with checked dates</span>

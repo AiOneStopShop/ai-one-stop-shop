@@ -94,14 +94,14 @@ export default function PrivacyPage() {
               <p>
                 Hearing the greeting does not turn on your microphone. If you choose Speak,
                 your browser may send audio to its speech provider for transcription.
-                You can stop listening or type instead. Grace does not send your draft to
-                our suggestion service. Close search to clear the draft. When you choose
-                a results link, the search words appear in the address and may be saved
-                in browser history and server logs. Avoid sharing personal information.
+                You can stop listening or type instead. Grace downloads public tool listings and matches
+                them in your browser. Your words are not included in the catalog request,
+                the page address or our directory search log. Close search to clear the draft
+                and matches. Opening a tool loads its public page. Avoid personal details.
               </p>
               <h3 className="heading-3 mb-3 mt-6">Search queries</h3>
               <p>
-                When you search the tool catalog, we add one to a daily count for the category filter and a rough result range (for example &quot;no results&quot; or &quot;6 to 20 results&quot;). Separately, we keep the words you searched for, how many results came back, and when, so we can see which tools are missing from the catalog. Before saving, we remove anything that looks like an email address or phone number and cut the text to 60 characters; queries that look like an email address or a long number are discarded. We do not store your IP address, any account or user identifier, or your browser details with any of it. Please don&apos;t type personal information into the search box.
+                When you search the directory outside Grace, we add one to a daily count for the category filter and a rough result range (for example &quot;no results&quot; or &quot;6 to 20 results&quot;). Separately, we keep the words you searched for, how many results came back, and when, so we can see which tools are missing from the catalog. Before saving, we remove anything that looks like an email address or phone number and cut the text to 60 characters; queries that look like an email address or a long number are discarded. We do not store your IP address, any account or user identifier, or your browser details with any of it. Please don&apos;t type personal information into the search box.
               </p>
               <p className="mt-4">
                 Your recent searches are saved only in your own browser (local storage) so you can repeat them. They are never sent to us, and you can clear them from the search box at any time.

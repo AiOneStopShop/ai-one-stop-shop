@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, Play, Pause, Square } from 'lucide-react';
 import Link from 'next/link';
 
+import { searchTools, sanitizeSearchQuery } from '@/lib/search-tools';
+
+type Listing = { name: string; slug: string; tagline: string; has_free_tier: boolean };
 type Dictation = {
   start(): void;
   abort(): void;
@@ -36,11 +39,18 @@ export function GraceHero() {
   const [listening, setListening] = useState(false);
   const [query, setQuery] = useState('');
   const [choice, setChoice] = useState('');
+  const pending = useRef<AbortController | null>(null);
+  const catalog = useRef<Listing[] | null>(null);
+  const resultsTitle = useRef<HTMLHeadingElement>(null);
+  const [results, setResults] = useState<Listing[] | null>(null);
+  const [visible, setVisible] = useState(6);
+  const [onlyFree, setOnlyFree] = useState(false);
   const [status, setStatus] = useState('');
 
   useEffect(() => {
     setVoice(Boolean(voiceEngine()));
     return () => {
+      pending.current?.abort();
       const active = mic.current;
       mic.current = null;
       active?.abort();
@@ -54,10 +64,43 @@ export function GraceHero() {
     active?.abort();
     setListening(false);
   }
+  useEffect(() => { if (results) resultsTitle.current?.focus(); }, [results]);
+
+  function clearMatches() {
+    pending.current?.abort();
+    setResults(null);
+    setVisible(6);
+  }
+
+  async function matchTools(freeOnly: boolean) {
+    stop();
+    clearMatches();
+    const request = new AbortController();
+    pending.current = request;
+    setStatus('Finding tools…');
+    try {
+      if (!catalog.current) {
+        const response = await fetch('/api/grace/catalog', { signal: request.signal, credentials: 'same-origin' });
+        if (!response.ok) throw new Error();
+        const list: Listing[] = await response.json();
+        if (request.signal.aborted) return;
+        if (!Array.isArray(list) || !list.length) throw new Error();
+        catalog.current = list;
+      }
+      const hits = searchTools(catalog.current, { q: choice, freeOnly });
+      setOnlyFree(freeOnly);
+      setResults(hits);
+      setStatus('');
+    } catch {
+      if (!request.signal.aborted) setStatus('The catalog is unavailable. Try again or browse all tools.');
+    }
+  }
+
   function edit(value: string) {
     stop();
     setChoice('');
     setStatus('');
+    clearMatches();
     setQuery(value);
   }
   function listen() {
@@ -65,7 +108,7 @@ export function GraceHero() {
     const Engine = voiceEngine();
     if (!Engine) return;
     video.current?.pause();
-    const fallback = 'I couldn’t hear that. Try again or type your request.';
+    const fallback = 'Microphone unavailable or no speech detected. You can type your request.';
     try {
       const active = new Engine();
       active.lang = 'en-US';
@@ -83,6 +126,7 @@ export function GraceHero() {
         setListening(false);
         setStatus(fallback);
       };
+      clearMatches();
       mic.current = active;
       setChoice('');
       setListening(true);
@@ -129,7 +173,8 @@ export function GraceHero() {
             event.preventDefault();
             stop();
             const words = query.trim();
-            if (!words) return;
+            if (!sanitizeSearchQuery(words)) { setStatus('Please enter a task.'); return; }
+            clearMatches();
             const match = tasks.find(([label]) => label.toLowerCase() === words.toLowerCase());
             setChoice(match?.[1] || words);
             setStatus('');
@@ -144,8 +189,7 @@ export function GraceHero() {
           </div>
           <p id="grace-privacy" className="mt-2 text-sm leading-relaxed">
             {voice && 'Your browser may send audio to its speech service. '}
-            Avoid personal details. Review your words before choosing results.
-            Your search will appear in the results URL. <Link className="underline" href="/privacy">Privacy</Link>
+            Grace matches tools in your browser. Avoid personal details. <Link className="underline" href="/privacy">Privacy</Link>
           </p>
         </form>
         <div className="grace-options">
@@ -157,9 +201,26 @@ export function GraceHero() {
         {choice ? <div className="grace-question">
           <h2 tabIndex={-1} ref={question}>Do you need a free tool?</h2>
           <div className="grace-options">
-            <a href={'/tools?q=' + encodeURIComponent(choice) + '&free=1'}>Free tools only</a>
-            <a href={'/tools?q=' + encodeURIComponent(choice)}>Show all matches</a>
+            <button type="button" onClick={() => matchTools(true)}>Free tools only</button>
+            <button type="button" onClick={() => matchTools(false)}>Show all matches</button>
           </div>
+          {results && <div className="mt-4 text-left">
+            <h3 ref={resultsTitle} tabIndex={-1} className="text-xl">
+              {results.length} {onlyFree ? 'free ' : ''}{results.length === 1 ? 'match' : 'matches'}
+            </h3>
+            {!results.length && <p>Try a shorter phrase or browse all tools.</p>}
+            <ul className="list-none p-0">
+              {results.slice(0, visible).map(tool => <li key={tool.slug} className="py-3 border-b">
+                <Link prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
+                {tool.has_free_tier && <span className="ml-2 text-sm">Free plan</span>}
+                <p className="text-base">{tool.tagline}</p>
+              </li>)}
+            </ul>
+            <div className="grace-options">
+              {visible < results.length && <button type="button" onClick={() => setVisible(visible + 6)}>Show more</button>}
+              <button type="button" onClick={() => { edit(query); document.getElementById('home-search')?.focus(); }}>Edit request</button>
+            </div>
+          </div>}
         </div> : <div className="grace-options grace-picks" role="group" aria-label="Try an example">
           {tasks.map(([label, term]) => <button key={term} type="button" onClick={() => { edit(label); setChoice(term); }}>{label}</button>)}
         </div>}

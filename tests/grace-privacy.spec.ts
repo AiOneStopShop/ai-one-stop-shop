@@ -23,6 +23,10 @@ test('Grace keeps dictated and typed drafts out of site requests', async ({ page
   await page.waitForTimeout(600);
   await input.press('Enter');
   await expect(page.getByText('Do you need a free tool?')).toBeVisible();
+  await page.getByRole('button', { name: 'Free tools only' }).click();
+  await expect(page.getByRole('heading', {name: /free match/})).toBeVisible();
+  expect(page.url()).not.toContain('draftcanary');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]))).not.toContain('draftcanary');
   await page.getByRole('button', { name: 'Close search' }).click();
   await expect(input).toHaveValue('');
   expect(sent).toEqual([]);

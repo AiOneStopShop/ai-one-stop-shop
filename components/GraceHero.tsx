@@ -150,7 +150,11 @@ export function GraceHero() {
       <div className="grace-film">
         <video ref={video} playsInline preload="none" poster="/grace.webp" src="/grace-intro.mp4"
           width="870" height="563" aria-label="Grace’s greeting" aria-describedby="grace-transcript"
-          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}>
+          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={(event) => {
+            setPlaying(false);
+            // Restore the smiling poster instead of holding the last speaking frame.
+            event.currentTarget.load();
+          }}>
           <track kind="captions" src="/grace.vtt" srcLang="en" label="English" default />
         </video>
         <span className="sr-only" id="grace-transcript">Hi, I’m Grace. Welcome to AI One Stop Shop. We help you find AI tools for everyday tasks. What can I help you find today?</span>

@@ -105,10 +105,11 @@ export function GraceHero() {
     <section className="grace discovery-wrap" aria-labelledby="discovery-title">
       <div className="grace-film">
         <video ref={video} playsInline preload="none" poster="/grace.webp" src="/grace-intro.mp4"
-          width="870" height="563" aria-label="Grace’s greeting" aria-describedby="discovery-title"
+          width="870" height="563" aria-label="Grace’s greeting" aria-describedby="grace-transcript"
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}>
           <track kind="captions" src="/grace.vtt" srcLang="en" label="English" default />
         </video>
+        <span className="sr-only" id="grace-transcript">Hi, I’m Grace. Welcome to AI One Stop Shop. We help you find AI tools for everyday tasks. What can I help you find today?</span>
         <button type="button" onClick={greet}>
           {playing ? <Pause aria-hidden size={16}/> : <Play aria-hidden size={16}/>}
           {playing ? 'Pause' : 'Hear Grace'}
@@ -116,7 +117,7 @@ export function GraceHero() {
       </div>
       <div className="grace-copy">
         <p className="grace-label">Your AI guide</p>
-        <h1 id="discovery-title">Hi, I’m <em>Grace.</em><br/>What can I help you with today?</h1>
+        <h1 id="discovery-title">Hi, I’m <em>Grace.</em><br/>What can I help you find today?</h1>
         <p>Tell me what you want to do. I’ll help you find a tool.</p>
         <ToolSearchForm id="home-search" shortcut={false} value={query} onQueryChange={edit}
           placeholder="Try “plan a lesson”" className="discovery-search"

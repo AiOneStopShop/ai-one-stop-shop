@@ -62,7 +62,7 @@ const nextConfig = {
       // These routes read searchParams, so Next renders them per request
       // (Cache-Control: private, no-store) and skips the route revalidate window.
       // The HTML is public catalog data only: no cookies, sessions, or admin state.
-      // Vercel's CDN cache key includes the full URL, so ?persona=, ?free=1, ?q=,
+      // Vercel's CDN cache key includes the full URL, so ?persona=, ?free=1,
       // ?tools=, and the other filters stay separate entries.
       // Vercel-CDN-Cache-Control applies only to Vercel's edge, not to browsers.
       // Do not add /admin, /api, or /go: those depend on auth, mutations, or click logs.
@@ -75,6 +75,8 @@ const nextConfig = {
         '/finder',
       ].map((source) => ({
         source,
+        // Never share an HTML response containing a visitor's search words.
+        missing: [{ type: 'query', key: 'q' }],
         headers: [
           {
             key: 'Vercel-CDN-Cache-Control',
@@ -82,6 +84,14 @@ const nextConfig = {
           },
         ],
       })),
+      {
+        source: '/tools',
+        has: [{ type: 'query', key: 'q' }],
+        headers: [
+          { key: 'Vercel-CDN-Cache-Control', value: 'private, no-store' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
     ];
   },
 

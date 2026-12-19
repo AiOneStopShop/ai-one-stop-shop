@@ -31,6 +31,7 @@ export function GraceHero() {
   const video = useRef<HTMLVideoElement>(null);
   const mic = useRef<Dictation | null>(null);
   const question = useRef<HTMLHeadingElement>(null);
+  const [asking, setAsking] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
@@ -102,7 +103,7 @@ export function GraceHero() {
   }
 
   return (
-    <section className="grace discovery-wrap" aria-labelledby="discovery-title">
+    <section className="grace discovery-wrap" aria-labelledby="grace-title">
       <div className="grace-film">
         <video ref={video} playsInline preload="none" poster="/grace.webp" src="/grace-intro.mp4"
           width="870" height="563" aria-label="Grace’s greeting" aria-describedby="grace-transcript"
@@ -116,9 +117,14 @@ export function GraceHero() {
         </button>
       </div>
       <div className="grace-copy">
-        <p className="grace-label">Your AI guide</p>
-        <h1 id="discovery-title">Hi, I’m <em>Grace.</em><br/>What can I help you find today?</h1>
-        <p>Tell me what you want to do. I’ll help you find a tool.</p>
+        <h2 id="grace-title">Meet <em>Grace,</em> your personal AI guide.</h2>
+        <p>Not sure where to start? Grace will help you find the right AI tool, one conversation at a time.</p>
+        <div className="grace-options">
+          <button type="button" className="grace-mic" aria-expanded={asking} aria-controls="grace-ask"
+            onClick={() => { stop(); setAsking(!asking); }}>{asking ? 'Close search' : 'Ask Grace'}</button>
+          <Link href="/tools">Browse all tools</Link>
+        </div>
+        <div id="grace-ask" hidden={!asking}>
         <ToolSearchForm id="home-search" shortcut={false} value={query} onQueryChange={edit}
           placeholder="Try “plan a lesson”" className="discovery-search"
           onSearchSubmit={event => {
@@ -136,9 +142,7 @@ export function GraceHero() {
             {listening ? <Square aria-hidden size={17}/> : <Mic aria-hidden size={18}/>}
             {listening ? 'Stop' : 'Speak'}
           </button>}
-          <Link href="/tools">Browse all tools</Link>
         </div>
-        <div role="status">{status}</div>
         {choice ? <div className="grace-question">
           <h2 tabIndex={-1} ref={question}>Do you need a free tool?</h2>
           <div className="grace-options">
@@ -148,6 +152,8 @@ export function GraceHero() {
         </div> : <div className="grace-options grace-picks" role="group" aria-label="Try an example">
           {tasks.map(([label, term]) => <button key={term} type="button" onClick={() => { edit(label); setChoice(term); }}>{label}</button>)}
         </div>}
+        </div>
+        <div role="status">{status}</div>
       </div>
     </section>
   );

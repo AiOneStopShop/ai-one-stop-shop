@@ -144,6 +144,11 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
+          {guide.sources && <aside className="my-6 border-t border-line pt-4">
+            <h2 className="heading-3">Sources</h2>
+            <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href} className="text-green underline focus-ring">{source.label}</a></li>)}</ul>
+            <p className="text-sm mt-3">Source check by ChatGPT · December 19, 2026</p>
+          </aside>}
           {guide.note && (
             <p className="note mt-6 text-sm" data-testid="guide-note">
               <strong>A note before you start:</strong> {guide.note}

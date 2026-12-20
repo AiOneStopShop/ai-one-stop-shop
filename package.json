@@ -22,7 +22,7 @@
     "test:search:fallback": "playwright test tests/search.spec.ts -g \"fallback|synonym expansion\""
   },
   "dependencies": {
-    "@next/env": "15.5.28",
+    "@next/env": "15.5.31",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.55.0",
     "@upstash/ratelimit": "^2.2.0",
@@ -30,12 +30,12 @@
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.0",
     "lucide-react": "1.55.0",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "server-only": "^0.0.1",
     "tailwind-merge": "^2.3.0",
-    "zod": "^4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@axe-core/cli": "^4.13.0",
@@ -55,5 +55,10 @@
     "tailwindcss": "^3.4.0",
     "tsx": "^4.7.0",
     "typescript": "^5.0.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.29"
+    }
   }
 }

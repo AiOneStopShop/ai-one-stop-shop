@@ -52,6 +52,7 @@ export type SearchToolsOptions = {
   category?: string;
   price?: string;
   freeOnly?: boolean;
+  requireAll?: boolean;
   limit?: number;
   offset?: number;
 };
@@ -186,10 +187,12 @@ export function searchTools<T extends SearchableTool>(tools: T[], options: Searc
       rest = rest.split(phrase).join(' ');
     }
   }
-  const words = correctWords(tokenizeSearchQuery(rest).filter((word) => !STOP_WORDS.has(word)), pool);
+  const tokens = tokenizeSearchQuery(rest).filter(word => !STOP_WORDS.has(word));
+  const words = options.requireAll ? tokens : correctWords(tokens, pool);
   words.forEach((word) => concepts.push({ term: word, synonyms: SEARCH_SYNONYMS[word] || [] }));
 
   const offset = Math.max(options.offset ?? 0, 0);
+  if (options.requireAll && !concepts.length) return [];
   if (concepts.length === 0) return pool.slice(offset, offset + (options.limit ?? pool.length));
 
   const effective = words.join(' ');
@@ -206,7 +209,7 @@ export function searchTools<T extends SearchableTool>(tools: T[], options: Searc
       let best = 0;
       for (const field of fields) {
         if (wordMatch(field.text, term)) best = Math.max(best, field.weight);
-        else if (synonyms.some((syn) => wordMatch(field.text, syn))) best = Math.max(best, field.weight * 0.6);
+        else if (synonyms.some(syn => (!options.requireAll || !['generate','generation','generator','design','content'].includes(syn)) && wordMatch(field.text, syn))) best = Math.max(best, field.weight * 0.6);
       }
       if (best > 0) matched += 1;
       score += best;
@@ -217,7 +220,7 @@ export function searchTools<T extends SearchableTool>(tools: T[], options: Searc
     return { tool, score, matched };
   });
 
-  const need = scored.some((row) => row.matched === concepts.length) ? concepts.length : 1;
+  const need = options.requireAll || scored.some((row) => row.matched === concepts.length) ? concepts.length : 1;
   const ranked = scored
     .filter((row) => row.matched >= need && row.score > 0)
     .sort((a, b) => b.score - a.score || (a.tool.name || '').localeCompare(b.tool.name || ''))

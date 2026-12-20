@@ -76,7 +76,11 @@ export function generateToolSchema(tool: Tool, categories: Category[]) {
   };
 
   // A check date is not an expiry. Only publish a known free tier.
-  if (tool.pricing_summary && tool.has_free_tier && tool.pricing_model !== 'contact') {
+  if (tool.has_free_tier && tool.source_url && tool.last_verified_at &&
+      Number.isFinite(Date.parse(tool.last_verified_at)) &&
+      ['free', 'freemium'].includes(tool.pricing_model || '') &&
+      /\bfree\b|\$0(?![.\d])/.test((tool.pricing_summary || '').toLowerCase()) &&
+      !/trial|limited time|expires/i.test(tool.pricing_summary || '')) {
     schema.offers = {
       '@type': 'Offer',
       name: 'Free tier',

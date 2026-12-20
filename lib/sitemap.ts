@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { TAXONOMY } from './taxonomy';
+import { CATALOG_PAGE_SIZE, TAXONOMY } from './taxonomy';
 import { GUIDES } from './guides';
 
 /**
@@ -107,6 +107,11 @@ export function buildSitemap(options: {
       changeFrequency: 'monthly',
       priority: 0.7,
     });
+  }
+
+  const pageCount = Math.ceil(toolPages.length / CATALOG_PAGE_SIZE);
+  for (let page = 2; page <= pageCount; page++) {
+    add(toolPages, { url: base + '/tools/page/' + page, changeFrequency: 'weekly', priority: 0.6 });
   }
 
   const liveCategories = Array.isArray(options.categories)

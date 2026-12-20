@@ -11,6 +11,7 @@ export type GuidePick = { slug: string; task: string; why: string };
 export type GuideFaq = { question: string; answer: string; link?: { href: string; label: string } };
 export type Guide = {
   slug: string;
+  sources?: { label: string; href: string }[];
   audience: string;
   /** Lowercase phrase used in the answer block and FAQ, e.g. "AI tools for teachers". */
   topic: string;
@@ -27,6 +28,48 @@ export type Guide = {
 };
 
 export const GUIDES: Guide[] = [
+  {
+    slug: 'reading-help', audience: 'Reading assistance', topic: 'tools for reading assistance',
+    title: 'Make long pages easier to read', question: 'Would it help to hear the words or see fewer lines?',
+    metaDescription: 'Compare line focus, synchronized highlighting and spoken text with a one-paragraph reading test.',
+    problem: [
+      'Try one lesson objective with a fictional class. Ask for a short explanation and three practice questions. Check the answer key yourself before using it.',
+      'If you lose your place, start by showing one line at a time. If sounding out the words takes most of your energy, listen while you follow the highlighted text.',
+      'Try the same short public paragraph twice. First read it at your usual pace. Then listen at a comfortable speed and pause after each sentence. Which way makes it easier to explain the main idea?',
+      'A voice can misread names and numbers. Check those against the original. If a scanned page stays silent, try selecting a word. A picture of text may need text recognition first.',
+    ],
+    picks: [
+      {slug:'microsoft-immersive-reader',task:'Keep your place',why:'Try Line Focus in a supported Microsoft app. It reduces how many lines you see at once.'},
+      {slug:'voice-dream-reader',task:'Follow each spoken word',why:'Synchronized highlighting connects the words you hear with their position on the page.'},
+      {slug:'speechify',task:'Listen to a web page',why:'Test a slower reading speed before paying for extra voices or higher speeds.'},
+    ],
+    sources: [
+      {label:'Microsoft Line Focus',href:'https://support.microsoft.com/en-gb/education/onenote/use-line-focus-in-immersive-reader-for-office-for-the-web-and-onenote'},
+      {label:'Voice Dream features',href:'https://www.voicedream.com/features'},
+      {label:'Speechify plan limits',href:'https://speechify.com/pricing/'},
+    ],
+    related:[{href:'/category/accessibility-assistive-ai',label:'Browse assistive tools'}],
+  },
+  {
+    slug:'first-ai-task', audience:'First-time users', topic:'AI tools for beginners',
+    title:'Try AI without sharing personal details', question:'What is a good first task?',
+    metaDescription:'Use a made-up email to compare AI writing tools before sharing your own work.',
+    problem:[
+      'Start with an invented message. Ask for a two-sentence invitation to a fictional garden club meeting on Saturday at noon. Ask the tool to leave the address blank.',
+      'Check three things. Did it keep Saturday and noon? Did it invent an address? Could you read the result comfortably with your usual zoom or screen reader?',
+      'A writing assistant can polish a sentence. A chatbot can offer several versions, but it can also add facts. Choose the one that needs fewer corrections. Keep names, contact details and files out of the test.',
+    ],
+    picks:[
+      {slug:'grammarly',task:'Polish a draft',why:'Try rewriting a sentence you made up. Check whether the meaning stayed the same.'},
+      {slug:'chatgpt-plus',task:'Compare invitation styles',why:'Ask for a casual version and a formal one. Check the data controls before using your own material.'},
+      {slug:'google-gemini',task:'Shorten the invitation',why:'Ask for one short version and check that it still includes the meeting time.'},
+    ],
+    sources:[
+      {label:'ChatGPT data controls',href:'https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt'},
+      {label:'Gemini privacy options',href:'https://support.google.com/gemini/answer/13594961'},
+    ],
+    related:[{href:'/category/writing',label:'Browse writing tools'}],
+  },
   {
     slug: 'best-ai-tools-for-teachers',
     topic: 'AI tools for teachers',
@@ -158,7 +201,7 @@ export const GUIDES: Guide[] = [
       'Paid AI tools with a plan at $20 a month or less, with the real prices from each tool\u2019s pricing page, plus a budget planner.',
     problem: [
       'Most people asking about AI tools have one question: if I pay for one thing, what should it be? Usually the budget is about $20 a month.',
-      'We are oneTomorrow. Every pick below has a plan at $20 a month or less on its pricing page. Prices change, so each one shows what we last checked. Want to mix several? Use the budget planner.',
+      'Check the amount due today. A plan advertised at $15 a month with annual billing can require $180 up front. If you can spend only $20 today, look for monthly billing and confirm the total before checkout.',
     ],
     picks: [
       { slug: 'chatgpt-plus', task: 'One all-round helper', why: 'One general helper for writing, questions, images and more. Good if you only pay for one tool.' },

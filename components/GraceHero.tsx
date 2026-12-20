@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, Play, Pause, Square } from 'lucide-react';
 import Link from 'next/link';
 
-import { searchTools, sanitizeSearchQuery } from '@/lib/search-tools';
+import { sanitizeSearchQuery } from '@/lib/search-tools';
 
-type Listing = { name: string; slug: string; tagline: string; has_free_tier: boolean };
+import { graceMatch, type Listing } from '@/lib/grace-match';
 type Dictation = {
   start(): void;
   abort(): void;
@@ -43,7 +43,7 @@ export function GraceHero() {
   const catalog = useRef<Listing[] | null>(null);
   const resultsTitle = useRef<HTMLHeadingElement>(null);
   const [results, setResults] = useState<Listing[] | null>(null);
-  const [visible, setVisible] = useState(6);
+  const [visible, setVisible] = useState(3);
   const [onlyFree, setOnlyFree] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -69,7 +69,7 @@ export function GraceHero() {
   function clearMatches() {
     pending.current?.abort();
     setResults(null);
-    setVisible(6);
+    setVisible(3);
   }
 
   async function matchTools(freeOnly: boolean) {
@@ -78,6 +78,10 @@ export function GraceHero() {
     const request = new AbortController();
     pending.current = request;
     setStatus('Finding tools…');
+    const timer = window.setTimeout(() => {
+      request.abort();
+      setStatus('The catalog is taking too long. Try again or browse all tools.');
+    }, 10000);
     try {
       if (!catalog.current) {
         const response = await fetch('/api/grace/catalog', { signal: request.signal, credentials: 'same-origin' });
@@ -87,13 +91,13 @@ export function GraceHero() {
         if (!Array.isArray(list) || !list.length) throw new Error();
         catalog.current = list;
       }
-      const hits = searchTools(catalog.current, { q: choice, freeOnly });
-      setOnlyFree(freeOnly);
+      const { hits, freeOnly: applied, note } = graceMatch(catalog.current, choice, freeOnly);
+      setOnlyFree(applied);
       setResults(hits);
-      setStatus('');
+      setStatus(note);
     } catch {
       if (!request.signal.aborted) setStatus('The catalog is unavailable. Try again or browse all tools.');
-    }
+    } finally { window.clearTimeout(timer); }
   }
 
   function edit(value: string) {
@@ -212,23 +216,34 @@ export function GraceHero() {
             <h3 ref={resultsTitle} tabIndex={-1} className="text-xl">
               {results.length} {onlyFree ? 'free ' : ''}{results.length === 1 ? 'match' : 'matches'}
             </h3>
-            {!results.length && <p>Try a shorter phrase or browse all tools.</p>}
+
             <ul className="list-none p-0">
               {results.slice(0, visible).map(tool => <li key={tool.slug} className="py-3 border-b">
                 <Link prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
                 {tool.has_free_tier && <span className="ml-2 text-sm">Free plan</span>}
-                <p className="text-base">{tool.tagline}</p>
+                <p className="text-base"><strong>Why it fits</strong> · {tool.tagline || tool.name}</p>
+                <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
+                <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {tool.has_free_tier ? 'Check which features the free plan includes.' : 'No free plan confirmed.'}</p>
               </li>)}
             </ul>
             <div className="grace-options">
-              {visible < results.length && <button type="button" onClick={() => setVisible(visible + 6)}>Show more</button>}
+              {visible < results.length && <button type="button" onClick={() => setVisible(results.length)}>See all {results.length} matches</button>}
               <button type="button" onClick={() => { edit(query); document.getElementById('home-search')?.focus(); }}>Edit request</button>
+              <button type="button" onClick={() => { edit(''); document.getElementById('home-search')?.focus(); }}>Start over</button>
             </div>
           </div>}
         </div> : <div className="grace-options grace-picks" role="group" aria-label="Try an example">
           {tasks.map(([label, term]) => <button key={term} type="button" onClick={() => { edit(label); setChoice(term); }}>{label}</button>)}
         </div>}
         </div>
+        <details className="mt-4 text-left">
+          <summary className="cursor-pointer py-3">Finding tools for a business?</summary>
+          <ul role="list" className="space-y-3 underline">
+            <li><Link href="/finder?situation=business">Help me choose a business tool</Link></li>
+            <li><Link href="/guides/where-should-a-trades-business-start-with-ai">Tools for the trades</Link></li>
+            <li><Link href="/guides/where-should-a-real-estate-agent-start-with-ai">Tools for real estate agents</Link></li>
+          </ul>
+        </details>
         <div role="status">{status}</div>
       </div>
     </section>

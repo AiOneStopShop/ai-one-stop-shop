@@ -101,13 +101,10 @@ export default function PrivacyPage() {
               </p>
               <h3 className="heading-3 mb-3 mt-6">Search queries</h3>
               <p>
-                When you search the directory outside Grace, we add one to a daily count for the category filter and a rough result range (for example &quot;no results&quot; or &quot;6 to 20 results&quot;). Separately, we keep the words you searched for, how many results came back, and when, so we can see which tools are missing from the catalog. Before saving, we remove anything that looks like an email address or phone number and cut the text to 60 characters; queries that look like an email address or a long number are discarded. We do not store your IP address, any account or user identifier, or your browser details with any of it. Please don&apos;t type personal information into the search box.
+                Directory searches and suggestions send your words to the site. They can appear in the page address, browser history and hosting logs. The directory no longer saves new searches to a search history database. Avoid entering personal information.
               </p>
               <p className="mt-4">
-                Your recent searches are saved only in your own browser (local storage) so you can repeat them. They are never sent to us, and you can clear them from the search box at any time.
-              </p>
-              <p className="text-sm text-soft mt-2">
-                <strong>Retention:</strong> Search words are automatically deleted after 30 days. Daily counts hold no personal data and are kept for trend reporting.
+                You can clear recent searches stored on this device from the search box. This does not clear your browser history.
               </p>
 
               <h3 className="heading-3 mb-3 mt-6">Visit-link click logs</h3>

@@ -88,11 +88,11 @@ export default async function CatalogListing(props: {
         <PageIntro
           title={props.numbered ? `All AI tools · Page ${page}` : "All AI tools"}
           accent="magnifier"
-          lead={<>{publishedPool.length} curated tools. No fake ratings. Real prices, with the date we checked them.</>}
+          lead="Start with a task. Narrow your choices by price or device, then compare your favorites."
         />
-        <section className="py-10 md:py-12">
+        <section className="py-5 md:py-8">
           <div className="container-max">
-            <div className="note mb-8 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <div className="mb-4 text-sm flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
               <p className="text-ink m-0">
                 {isAffiliateLive()
                   ? 'Some links are paid links. They never change our ranking.'

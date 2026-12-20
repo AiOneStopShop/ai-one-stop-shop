@@ -6,7 +6,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { CompareSelectedButton } from './CompareCheckbox';
 import { ToolSearchForm } from '@/components/ToolSearchForm';
 import { SEARCH_DEBOUNCE_MS } from '@/lib/search-tools';
-import { TOOL_SORTS, TOOL_SORT_LABELS, type SearchFacets } from '@/lib/search-facets';
+import { PRICING_LABELS, TOOL_SORTS, TOOL_SORT_LABELS, type SearchFacets } from '@/lib/search-facets';
 import { FacetPanel, type FacetState } from './FacetPanel';
 
 type Category = any;
@@ -122,27 +122,6 @@ export function ToolsClient({
     });
   }, [searchQuery, selectedCategory, priceFilter, hasFreeTier, sort, platform, pathname, router, initialExact, initialQuery]);
 
-  // Privacy-safe analytics: once a query has settled, send only its text (scrubbed server-side), result count and category filter.
-  const loggedQueries = useRef(new Set<string>());
-  useEffect(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (q.length < 2 || loggedQueries.current.has(q)) return undefined;
-    const timer = window.setTimeout(() => {
-      loggedQueries.current.add(q);
-      const payload = JSON.stringify({ q, count: resultCount, category: selectedCategory });
-      try {
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/search/log', new Blob([payload], { type: 'application/json' }));
-        } else {
-          void fetch('/api/search/log', { method: 'POST', body: payload, keepalive: true, headers: { 'Content-Type': 'application/json' } });
-        }
-      } catch {
-        /* logging is best effort */
-      }
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [searchQuery, resultCount, selectedCategory]);
-
   const activeFilterCount = [selectedCategory !== 'all', priceFilter !== 'all', hasFreeTier, platform !== 'all'].filter(Boolean).length;
   const hasActiveFilters = Boolean(searchQuery) || activeFilterCount > 0;
   const resultText = resultCount === 0
@@ -195,9 +174,10 @@ export function ToolsClient({
 
   return (
     <>
-      <div className="mb-8 space-y-4">
+      <div className="mb-6 space-y-4 rounded-2xl border border-line bg-white p-3 sm:p-6 shadow-sm">
         <ToolSearchForm
           id="tool-search"
+          placeholder="Try writing an email"
           value={draftQuery}
           onQueryChange={setDraftQuery}
           onSearchSubmit={handleSearchSubmit}
@@ -249,6 +229,14 @@ export function ToolsClient({
           )}
         </div>
 
+        {activeFilterCount > 0 && <div role="group" aria-label="Active filters" className="flex flex-wrap gap-2">
+          {[
+            {label: selectedCategory !== 'all' && (categories.find(c => c.slug === selectedCategory)?.name || selectedCategory), remove: () => setSelectedCategory('all')},
+            {label: priceFilter !== 'all' && (PRICING_LABELS[priceFilter] || priceFilter), remove: () => setPriceFilter('all')},
+            {label: hasFreeTier && 'Free plan', remove: () => setHasFreeTier(false)},
+            {label: platform !== 'all' && platform, remove: () => setPlatform('all')},
+          ].filter(item => item.label).map((item,i) => <button key={i} type="button" aria-label={'Remove ' + item.label} onClick={item.remove} className="focus-ring min-h-11 rounded-full border border-green text-green px-3 text-sm">{item.label} ×</button>)}
+        </div>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p
             className="text-sm text-soft"

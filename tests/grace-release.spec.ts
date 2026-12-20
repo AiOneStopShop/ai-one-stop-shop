@@ -1,0 +1,113 @@
+import { expect, test } from '@playwright/test';
+import { graceMatch } from '../lib/grace-match';
+import { generateToolSchema } from '../lib/json-ld';
+import type { Tool } from '../types/database';
+
+const tools = [
+  {slug:'a',name:'Letter',tagline:'Beginner email writing',has_free_tier:true},
+  {slug:'b',name:'Desk',tagline:'Email writing',has_free_tier:false},
+  {slug:'c',name:'Reader',tagline:'Reading aloud with highlighting',has_free_tier:true},
+  {slug:'d',name:'Art',tagline:'Image generation',has_free_tier:false},
+];
+for (const [q,free,want] of [
+  ['beginner email',false,'a'],['email',true,'a'],['free email',false,'a'],
+  ['email',false,'ab'],['reading aloud',true,'c'],['highlighting',false,'c'],
+  ['image generation',true,''],['image generation',false,'d'],['help',false,''],['help me',false,''],
+  ['email under $5',false,''],['email highlighting',false,''],['xyzzy',true,''],
+] as const) test('Grace constraints '+q+' free='+free,()=>{
+  expect(graceMatch(tools,q,free).hits.map(t=>t.slug).sort().join('')).toBe(want);
+});
+
+for (const [model,summary,free,offer] of [
+  ['free','Free',true,true],['freemium','Free plan',true,true],
+  ['subscription','7 day free trial',true,false],['contact','Free consultation',true,false],
+  ['subscription','$10 per month',false,false],['freemium','Free trial',true,false],
+  ['freemium','',true,false],
+] as const) test('pricing '+model+' '+summary,()=>{
+  const tool = {platforms:[],source_url:'https://example.org/pricing',last_verified_at:'2026-12-01',
+    pricing_summary:summary,pricing_model:model,has_free_tier:free} as unknown as Tool;
+  expect(Boolean(generateToolSchema(tool,[]).offers)).toBe(offer);
+  expect(generateToolSchema({...tool,last_verified_at:null},[]).offers).toBeUndefined();
+});
+
+for (const width of [320,390,768,1280]) test('browse and reset at '+width,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
+  await page.goto('/tools?free=1');
+  const chip=page.getByRole('button',{name:'Remove Free plan'});
+  await expect(chip).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(chip).toHaveCount(0);
+});
+
+test('Grace keeps filters through expansion and clears on restart',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
+  await page.route('**/api/grace/catalog',route=>route.fulfill({json:Array.from({length:6},(_,i)=>({...tools[0],name:'Writer '+i,slug:'writer-'+i,has_free_tier:i!==5}))}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.locator('#home-search').fill('email');
+  await page.locator('#home-search').press('Enter');
+  await page.getByText('Free tools only',{exact:true}).click();
+  await expect(page.locator('#grace-ask li a[href^="/tools/"]')).toHaveCount(3);
+  await page.getByText('See all 5 matches').click();
+  await expect(page.locator('#grace-ask li a[href^="/tools/"]')).toHaveCount(5);
+  await page.getByText('Start over',{exact:true}).click();
+  await expect(page.locator('#home-search')).toHaveValue('');
+  await expect(page.locator('#home-search')).toBeFocused();
+});
+
+test('unavailable catalog leaves independent browsing available',async({page})=>{
+  await page.route('**/api/grace/catalog',route=>route.fulfill({status:503,json:[]}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByText('Plan a lesson',{exact:true}).click();
+  await page.getByText('Show all matches',{exact:true}).click();
+  await expect(page.getByText(/catalog is unavailable/)).toBeVisible();
+  await expect(page.locator('.grace a[href="/tools"]')).toBeVisible();
+});
+
+test('greeting restores the smiling poster on end and stays paused until requested', async ({page})=>{
+  await page.goto('/');
+  const video = page.locator('.grace video');
+  await expect(video).toHaveAttribute('poster','/grace.webp');
+  await expect(video).toHaveJSProperty('paused',true);
+  await expect(video.locator('track[kind=captions]')).toHaveAttribute('src','/grace.vtt');
+  await video.evaluate(v => {
+    const player = v as HTMLVideoElement;
+    const load = player.load.bind(player);
+    player.load = () => { player.dataset.restored = 'yes'; load(); };
+    player.dispatchEvent(new Event('pause'));
+  });
+  await expect(video).not.toHaveAttribute('data-restored','yes');
+  await video.dispatchEvent('ended');
+  await expect(video).toHaveAttribute('data-restored','yes');
+  await expect(video).toHaveJSProperty('paused',true);
+});
+
+test('search rejects oversized suggestions and drops legacy logging requests',async({request})=>{
+  const res=await request.get('/api/search/suggest?q='+'a'.repeat(101));
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toEqual({q:'',total:0,suggestions:[]});
+  expect((await request.post('/api/search/log',{data:{q:'sample'}})).status()).toBe(204);
+});
+
+test('denying speech leaves the keyboard usable',async({page})=>{
+  await page.addInitScript(()=>{
+    class DenySpeech {
+      onerror?:()=>void;
+      start(){ this.onerror?.(); }
+      abort(){}
+    }
+    Object.defineProperty(window,'SpeechRecognition',{value:DenySpeech});
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Speak',exact:true}).click();
+  await expect(page.getByText(/Microphone unavailable/)).toBeVisible();
+  await page.locator('#home-search').fill('writing');
+  await page.locator('#home-search').press('Enter');
+  await expect(page.getByText('Do you need a free tool?')).toBeVisible();
+});

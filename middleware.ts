@@ -160,6 +160,9 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
 
   const response = await continueRequest(request, requestHeaders)
   response.headers.set('Content-Security-Policy', csp)
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'grace') {
+    response.headers.set('Content-Security-Policy-Report-Only', csp.replace("'unsafe-inline' ", ''))
+  }
   return withNonCanonicalRobots(response, host)
 }
 

@@ -200,7 +200,8 @@ test('trades and real estate start guides use only fitting published jobs', () =
   expect(priced.map((item) => item.answer).join(' ')).toContain('Catalog price for jobber');
   expect(priced.map((item) => item.answer).join(' ')).toMatch(/not tax, legal, licensing, or insurance advice/);
 
-  const home = readFileSync('app/page.tsx', 'utf8');
+  expect(readFileSync('app/page.tsx', 'utf8')).toContain('<GraceHero');
+  const home = readFileSync('components/GraceHero.tsx', 'utf8');
   const finder = readFileSync('app/finder/FinderClient.tsx', 'utf8');
   const claire = readFileSync('app/personas/[slug]/page.tsx', 'utf8');
   for (const source of [home, finder]) {

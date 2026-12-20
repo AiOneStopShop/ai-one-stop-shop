@@ -1,4 +1,4 @@
-import { reviewedPlan } from '@/lib/plan-evidence';
+import { guidePlan } from '@/lib/plan-evidence';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -62,7 +62,11 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
     .select('slug, name, tagline, pricing_summary, has_free_tier, last_verified_at')
     .eq('status', 'published')
     .in('slug', slugs);
-  const bySlug = new Map<string, GuideTool>(((data as GuideTool[] | null) || []).map((tool) => [tool.slug, reviewedPlan(tool)]));
+  const bySlug = new Map<string, GuideTool>();
+  for (const tool of (data as GuideTool[] | null) || []) {
+    const plan = guidePlan(tool, slug === 'free-ai-tools');
+    if (plan) bySlug.set(tool.slug, plan);
+  }
   const picks = guide.picks
     .map((pick) => ({ pick, tool: bySlug.get(pick.slug) }))
     .filter((entry): entry is { pick: typeof entry.pick; tool: GuideTool } =>
@@ -148,7 +152,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
           {guide.sources && <aside className="my-6 border-t border-line pt-4">
             <h2 className="heading-3">Sources</h2>
             <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href} className="text-green underline focus-ring">{source.label}</a></li>)}</ul>
-            <p className="text-sm mt-3">Source check by ChatGPT · December 19, 2026</p>
+            <p className="text-sm mt-3">Source check by ChatGPT · {guide.sourceDate ?? 'December 19, 2026'}</p>
           </aside>}
           {guide.note && (
             <p className="note mt-6 text-sm" data-testid="guide-note">

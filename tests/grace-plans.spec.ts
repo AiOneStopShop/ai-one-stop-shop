@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {confirmedFree,reviewedPlan,planCaution} from '../lib/plan-evidence';
+import {guidePlan,confirmedFree,reviewedPlan,planCaution} from '../lib/plan-evidence';
 import {graceMatch} from '../lib/grace-match';
 
 const row={slug:'sample',name:'Sample',tagline:'Email writing',pricing_summary:'Free plan',last_verified_at:'2026-12-01',has_free_tier:true};
@@ -35,4 +35,21 @@ test('reading requests exclude developer voice APIs and beginner alone asks for 
   const reader={...row,name:'Reader',tagline:'Text-to-speech listener for documents'};
   expect(graceMatch([api,reader],'reading aloud',true).hits).toEqual([reader]);
   expect(graceMatch([{...row,tagline:'Beginner editing'}],'beginner',false).hits).toEqual([]);
+});
+
+test('guides use the same free-plan evidence as Grace',()=>{
+  for (const pricing_summary of ['Free trial', '$15/month', 'Contact sales']) {
+    const tool={...row,pricing_summary};
+    expect(guidePlan(tool,true)).toBeNull();
+    expect(guidePlan(tool,false)?.has_free_tier).toBeNull();
+  }
+  expect(guidePlan({...row,last_verified_at:null},true)).toBeNull();
+  expect(guidePlan(row,true)).toEqual(row);
+  expect(guidePlan({...row,slug:'copy-ai'},true)).toBeNull();
+});
+
+test('the classroom exercise stays on the teacher guide',async()=>{
+  const {getGuide}=await import('../lib/guides');
+  expect(getGuide('best-ai-tools-for-teachers')?.problem.join(' ')).toContain('fictional class');
+  expect(getGuide('reading-help')?.problem.join(' ')).not.toContain('fictional class');
 });

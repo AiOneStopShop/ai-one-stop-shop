@@ -11,6 +11,7 @@ export type GuidePick = { slug: string; task: string; why: string };
 export type GuideFaq = { question: string; answer: string; link?: { href: string; label: string } };
 export type Guide = {
   slug: string;
+  sourceDate?: string;
   sources?: { label: string; href: string }[];
   audience: string;
   /** Lowercase phrase used in the answer block and FAQ, e.g. "AI tools for teachers". */
@@ -33,7 +34,6 @@ export const GUIDES: Guide[] = [
     title: 'Make long pages easier to read', question: 'Would it help to hear the words or see fewer lines?',
     metaDescription: 'Compare line focus, synchronized highlighting and spoken text with a one-paragraph reading test.',
     problem: [
-      'Try one lesson objective with a fictional class. Ask for a short explanation and three practice questions. Check the answer key yourself before using it.',
       'If you lose your place, start by showing one line at a time. If sounding out the words takes most of your energy, listen while you follow the highlighted text.',
       'Try the same short public paragraph twice. First read it at your usual pace. Then listen at a comfortable speed and pause after each sentence. Which way makes it easier to explain the main idea?',
       'A voice can misread names and numbers. Check those against the original. If a scanned page stays silent, try selecting a word. A picture of text may need text recognition first.',
@@ -74,25 +74,27 @@ export const GUIDES: Guide[] = [
     slug: 'best-ai-tools-for-teachers',
     topic: 'AI tools for teachers',
     audience: 'Teachers',
+    sourceDate: 'December 20, 2026',
+    sources: [{ label: 'MagicSchool teacher plans and billing', href: 'https://www.magicschool.ai/pricing' }],
     title: 'Best AI tools for teachers',
     question: 'Which AI tools actually save teachers time?',
     metaDescription:
       'AI tools that help teachers plan lessons, run interactive classes and give feedback, with real prices from each tool\u2019s pricing page.',
     problem: [
       'Planning, grading, parent emails and slides eat the hours you wanted for students. Teachers keep asking the same thing: which AI tools are worth the setup, and which ones are free for teachers?',
-      'We are oneTomorrow. These picks are from our catalog, each with the price listed on its own pricing page, so you can try the free ones first.',
+      'Start with a fictional class. Ask for three questions about the water cycle and an answer key. Check the answers and adjust the reading level. MagicSchool offers a free teacher plan. Check which features require an upgrade.',
     ],
     picks: [
       { slug: 'magicschool', task: 'Lesson plans, worksheets and quizzes', why: 'A large set of teacher tools for lesson plans, worksheets, quizzes and writing feedback, plus student tools that you set up and share.' },
       { slug: 'brisk-teaching', task: 'Lessons and feedback inside your browser', why: 'A Chrome and Edge extension that helps you create lessons, feedback and differentiated practice from content you already have open. You review and adapt what it drafts.' },
-      { slug: 'khanmigo', task: 'Lesson plans and rubrics', why: 'Built by Khan Academy for classrooms. It helps draft lesson plans, rubrics and exit tickets, and its pricing page lists it as free for teachers.' },
+      { slug: 'khanmigo', task: 'Lesson plans and rubrics', why: 'Built by Khan Academy for classrooms. It helps draft lesson plans, rubrics and exit tickets.' },
       { slug: 'diffit', task: 'Reading passages at different levels', why: 'Adapts a topic, article or text into reading passages at different levels, with questions and activities you can share with students.' },
       { slug: 'eduaide', task: 'Planning and differentiating materials', why: 'Helps create lesson plans, activities and assessments, and revise, differentiate and align them to standards.' },
       { slug: 'curipod', task: 'Writing practice with feedback', why: 'Writing practice with instant AI feedback for students, and a view for you of how they are doing.' },
       { slug: 'gemini-notebook', task: 'Study guides from your own materials', why: 'Upload your own readings or notes and ask questions grounded in them, or turn them into study guides for your class.' },
       { slug: 'google-gemini', task: 'Parent emails and explanations', why: 'A general helper for drafting parent emails, explaining a topic three ways, or brainstorming activities. Many schools already use Google accounts.' },
       { slug: 'ahaslides', task: 'Live polls and quizzes', why: 'Live polls, quizzes and word clouds that students answer from their phones, with education plans listed.' },
-      { slug: 'mentimeter', task: 'Live class questions', why: 'Another strong option for live questions and quizzes during class, with a free plan to start.' },
+      { slug: 'mentimeter', task: 'Live class questions', why: 'Another strong option for live questions and quizzes during class.' },
       { slug: 'canva-ai', task: 'Worksheets, posters and slides', why: 'Worksheets, posters and slides from templates, with AI help for the text and images.' },
       { slug: 'napkin-ai', task: 'Diagrams for slides', why: 'Turns a paragraph of text into a clear diagram or visual you can drop into slides.' },
       { slug: 'grammarly', task: 'Polishing newsletters and feedback', why: 'Polishes newsletters, announcements and feedback comments before they go out.' },
@@ -153,7 +155,6 @@ export const GUIDES: Guide[] = [
     picks: [
       { slug: 'grammarly', task: 'Grammar, clarity and tone', why: 'Catches grammar, clarity and tone issues as you type, in most apps you already write in.' },
       { slug: 'prowritingaid', task: 'Style reports', why: 'Deeper style reports, like pacing, repetition and sentence variety, which long-form writers often want.' },
-      { slug: 'wordtune', task: 'Rewriting sentences', why: 'Offers several rewrites of a sentence so you can pick the one that sounds like you.' },
       { slug: 'outwrite', task: 'Light editing', why: 'A lighter editor with a free plan for grammar and rephrasing.' },
       { slug: 'claude-pro', task: 'Feedback on long drafts', why: 'A general helper that is good at feedback on long drafts and talking through structure.' },
       { slug: 'sudowrite', task: 'Fiction drafting', why: 'Built for fiction: brainstorming, describing scenes and continuing a draft in your style.' },
@@ -195,12 +196,17 @@ export const GUIDES: Guide[] = [
     slug: 'ai-tools-under-20-a-month',
     topic: 'AI tools for $20 a month or less',
     audience: '$20 a month or less',
+    sourceDate: 'December 20, 2026',
+    sources: [
+      { label: 'ChatGPT Plus monthly billing', href: 'https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus' },
+      { label: 'Otter plans and usage limits', href: 'https://otter.ai/pricing' },
+    ],
     title: 'AI tools for $20 a month or less',
     question: 'Which AI tools are worth paying for on a $20 budget?',
     metaDescription:
-      'Paid AI tools with a plan at $20 a month or less, with the real prices from each tool\u2019s pricing page, plus a budget planner.',
+      'Compare AI tools against a $20 monthly budget. Check what is due today, which features cost extra and how annual billing works.',
     problem: [
-      'Most people asking about AI tools have one question: if I pay for one thing, what should it be? Usually the budget is about $20 a month.',
+      'Pick one task you repeat every week. ChatGPT Plus costs $20 a month in the US, billed monthly. That uses the full budget before any tax. For meeting notes alone, check whether Otter Basic covers the length and number of your meetings.',
       'Check the amount due today. A plan advertised at $15 a month with annual billing can require $180 up front. If you can spend only $20 today, look for monthly billing and confirm the total before checkout.',
     ],
     picks: [
@@ -211,7 +217,7 @@ export const GUIDES: Guide[] = [
       { slug: 'canva-ai', task: 'Design', why: 'Design for social posts, slides and flyers, with AI help built in.' },
       { slug: 'notion-ai', task: 'Notes and docs', why: 'AI inside your notes and docs: summaries, drafts and answers from your own workspace.' },
       { slug: 'grammarly', task: 'Writing everywhere', why: 'Better writing everywhere you type, from emails to reports.' },
-      { slug: 'otter-ai', task: 'Meeting transcripts', why: 'Meeting and lecture transcripts with summaries; the yearly plan is much cheaper per month.' },
+      { slug: 'otter-ai', task: 'Meeting transcripts', why: 'Compare the recording limit with your longest meeting. Get permission before recording.' },
     ],
     related: [
       { href: '/budget', label: 'Build a stack to your budget' },
@@ -236,7 +242,7 @@ export const GUIDES: Guide[] = [
       { slug: 'microsoft-copilot', task: 'Chat and images', why: 'Free chat and image help from Microsoft, built into Windows and Edge.' },
       { slug: 'duck-ai', task: 'Private chat', why: 'Private AI chat from DuckDuckGo, free and without an account.' },
       { slug: 'huggingchat', task: 'Open-model chat', why: 'Free chat with open models from Hugging Face, with fair-use limits.' },
-      { slug: 'fathom', task: 'Call recordings', why: 'A free plan with unlimited call recordings and transcripts.' },
+      { slug: 'fathom', task: 'Call recordings', why: 'Check recording and transcript limits before your next call.' },
       { slug: 'hubspot-campaign-assistant', task: 'Marketing copy', why: 'Free help drafting marketing copy for ads, emails and landing pages.' },
       { slug: 'ollama', task: 'Running models on your computer', why: 'Free and open source: run AI models on your own computer. Your hardware does the work.' },
       { slug: 'jan', task: 'Offline desktop chat', why: 'A free, open-source desktop chat app that can run models offline.' },

@@ -43,3 +43,10 @@ export function planCaution(tool:Plan) {
   if (confirmedFree(tool)) return 'Check the free usage limits for your task.';
   return 'Confirm the total and renewal terms with the provider.';
 }
+
+export function guidePlan<T extends Plan>(tool: T, freeOnly: boolean) {
+  const plan = reviewedPlan(tool);
+  if (confirmedFree(plan)) return plan;
+  if (freeOnly) return null;
+  return plan.has_free_tier ? { ...plan, has_free_tier: null } : plan;
+}

@@ -1,3 +1,4 @@
+import { ToolCheck } from '@/components/ToolCheck';
 import { reviewedPlan, confirmedFree, planCaution } from '@/lib/plan-evidence';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -262,6 +263,7 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     )}
 
                     <p className="text-sm mb-4">{planCaution(tool)}</p>
+                    <ToolCheck slug={tool.slug}/>
                     {tool.pricing_model && (
                       <p className="text-sm text-soft mb-4">
                         {(() => { const m = tool.pricing_model.replace(/-/g, ' '); return m.charAt(0).toUpperCase() + m.slice(1); })()} pricing

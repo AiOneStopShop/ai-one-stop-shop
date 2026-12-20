@@ -1,4 +1,4 @@
-import { reviewedPlan, confirmedFree } from '@/lib/plan-evidence';
+import { reviewedPlan, planLabel } from '@/lib/plan-evidence';
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { CompareCheckbox } from './CompareCheckbox';
@@ -97,11 +97,9 @@ export function ToolsResults({
                         {primaryCategory.name}
                       </span>
                     )}
-                    {confirmedFree(tool) && (
-                      <span className="badge bg-leaf text-green border border-leaf-line text-xs">
-                        Free tier
-                      </span>
-                    )}
+                    <span className="badge text-green border border-leaf-line text-xs">
+                      {planLabel(tool)}
+                    </span>
                   </div>
 
                   {tool.pricing_summary && (

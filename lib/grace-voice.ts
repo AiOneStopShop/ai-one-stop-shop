@@ -1,15 +1,16 @@
 import {graceMatch,type Listing} from './grace-match';
+import {toolCheck} from './tool-checks';
 import {planCaution} from './plan-evidence';
 
 export const options=['Free tools only','Show all matches','Edit request','Start over'];
 export type VoiceView={
   task:string; caption:string; state:string; stage:number; active:number;
-  hits:Listing[]; free:boolean; compare:boolean; option:number;
+  hits:Listing[]; free:boolean; compare:[number,number]|null; previous:number|null; speaking:number; option:number;
 };
-export const initialVoice:VoiceView={task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:false,option:-1};
+export const initialVoice:VoiceView={task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
 const opening='What can I help you find today?';
 const controls='Say next, details, compare, go back, repeat, or stop.';
-const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud'];
+const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud','summarize meeting notes','summarize my meeting notes','summarize a meeting','meeting summary'];
 
 export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void){
   let view={...initialVoice},closed=false,misses=0;
@@ -71,16 +72,20 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     say(options[i],()=>choices(i+1));
   }
   function ask(){
-    update({stage:1,hits:[],compare:false,option:-1});
+    update({stage:1,hits:[],compare:null,previous:null,speaking:0,option:-1});
     say('Which would you like? You can say',()=>choices());
   }
   function describe(item:Listing){
-    return [item.name,item.tagline,item.pricing_summary?.split(';')[0] || 'Price unconfirmed',planCaution(item)].join('. ');
+    return [item.name,item.tagline,item.pricing_summary?.split(';')[0] || 'Price unconfirmed',toolCheck(item.slug)?.note ?? planCaution(item)].join('. ');
   }
   function show(prefix=''){
     const {hits,active,compare}=view;
-    const text=compare ? hits.slice(0,2).map(describe).join(' ') : describe(hits[active]);
-    say(prefix+text+' '+controls);
+    if(!compare){say(prefix+describe(hits[active])+' '+controls);return}
+    update({speaking:0});
+    say(prefix+describe(hits[compare[0]]),()=>{
+      update({speaking:1});
+      say(describe(hits[compare[1]])+' Say go back, repeat, or stop.');
+    });
   }
   async function find(free:boolean){
     update({state:'Finding tools…',option:-1});
@@ -94,7 +99,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       }
       if(closed)return;
       const match=graceMatch(catalog,view.task,free);
-      update({free:match.freeOnly,hits:match.hits,active:0,compare:false});
+      update({free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
       if(!match.hits.length){say('I couldn’t confirm a match with that choice.',ask);return}
       update({stage:2});
       show((free?'Free tools only. ':'All matches. ' )+'Here’s the first match. ');
@@ -123,13 +128,17 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(words==='repeat'){show();return}
     if(words==='details'||words==='tell me more'){
       const tool=view.hits[view.active];
-      update({compare:false});
-      say([tool.name,tool.pricing_summary||'Price unconfirmed',tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed',planCaution(tool)].join('. '));
+      update({compare:null,speaking:0});
+      say([tool.name,tool.pricing_summary||'Price unconfirmed',tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed',toolCheck(tool.slug)?.note ?? planCaution(tool)].join('. '));
       return;
     }
     if(words.startsWith('compare')){
       if(view.hits.length<2){say('I found only one match. Say details or start over.');return}
-      update({compare:true});show('Comparing the first two. ');return;
+      const pair:[number,number]=words==='compare the first two' ? [0,1]
+        : view.compare ?? (view.previous===null ? [0,1] : [view.previous,view.active]);
+      update({compare:pair});
+      show('Comparing '+view.hits[pair[0]].name+' and '+view.hits[pair[1]].name+'. ');
+      return;
     }
     const back=/back|previous/.test(words);
     if(back && !view.compare && !view.active){ask();return}
@@ -140,7 +149,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(words==='second')active=1;
     if(words==='third')active=2;
     if(active>=view.hits.length){say('There are no more matches. Say go back or start over.');return}
-    update({active,compare:false});show();
+    update({previous:active===view.active?view.previous:view.active,active,compare:null,speaking:0});show();
   }
   async function setup(){
     document.addEventListener('visibilitychange',hide);

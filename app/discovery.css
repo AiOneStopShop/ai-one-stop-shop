@@ -167,3 +167,13 @@
   .archive-volume:is(:hover,:focus-within){transform:perspective(800px) translateZ(12px) translateY(-3px)}
 }
 @media(forced-colors:active){.archive-volume{border:1px solid CanvasText}}
+
+.grace .archive-volume[aria-current=true] {
+  outline: 3px solid #f5d181;
+  outline-offset: 4px;
+  scroll-margin-block: 1rem;
+}
+.grace .archive-volume[aria-current=true] strong::before {
+  content: "▶ ";
+  color: #205748;
+}

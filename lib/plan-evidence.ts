@@ -50,3 +50,18 @@ export function guidePlan<T extends Plan>(tool: T, freeOnly: boolean) {
   if (freeOnly) return null;
   return plan.has_free_tier ? { ...plan, has_free_tier: null } : plan;
 }
+
+// Classify only terms supported by the listing. An isolated "free" flag is insufficient.
+export function planLabel(tool:Plan){
+  const terms=tool.pricing_summary?.trim();
+  if(!terms || !Number.isFinite(Date.parse(tool.last_verified_at||'')))return 'Pricing unverified';
+  if(confirmedFree(tool)){
+    if(/^free[.!]?$/i.test(terms))return 'Free';
+    return /limit|credits?|per month|per day|per week|one.time/i.test(terms)?'Free with limits':'Free plan';
+  }
+  if(/\b(?:free trial|trial only|day trial)\b/i.test(terms) && !/no free trial/i.test(terms))return 'Trial';
+  if(/\bincluded (in|with)\b/i.test(terms))return 'Included with another plan';
+  if(/\bcontact (sales|us|provider)\b/i.test(terms))return 'Contact provider';
+  if(!tool.has_free_tier && /[$€£]\s*[1-9]/.test(terms) && !/\bfree\b/i.test(terms))return 'Paid';
+  return 'Pricing unverified';
+}

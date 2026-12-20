@@ -19,6 +19,7 @@ test.beforeEach(async({page})=>{
     w.AudioWorkletNode=class{
       port={postMessage(){}};connect(){} disconnect(){}
     };
+    w.NativeWorker=w.Worker;
     w.Worker=class{
       onmessage:any;
       constructor(){w.answer=(text:string)=>this.onmessage({data:{text}});setTimeout(()=>this.onmessage({data:{ready:true}}),10)}
@@ -76,8 +77,30 @@ test('leaving the page releases the microphone and ignores late answers',async({
 test('the real local speech model initializes in its worker',async({page})=>{
   await page.goto('/');
   expect(await page.evaluate(()=>new Promise<boolean>(resolve=>{
-    const worker=new Worker('/grace-listener.js');
+    const worker:Worker=new (window as any).NativeWorker('/grace-listener.js');
     worker.onmessage=e=>{worker.terminate();resolve(e.data.ready===true)};
     worker.onerror=()=>{worker.terminate();resolve(false)};
   }))).toBe(true);
+});
+test('spoken comparison tracks the last distinct pair and returns to the selected result',async({page})=>{
+  const tools=['Alpha','Bravo','Charlie'].map(name=>({slug:name,name,tagline:'Meeting summaries',pricing_summary:'Free plan',has_free_tier:true,last_verified_at:'2026-12-01'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const panel=page.getByTestId('voice-panel');
+  async function answer(text:string){
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),text);
+  }
+  for(const phrase of ['summarize meeting notes','free tools only','next','next','repeat','compare those two'])await answer(phrase);
+  await expect(panel.locator('li strong')).toHaveText(['Bravo','Charlie']);
+  await expect(panel.locator('li[aria-current=true] strong')).toHaveText('Charlie');
+  await answer('go back');
+  await expect(panel.locator('li strong')).toHaveText('Charlie');
+  await answer('compare the first two');
+  await expect(panel.locator('li strong')).toHaveText(['Alpha','Bravo']);
+  await answer('go back');
+  await expect(panel.locator('li strong')).toHaveText('Charlie');
+  await answer('start over');
+  await expect(panel.locator('li')).toHaveCount(0);
 });

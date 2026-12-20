@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { startVoice, options, type VoiceView } from '@/lib/grace-voice';
-import { confirmedFree, planCaution } from '@/lib/plan-evidence';
+import { ToolCheck } from './ToolCheck';
+import { planLabel, planCaution } from '@/lib/plan-evidence';
 import { Mic, Play, Pause, Square } from 'lucide-react';
 import Link from 'next/link';
 
@@ -60,6 +61,9 @@ export function GraceHero() {
       setVoiceNotice(message);
     });
   }
+  useEffect(()=>{
+    panel.current?.querySelector('.archive-volume[aria-current=true]')?.scrollIntoView({block:'nearest',behavior:'instant'});
+  },[conversation?.speaking,conversation?.compare]);
   const video = useRef<HTMLVideoElement>(null);
   const mic = useRef<Dictation | null>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -217,7 +221,7 @@ export function GraceHero() {
             }}>{asking ? 'Close search' : 'Type instead'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
-        <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Make a picture”. Speak after the tone when you see Listening.</p>
+        <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Summarize meeting notes”. Speak after the tone when you see Listening.</p>
         <div role="status">{voiceNotice}</div>
         {conversation && <div className="grace-question" ref={panel} data-testid="voice-panel">
           <p role="status" className="font-semibold">{conversation.state}</p>
@@ -228,14 +232,15 @@ export function GraceHero() {
               className={conversation.option===i?'rounded-full px-3 py-2 bg-green text-white':'rounded-full px-3 py-2 border border-green'}>{label}</li>)}
           </ul>}
           {conversation.stage===2 && <>
-            <h3 className="mt-3 font-semibold">{conversation.free?'Free tools only':'All matches'} · {conversation.compare?'First two matches':(conversation.active+1)+' of '+conversation.hits.length}</h3>
+            <h3 className="mt-3 font-semibold">{conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
             <ul className="archive-shelf list-none" role="list">
-              {(conversation.compare?conversation.hits.slice(0,2):[conversation.hits[conversation.active]]).map(tool=>
-                <li key={tool.slug} className="archive-volume">
+              {(conversation.compare?conversation.compare.map(i=>conversation.hits[i]):[conversation.hits[conversation.active]]).map((tool,i)=>
+                <li key={tool.slug} className="archive-volume" aria-current={conversation.compare && i===conversation.speaking?'true':undefined}>
                   <strong>{tool.name}</strong><p>{tool.tagline}</p>
                   <p>{tool.pricing_summary || 'Price unconfirmed'}</p>
                   <p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>
                   <p>{planCaution(tool)}</p>
+                  <ToolCheck slug={tool.slug}/>
                 </li>)}
             </ul>
           </>}
@@ -298,10 +303,11 @@ export function GraceHero() {
             <ul className="archive-shelf list-none" role="list">
               {results.slice(0, visible).map(tool => <li key={tool.slug} className="archive-volume">
                 <Link prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
-                {confirmedFree(tool) && <span className="ml-2 text-sm">Free plan</span>}
+                <span className="ml-2 text-sm">{planLabel(tool)}</span>
                 <p className="text-base"><strong>Why it fits</strong> · {tool.tagline || tool.name}</p>
                 <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.pricing_summary && tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
                 <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {planCaution(tool)}</p>
+                <ToolCheck slug={tool.slug}/>
               </li>)}
             </ul>
             <div className="grace-options">

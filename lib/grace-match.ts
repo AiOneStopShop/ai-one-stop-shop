@@ -59,6 +59,14 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
     .replace(/\s+/g,' ').trim();
   if (!reading && !voiceOver && (!task || /^(something|anything|best|beginner|beginners|easy|simple)$/i.test(task)))
     return {freeOnly, hits: [], note: 'What would you like to do? Try a task like writing an email.'};
+  // Require evidence for both meeting support and summarization.
+  if (/^(?:summari[zs]e (?:meeting notes|meetings?)|meeting summar(?:y|ies))$/i.test(task)) {
+    const hits=pool.filter(item=>{
+      const evidence=[item.tagline,...(item.features||[])].join(' ');
+      return /\bmeetings?\b/i.test(evidence) && /\bsummari(?:es|[zs](?:es?|ing|ed))\b|\bsummary\b/i.test(evidence);
+    });
+    return {freeOnly,hits,note:hits.length?'':'No confirmed meeting summary tools match these choices.'};
+  }
   const hits = task ? searchTools(pool, {q: task, freeOnly, requireAll:true}) : pool;
   return {freeOnly, hits, note: hits.length ? '' : 'No confirmed matches. Try a shorter task or browse all tools.'};
 }

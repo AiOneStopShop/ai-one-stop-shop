@@ -53,3 +53,23 @@ test('the classroom exercise stays on the teacher guide',async()=>{
   expect(getGuide('best-ai-tools-for-teachers')?.problem.join(' ')).toContain('fictional class');
   expect(getGuide('reading-help')?.problem.join(' ')).not.toContain('fictional class');
 });
+
+test('meeting summaries require both capabilities and retain device and price constraints',()=>{
+  const rows=[
+    {...row,tagline:'Summarises meetings',platforms:['iOS']},
+    {...row,tagline:'Meeting notes'},
+    {...row,tagline:'Email summaries'},
+    {...row,tagline:'Meeting summaries',has_free_tier:false},
+  ];
+  for(const query of ['summarize meeting notes','meeting summary','summarize my meeting notes on iPhone']){
+    expect(graceMatch(rows,query,true).hits).toEqual([rows[0]]);
+  }
+  expect(graceMatch(rows,'summarize meeting notes on Android',true).hits).toEqual([]);
+});
+test('plan badges distinguish a trial, free limits, paid terms and missing evidence',async()=>{
+  const {planLabel}=await import('../lib/plan-evidence');
+  expect(planLabel({...row,pricing_summary:'Free trial only'})).toBe('Trial');
+  expect(planLabel({...row,pricing_summary:'Free plan with limited messages'})).toBe('Free with limits');
+  expect(planLabel({...row,has_free_tier:false,pricing_summary:'$12/mo'})).toBe('Paid');
+  expect(planLabel({...row,last_verified_at:null})).toBe('Pricing unverified');
+});

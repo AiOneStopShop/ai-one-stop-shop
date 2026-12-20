@@ -6,29 +6,61 @@ export type Listing = {
   platforms?: string[] | null; features?: string[] | null;
 };
 
+const devices = [
+  {pattern: /\b(?:iphone|ios)\b/gi, platforms: ['ios']},
+  {pattern: /\bipad(?:os)?\b/gi, platforms: ['ipados']},
+  {pattern: /\bandroid\b/gi, platforms: ['android']},
+  {pattern: /\bwindows\b/gi, platforms: ['windows']},
+  {pattern: /\bmac(?:os)?\b/gi, platforms: ['mac','macos']},
+];
+
+function readingFit(item: Listing) {
+  const text = item.name + ' ' + item.tagline;
+  if (/read[ -]aloud|reader|listen(?:er)? for (documents|pdfs)/i.test(text)) return 2;
+  return /web pages|books|documents|reading/i.test(text) ? 1 : 0;
+}
+
 export function graceMatch(items: Listing[], input: string, free: boolean) {
   const freeOnly = free || /\b(free|no cost|zero cost)\b/i.test(input);
-  // Prices are prose. Never infer that a tool meets a numeric spending cap.
   if (/[$€£]|\d+\s*(dollars?|usd)|\b(under|below|less than|at most)\s*\d/i.test(input))
     return {freeOnly, hits: [], note: 'I can’t verify a spending limit. Try a task and choose Free tools only.'};
-  const q = input.replace(/\b(no cost|zero cost)\b/gi,' ').trim();
-  if (!q || /^(ai|help|something|anything|tools?|best|free|apps?)[ ?.]*$/i.test(q))
-    return {freeOnly, hits: [], note: 'What would you like to do? Try a task like writing an email.'};
-  const readAloud = /\b(read(?:ing)?[ -]aloud|text[ -]to[ -]speech)\b/i;
-  const eligible = freeOnly ? items.filter(item => {
+  let task = input.replace(/\b(no cost|zero cost|free)\b/gi,' ').replace(/[?.!,]/g,' ').trim();
+  let pool = freeOnly ? items.filter(item => {
     if (!item.has_free_tier) return false;
     const terms = item.pricing_summary || '';
     return !/trial/i.test(terms) || /\bfree (?:basic |starter )?(?:plan|tier|version)|\$0\b/i.test(terms);
   }) : items;
-  const readingFit = (item: Listing) => {
-    const text = item.name + ' ' + item.tagline;
-    if (/read[ -]aloud|reader|listen(?:er)? for (documents|pdfs)/i.test(text)) return 2;
-    return /web pages|books|documents|reading/i.test(text) ? 1 : 0;
-  };
-  const pool = readAloud.test(q) ? eligible.filter(item =>
-    readAloud.test([item.name, item.tagline, ...(item.features || [])].join(' '))).sort((a,b) => readingFit(b) - readingFit(a)) : eligible;
-  const task = q.replace(readAloud, '').replace(/[?.!]+$/, '').trim();
-  const hits = readAloud.test(q) && /^(free)?$/i.test(task) ? pool :
-    searchTools(pool, {q: task, freeOnly, requireAll:true});
+
+  // Only accept platforms explicitly listed by the catalog. "Mobile" alone is insufficient.
+  for (const {pattern, platforms} of devices) {
+    if (!task.match(pattern)) continue;
+    pool = pool.filter(item => item.platforms?.some(p => platforms.includes(p.toLowerCase())));
+    task = task.replace(pattern, ' ');
+  }
+
+  // Generic synonyms such as "copy" also describe cloning, not just email writing.
+  if (/\be-?mails?\b/i.test(task)) {
+    pool = pool.filter(item => /\b(e-?mails?|inbox|outlook|gmail)\b/i.test(
+      [item.name, item.tagline, ...(item.features || [])].join(' ')));
+    task = task.replace(/\be-mails?\b/gi, 'email');
+  }
+  const readAloud = /\b(read(?:ing)?[ -]aloud|text[ -]to[ -]speech)\b/i;
+  const reading = readAloud.test(task);
+  const voiceOver = /\bvoiceover\b/i.test(task);
+  if (voiceOver) {
+    // Apple's screen reader is distinct from creating voiceovers.
+    pool = pool.filter(item => /\bVoiceOver\b/.test([item.tagline, ...(item.features || [])].join(' ')));
+    task = task.replace(/\b(?:apple|voiceover|support|compatible)\b/gi, ' ');
+  }
+  if (reading) {
+    pool = pool.filter(item => readAloud.test([item.name, item.tagline, ...(item.features || [])].join(' ')))
+      .sort((a,b) => readingFit(b) - readingFit(a));
+    task = task.replace(readAloud, ' ');
+  }
+  task = task.replace(/\b(on|my|for|with|a|an|the|using|to|me|help|i|need|want|app|apps|tools?|ai)\b/gi,' ')
+    .replace(/\s+/g,' ').trim();
+  if (!reading && !voiceOver && (!task || /^(something|anything|best)$/i.test(task)))
+    return {freeOnly, hits: [], note: 'What would you like to do? Try a task like writing an email.'};
+  const hits = task ? searchTools(pool, {q: task, freeOnly, requireAll:true}) : pool;
   return {freeOnly, hits, note: hits.length ? '' : 'No confirmed matches. Try a shorter task or browse all tools.'};
 }

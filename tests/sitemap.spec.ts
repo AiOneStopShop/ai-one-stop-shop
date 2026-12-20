@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { resolveSitemap } from 'next/dist/build/webpack/loaders/metadata/resolve-route-data';
 import {
-  buildSitemap,
+  buildSitemap, inventoryWarnings,
   safeDate,
   safeRows,
   sitemapBaseUrl,
@@ -104,4 +104,15 @@ test('audience guides are listed in the sitemap', () => {
 
 test('directory canonical and sitemap default to the public www origin',()=>{
   expect(sitemapBaseUrl('https://aionestop.shop/')).toBe(BASE);
+});
+
+test('public inventory warnings count unique slugs and ignore normal growth',()=>{
+  const tools = Array.from({length:712},(_,i)=>({slug:'listing-'+i}));
+  const categories = tools.slice(0,20);
+  expect(inventoryWarnings([...tools,{slug:'extra'}],categories)).toEqual([]);
+  expect(inventoryWarnings([...tools.slice(1),tools[1]],null)).toHaveLength(2);
+  const input={baseUrl:BASE,tools,categories};
+  const first=buildSitemap({...input,now:NOW});
+  expect(buildSitemap({...input,now:new Date(NOW.getTime()+86400000)})).toEqual(first);
+  expect(first.every(row=>!row.url.includes('?')&&!/\/(admin|go|account|api)\b/.test(row.url))).toBe(true);
 });

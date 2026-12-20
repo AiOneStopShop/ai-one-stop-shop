@@ -15,7 +15,15 @@ type Dictation = {
   onerror: () => void;
   onend: () => void;
 };
+// Use system dictation on iPhone and iPad, including desktop-mode iPadOS.
+// Do not even access the browser speech constructors on these devices.
+function usesAppleKeyboard() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (/Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1);
+}
+
 function voiceEngine() {
+  if (usesAppleKeyboard()) return undefined;
   const browser = window as Window & {
     SpeechRecognition?: new () => Dictation;
     webkitSpeechRecognition?: new () => Dictation;
@@ -35,6 +43,7 @@ export function GraceHero() {
   const question = useRef<HTMLHeadingElement>(null);
   const [asking, setAsking] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [keyboardMic, setKeyboardMic] = useState(false);
   const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
   const [query, setQuery] = useState('');
@@ -48,6 +57,7 @@ export function GraceHero() {
   const [status, setStatus] = useState('');
 
   useEffect(() => {
+    setKeyboardMic(usesAppleKeyboard());
     setVoice(Boolean(voiceEngine()));
     return () => {
       pending.current?.abort();
@@ -79,6 +89,7 @@ export function GraceHero() {
     pending.current = request;
     setStatus('Finding tools…');
     const timer = window.setTimeout(() => {
+      if (request.signal.aborted) return;
       request.abort();
       setStatus('The catalog is taking too long. Try again or browse all tools.');
     }, 10000);
@@ -188,11 +199,14 @@ export function GraceHero() {
             setStatus('');
           }}>
           <label htmlFor="home-search" className="font-semibold">What would you like to do?</label>
+          {keyboardMic && <p id="grace-dictation" className="mt-2 text-base">
+            Type your question or tap the microphone on your keyboard to dictate. Review your words before tapping Search.
+          </p>}
           <div className="flex flex-wrap gap-2 mt-2">
             <input id="home-search" type="search" required maxLength={100} autoComplete="off"
               spellCheck={false} autoCorrect="off" value={query} onChange={event => edit(event.target.value)}
               className="min-w-0 flex-1 rounded-xl border border-green px-3 py-3 text-base"
-              placeholder="Try “plan a lesson”" aria-describedby="grace-privacy" />
+              placeholder="Try “plan a lesson”" aria-describedby={keyboardMic ? 'grace-dictation grace-privacy' : 'grace-privacy'} />
             <button className="btn-primary" type="submit" disabled={!query.trim()}>Search</button>
           </div>
           <p id="grace-privacy" className="mt-2 text-sm leading-relaxed">
@@ -201,6 +215,13 @@ export function GraceHero() {
           </p>
         </form>
         <div className="grace-options">
+          {keyboardMic && <button type="button" className="grace-mic" aria-describedby="grace-dictation"
+            onClick={() => {
+              video.current?.pause();
+              document.getElementById('home-search')?.focus();
+            }}>
+            <Mic aria-hidden size={18}/> Open keyboard
+          </button>}
           {voice && <button type="button" className="grace-mic" aria-describedby="grace-privacy" onClick={listen} aria-pressed={listening}>
             {listening ? <Square aria-hidden size={17}/> : <Mic aria-hidden size={18}/>}
             {listening ? 'Stop' : 'Speak'}
@@ -211,6 +232,8 @@ export function GraceHero() {
           <div className="grace-options">
             <button type="button" onClick={() => matchTools(true)}>Free tools only</button>
             <button type="button" onClick={() => matchTools(false)}>Show all matches</button>
+            <button type="button" onClick={() => { edit(query); document.getElementById('home-search')?.focus(); }}>Edit request</button>
+            <button type="button" onClick={() => { edit(''); document.getElementById('home-search')?.focus(); }}>Start over</button>
           </div>
           {results && <div className="mt-4 text-left">
             <h3 ref={resultsTitle} tabIndex={-1} className="text-xl">
@@ -228,8 +251,6 @@ export function GraceHero() {
             </ul>
             <div className="grace-options">
               {visible < results.length && <button type="button" onClick={() => setVisible(results.length)}>See all {results.length} matches</button>}
-              <button type="button" onClick={() => { edit(query); document.getElementById('home-search')?.focus(); }}>Edit request</button>
-              <button type="button" onClick={() => { edit(''); document.getElementById('home-search')?.focus(); }}>Start over</button>
             </div>
           </div>}
         </div> : <div className="grace-options grace-picks" role="group" aria-label="Try an example">

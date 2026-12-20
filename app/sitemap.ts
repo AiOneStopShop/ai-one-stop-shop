@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { supabase } from '@/lib/supabase';
-import { buildSitemap, safeRows, sitemapBaseUrl, type SitemapCategoryRow, type SitemapToolRow } from '@/lib/sitemap';
+import { buildSitemap, inventoryWarnings, safeRows, sitemapBaseUrl, type SitemapCategoryRow, type SitemapToolRow } from '@/lib/sitemap';
 
 // Regenerate hourly so tools published after the last deploy are listed.
 export const revalidate = 3600;
@@ -21,5 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
   ]);
 
+  if (process.env.VERCEL_ENV === 'production') {
+    for (const warning of inventoryWarnings(tools, categories)) console.error('[sitemap] ' + warning);
+  }
   return buildSitemap({ baseUrl: sitemapBaseUrl(), tools, categories });
 }

@@ -13,6 +13,18 @@ import { GUIDES } from './guides';
  */
 
 export const DEFAULT_SITEMAP_BASE_URL = 'https://www.aionestop.shop';
+// Last reconciled public inventory, 2026-12-19. Review intentional removals before lowering.
+export function inventoryWarnings(tools: SitemapToolRow[] | null, categories: SitemapCategoryRow[] | null) {
+  const warnings: string[] = [];
+  function check(label: string, rows: Array<{slug?: unknown}> | null, baseline: number) {
+    const count = new Set((rows || []).map(row => slugSegment(row?.slug)).filter(Boolean)).size;
+    if (count < baseline) warnings.push(label + ' count ' + count + ' below reviewed baseline ' + baseline);
+  }
+  check('tools', tools, 712);
+  check('categories', categories, 20);
+  return warnings;
+}
+
 export const SITEMAP_QUERY_TIMEOUT_MS = 8000;
 
 export const STATIC_SITEMAP_ROUTES = [

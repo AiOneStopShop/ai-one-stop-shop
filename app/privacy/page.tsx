@@ -92,7 +92,9 @@ export default function PrivacyPage() {
 
               <h3 className="heading-3 mb-3 mt-6">Speaking with Grace</h3>
               <p>
-                Hearing the greeting does not turn on your microphone. If you choose Speak,
+                Hearing the greeting does not turn on your microphone. On iPhone and iPad,
+                Open keyboard focuses the text box. If you dictate, your device handles speech
+                according to your keyboard settings. On other devices, if you choose Speak,
                 your browser may send audio to its speech provider for transcription.
                 You can stop listening or type instead. Grace downloads public tool listings and matches
                 them in your browser. Your words are not included in the catalog request,

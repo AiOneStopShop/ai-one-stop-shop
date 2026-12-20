@@ -121,3 +121,50 @@ test('readers precede voice synthesis and trial-only offers stay out of free mat
   expect(graceMatch(items,'reading aloud',false).hits[0].name).toBe('Reader');
   expect(graceMatch(items,'email',true).hits).toEqual([]);
 });
+
+test('platform and assistive requests require explicit support',()=>{
+  const items = [
+    {...tools[0],platforms:['Android']},
+    {...tools[1],platforms:['iOS']},
+    {...tools[2],platforms:['iOS'],tagline:'Read-aloud with VoiceOver support'},
+    {...tools[3],platforms:['iOS'],tagline:'Studio voiceovers'},
+  ];
+  expect(graceMatch(items,'Write an email on my iPhone.',true).hits).toEqual([]);
+  expect(graceMatch(items,'email on iPhone',false).hits).toEqual([items[1]]);
+  expect(graceMatch([{...items[0],name:'Voice',tagline:'Make a synthetic copy of your voice'}],'write an email',false).hits).toEqual([]);
+  expect(graceMatch(items,'email on Android',true).hits).toEqual([items[0]]);
+  expect(graceMatch(items,'reading aloud on my iPhone',true).hits).toEqual([items[2]]);
+  expect(graceMatch(items,'Apple VoiceOver support',false).hits).toEqual([items[2]]);
+  expect(graceMatch(items,'VoiceOver for Windows',false).hits).toEqual([]);
+});
+
+test('a slow request offers recovery and closing it prevents a stale timeout',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
+  await page.clock.install();
+  await page.route('**/api/grace/catalog',() => { /* Simulate an unreachable catalog. */ });
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByText('Plan a lesson',{exact:true}).click();
+  const free = page.getByText('Free tools only',{exact:true});
+  await free.click();
+  await expect(page.getByText('Finding tools…')).toBeVisible();
+  await page.clock.fastForward(11000);
+  await expect(page.getByText(/taking too long/)).toBeVisible();
+  await free.click();
+  await page.getByText('Start over',{exact:true}).click();
+  await page.clock.fastForward(11000);
+  await expect(page.getByText(/taking too long/)).toHaveCount(0);
+  await expect(page.locator('#home-search')).toHaveValue('');
+});
+
+test('keyboard users can revise the task before making a budget choice',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.locator('#home-search').fill('Read aloud on my iPhone');
+  await page.locator('#home-search').press('Enter');
+  await expect(page.getByText('Do you need a free tool?')).toBeFocused();
+  await page.getByText('Edit request',{exact:true}).press('Enter');
+  await expect(page.locator('#home-search')).toBeFocused();
+  await expect(page.locator('#home-search')).toHaveValue('Read aloud on my iPhone');
+  await expect(page.getByText('Do you need a free tool?')).toHaveCount(0);
+});

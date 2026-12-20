@@ -47,7 +47,7 @@ test('Grace keeps filters through expansion and clears on restart',async({page})
   await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
   await page.route('**/api/grace/catalog',route=>route.fulfill({json:Array.from({length:6},(_,i)=>({...tools[0],name:'Writer '+i,slug:'writer-'+i,has_free_tier:i!==5}))}));
   await page.goto('/');
-  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
   await page.locator('#home-search').fill('email');
   await page.locator('#home-search').press('Enter');
   await page.getByText('Free tools only',{exact:true}).click();
@@ -62,7 +62,7 @@ test('Grace keeps filters through expansion and clears on restart',async({page})
 test('unavailable catalog leaves independent browsing available',async({page})=>{
   await page.route('**/api/grace/catalog',route=>route.fulfill({status:503,json:[]}));
   await page.goto('/');
-  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
   await page.getByText('Plan a lesson',{exact:true}).click();
   await page.getByText('Show all matches',{exact:true}).click();
   await expect(page.getByText(/catalog is unavailable/)).toBeVisible();
@@ -104,7 +104,7 @@ test('denying speech leaves the keyboard usable',async({page})=>{
     Object.defineProperty(window,'SpeechRecognition',{value:DenySpeech});
   });
   await page.goto('/');
-  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
   await page.getByRole('button',{name:'Speak',exact:true}).click();
   await expect(page.getByText(/Microphone unavailable/)).toBeVisible();
   await page.locator('#home-search').fill('writing');
@@ -143,7 +143,7 @@ test('a slow request offers recovery and closing it prevents a stale timeout',as
   await page.clock.install();
   await page.route('**/api/grace/catalog',() => { /* Simulate an unreachable catalog. */ });
   await page.goto('/');
-  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
   await page.getByText('Plan a lesson',{exact:true}).click();
   const free = page.getByText('Free tools only',{exact:true});
   await free.click();
@@ -159,7 +159,7 @@ test('a slow request offers recovery and closing it prevents a stale timeout',as
 
 test('keyboard users can revise the task before making a budget choice',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
   await page.locator('#home-search').fill('Read aloud on my iPhone');
   await page.locator('#home-search').press('Enter');
   await expect(page.getByText('Do you need a free tool?')).toBeFocused();
@@ -175,7 +175,7 @@ for (const width of [320,390,1280]) test('library results fit and respect reduce
   await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
   await page.route('**/api/grace/catalog',route=>route.fulfill({json:[tools[0]]}));
   await page.goto('/');
-  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
   await page.locator('#home-search').fill('email');
   await page.locator('#home-search').press('Enter');
   await page.getByText('Free tools only',{exact:true}).click();

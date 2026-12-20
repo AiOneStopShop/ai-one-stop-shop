@@ -1,0 +1,38 @@
+import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs';
+const root='node_modules/pocketsphinx.js/';
+const read=file=>readFileSync(root+file,'utf8');
+const dest='public/grace-audio/';
+mkdirSync(dest,{recursive:true});
+// Replace dynamic Emscripten wrappers with closures. Never enable JS eval.
+const engine=read('webapp/js/pocketsphinx.js')
+  .replace(/return\(new Function\("body".*?\)\)\(body\)/,'return function(){"use strict";return body.apply(this,arguments)}')
+  .replace('return(new Function("dynCall","rawFunction",body))(dynCall,rawFunction)','return function(...args){return dynCall(rawFunction,...args)}');
+const bindings=engine.replace(/var argsList="";var argsListWired="";.*?return invokerFunction}/,`
+  return function(...args) {
+    if(args.length!==argCount-2) throwBindingError(humanName);
+    const stack=needsDestructorStack?[]:null;
+    const types=argTypes.slice(isClassMethodFunc?1:2);
+    const values=isClassMethodFunc?[this,...args]:args;
+    const wired=types.map((type,i)=>type.toWireType(stack,values[i]));
+    const result=cppInvokerFunc(cppTargetFunc,...wired);
+    if(stack)runDestructors(stack);
+    else types.forEach((type,i)=>type.destructorFunction?.(wired[i]));
+    if(returns)return argTypes[0].fromWireType(result);
+  };
+}`);
+if(bindings.includes('new Function')||bindings.includes('new_(Function')||bindings===engine) throw Error('Review changed voice bindings');
+writeFileSync(dest+'pocketsphinx.js',bindings);
+copyFileSync(root+'webapp/js/pocketsphinx.wasm',dest+'pocketsphinx.wasm');
+writeFileSync(dest+'licenses.txt',[read('README.md').split('# 9. License').pop(),read('pocketsphinx/LICENSE'),read('sphinxbase/LICENSE')].join('\n'));
+const commands=['stop','stop listening','edit request','start over','repeat'];
+const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud'];
+const prefixes=['','help me ','i want to ','i need to ','i need a tool to ','i need an ai tool to ','i am looking for an ai tool to help me ',"i'm looking for an ai tool to help me ","i'm looking for a tool to "];
+const phrases=[prefixes.flatMap(p=>tasks.map(t=>p+t)),['free','free only','free tools only','show all matches','all matches'],['first','second','third','next','next one','show me the next one','previous','go back','compare','compare those two','compare the first two','details','tell me more','tell me more about the first one','show me something else','free tools only','show all matches']];
+const dict=new Map(read('pocketsphinx/model/en-us/cmudict-en-us.dict').split('\n').map(line=>[line.split(' ')[0],line.slice(line.indexOf(' ')+1).trim()]));
+dict.set('ai','EY AY');
+const groups=phrases.map(g=>[...g,...commands]);
+const words=[...new Set(groups.flat().join(' ').split(' '))].map(w=>{
+ if(!dict.get(w)) throw Error(w);
+ return [w,dict.get(w)];
+});
+writeFileSync(dest+'commands.js','self.graceWords='+JSON.stringify({words,groups})+';');

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { startVoice, options, type VoiceView } from '@/lib/grace-voice';
 import { confirmedFree, planCaution } from '@/lib/plan-evidence';
 import { Mic, Play, Pause, Square } from 'lucide-react';
 import Link from 'next/link';
@@ -39,6 +40,26 @@ const tasks = [
 ] as const;
 
 export function GraceHero() {
+  const endVoice=useRef<ReturnType<typeof startVoice> | null>(null);
+  const [conversation,setConversation]=useState<VoiceView|null>(null);
+  const [voiceNotice,setVoiceNotice]=useState('');
+  const panel=useRef<HTMLDivElement>(null);
+  useEffect(()=>()=>endVoice.current?.(),[]);
+  useEffect(()=>{
+    panel.current?.scrollIntoView({block:'start',behavior:'instant'});
+  },[conversation?.stage,conversation?.active,conversation?.compare]);
+  function begin(){
+    video.current?.pause();
+    stop();
+    clearMatches();
+    setAsking(false);
+    setVoiceNotice('');
+    endVoice.current=startVoice(setConversation,message=>{
+      endVoice.current=null;
+      setConversation(null);
+      setVoiceNotice(message);
+    });
+  }
   const video = useRef<HTMLVideoElement>(null);
   const mic = useRef<Dictation | null>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -152,6 +173,7 @@ export function GraceHero() {
   }
 
   async function greet() {
+    endVoice.current?.();
     const player = video.current;
     if (!player) return;
     stop();
@@ -183,10 +205,42 @@ export function GraceHero() {
         <h2 id="grace-title">Meet <em>Grace,</em> your personal AI guide.</h2>
         <p>Not sure where to start? Grace will help you find the right AI tool, one conversation at a time.</p>
         <div className="grace-options">
-          <button type="button" className="grace-mic" aria-expanded={asking} aria-controls="grace-ask"
-            onClick={() => { edit(""); setAsking(!asking); }}>{asking ? 'Close search' : 'Ask Grace'}</button>
+          {conversation
+            ? <button type="button" className="grace-mic" onClick={()=>endVoice.current?.('Voice stopped.')}>Stop voice</button>
+            : <button type="button" className="grace-mic" aria-describedby="voice-info" onClick={begin}><Mic aria-hidden size={18}/> Ask Grace</button>}
+          <button type="button" aria-expanded={asking} aria-controls="grace-ask"
+            onClick={() => {
+              if(conversation) edit(conversation.task); else edit("");
+              endVoice.current?.();
+              setVoiceNotice('');
+              setAsking(!asking);
+            }}>{asking ? 'Close search' : 'Type instead'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
+        <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Make a picture”. Speak after the tone when you see Listening.</p>
+        <div role="status">{voiceNotice}</div>
+        {conversation && <div className="grace-question" ref={panel} data-testid="voice-panel">
+          <p role="status" className="font-semibold">{conversation.state}</p>
+          <p>{conversation.caption}</p>
+          {conversation.task && <p className="mt-2">Your task · {conversation.task}</p>}
+          {conversation.stage===1 && <ul className="grace-options list-none p-0">
+            {options.map((label,i)=><li key={label} aria-current={conversation.option===i?'true':undefined}
+              className={conversation.option===i?'rounded-full px-3 py-2 bg-green text-white':'rounded-full px-3 py-2 border border-green'}>{label}</li>)}
+          </ul>}
+          {conversation.stage===2 && <>
+            <h3 className="mt-3 font-semibold">{conversation.free?'Free tools only':'All matches'} · {conversation.compare?'First two matches':(conversation.active+1)+' of '+conversation.hits.length}</h3>
+            <ul className="archive-shelf list-none" role="list">
+              {(conversation.compare?conversation.hits.slice(0,2):[conversation.hits[conversation.active]]).map(tool=>
+                <li key={tool.slug} className="archive-volume">
+                  <strong>{tool.name}</strong><p>{tool.tagline}</p>
+                  <p>{tool.pricing_summary || 'Price unconfirmed'}</p>
+                  <p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>
+                  <p>{planCaution(tool)}</p>
+                </li>)}
+            </ul>
+          </>}
+          <button type="button" className="btn-secondary mt-3" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
+        </div>}
         <div id="grace-ask" hidden={!asking}>
         <form className="discovery-search" role="search" autoComplete="off"
           onSubmit={event => {

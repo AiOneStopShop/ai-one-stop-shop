@@ -92,7 +92,11 @@ export default function PrivacyPage() {
 
               <h3 className="heading-3 mb-3 mt-6">Speaking with Grace</h3>
               <p>
-                Hearing the greeting does not turn on your microphone. On iPhone and iPad,
+                Hearing the greeting does not turn on your microphone. Ask Grace requests microphone access.
+                During a voice session, the microphone stays open between answers. Short spoken replies
+                are matched to a limited English vocabulary on your device. The site does not upload or save your audio.
+                Your device reads public tool details aloud. Stop voice ends the session.
+                Choose Type instead for a silent search. On iPhone and iPad,
                 Open keyboard focuses the text box. If you dictate, your device handles speech
                 according to your keyboard settings. On other devices, if you choose Speak,
                 your browser may send audio to its speech provider for transcription.

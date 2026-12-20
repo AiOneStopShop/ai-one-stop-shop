@@ -15,3 +15,11 @@ Review the [Apple Human Interface Guidelines](https://developer.apple.com/design
 Run tests/ios-layout.spec.ts and tests/grace-iphone.spec.ts with Playwright WebKit against a built preview, plus the accessibility, comparison, consent and Grace regression suites. Include a mobile viewport and touch support. The local sample directory can lack a second page. Check pagination against the populated preview separately.
 
 Record the build, device, iOS version, settings, steps and outcome. WebKit emulation cannot verify VoiceOver speech, hardware microphone access, the iOS keyboard or real safe-area geometry. Keep physical checks open until observed.
+
+## Voice preview
+
+Ask Grace starts an opt-in microphone session. Type instead opens the silent keyboard route. The voice prototype uses the system speech synthesizer and a locally loaded English command recognizer. The approved recorded greeting is separate. Allow the cue to finish before responding. Stop voice, page exit, two silent response windows and a failed audio setup should all release the microphone.
+
+Run scripts/voice-assets.mjs before starting a server if the normal npm prebuild or predev hooks have been skipped. The model assets and license notices are generated from the pinned package. No external recognition endpoint is required. Only the dedicated listener worker needs WebAssembly compilation. The binding wrappers are static closures, so JavaScript string evaluation stays disabled.
+
+Run tests/grace-voice.spec.ts as well as the iPhone suites. Scripted dialogue and model initialization checks cannot determine whether a person was understood. On device, check the four spoken choices, the free filter, matching active card, Next, Compare those two, Go back and Stop. Check permission denial and backgrounding. Note any phrase that changes the wrong selection. The model uses a fixed vocabulary and can misinterpret speech, especially in noise. Do not treat this pilot as general-purpose dictation or launch acceptance.

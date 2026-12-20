@@ -159,7 +159,8 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   requestHeaders.set('Content-Security-Policy', csp)
 
   const response = await continueRequest(request, requestHeaders)
-  response.headers.set('Content-Security-Policy', csp)
+  response.headers.set('Content-Security-Policy', request.nextUrl.pathname === '/grace-listener.js'
+    ? "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'" : csp)
   if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'grace') {
     response.headers.set('Content-Security-Policy-Report-Only', csp.replace("'unsafe-inline' ", ''))
   }

@@ -21,7 +21,7 @@ for (const [width,height] of [[320,568],[390,844],[844,390]]) {
     const decline=page.getByRole('button',{name:'No thanks'});
     await decline.tap();
     await expect(page.locator('.cookie-banner')).toBeHidden();
-    await page.getByRole('button',{name:'Ask Grace'}).tap();
+    await page.getByRole('button',{name:'Type instead'}).tap();
     await expect(page.locator('#home-search')).toHaveAttribute('enterkeyhint','search');
     await expect(page.locator('html')).toHaveCSS('scroll-behavior','auto');
     expect(await page.locator('meta[name=viewport]').getAttribute('content')).not.toMatch(/maximum-scale|user-scalable=no/);

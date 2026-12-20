@@ -14,7 +14,7 @@ test('Grace keeps dictated and typed drafts out of site requests', async ({ page
     Object.defineProperty(window, 'SpeechRecognition', { value: MockSpeech });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Ask Grace' }).click();
+  await page.getByRole('button', { name: 'Type instead' }).click();
   await page.getByRole('button', { name: 'Speak', exact: true }).click();
   const input = page.locator('#home-search');
   await expect(input).toHaveValue('draftcanary example');

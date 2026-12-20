@@ -21,7 +21,7 @@ for (const mode of ['iPhone','iPad desktop mode']) {
         }
       },mode!=='iPhone');
       await page.goto('/');
-      await page.getByRole('button',{name:'Ask Grace'}).tap();
+      await page.getByRole('button',{name:'Type instead'}).tap();
       await expect(page.getByRole('button',{name:'Speak',exact:true})).toHaveCount(0);
       const input=page.locator('#home-search');
       await page.getByRole('button',{name:'Open keyboard'}).tap();
@@ -33,7 +33,7 @@ for (const mode of ['iPhone','iPad desktop mode']) {
       await page.evaluate(()=>window.scrollTo(0,0));
       await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
       await page.getByText('Close search',{exact:true}).tap();
-      await page.getByRole('button',{name:'Ask Grace'}).tap();
+      await page.getByRole('button',{name:'Type instead'}).tap();
       await expect(input).toHaveValue('');
       expect(await page.evaluate(()=>sessionStorage.getItem('speech-access'))).toBeNull();
     } finally { await page.close(); }

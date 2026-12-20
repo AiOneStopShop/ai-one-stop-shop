@@ -1,3 +1,4 @@
+import { reviewedPlan } from '@/lib/plan-evidence';
 import { NextResponse } from 'next/server';
 import { fallbackTools } from '@/lib/fallback-data';
 import { supabase } from '@/lib/supabase';
@@ -24,7 +25,7 @@ export async function GET() {
   } else if (process.env.VERCEL_ENV !== 'production') {
     rows.push(...fallbackTools.filter(tool => tool.status === 'published'));
   }
-  return NextResponse.json(rows.map(({ slug, name, tagline, has_free_tier, pricing_summary, last_verified_at, platforms, features }) => ({
+  return NextResponse.json(rows.map(reviewedPlan).map(({ slug, name, tagline, has_free_tier, pricing_summary, last_verified_at, platforms, features }) => ({
     slug, name, pricing_summary, last_verified_at, platforms, features, tagline: tagline || '', has_free_tier: has_free_tier === true,
   })));
 }

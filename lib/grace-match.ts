@@ -1,3 +1,4 @@
+import { confirmedFree } from './plan-evidence';
 import { searchTools } from './search-tools';
 
 export type Listing = {
@@ -25,11 +26,7 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
   if (/[$€£]|\d+\s*(dollars?|usd)|\b(under|below|less than|at most)\s*\d/i.test(input))
     return {freeOnly, hits: [], note: 'I can’t verify a spending limit. Try a task and choose Free tools only.'};
   let task = input.replace(/\b(no cost|zero cost|free)\b/gi,' ').replace(/[?.!,]/g,' ').trim();
-  let pool = freeOnly ? items.filter(item => {
-    if (!item.has_free_tier) return false;
-    const terms = item.pricing_summary || '';
-    return !/trial/i.test(terms) || /\bfree (?:basic |starter )?(?:plan|tier|version)|\$0\b/i.test(terms);
-  }) : items;
+  let pool = freeOnly ? items.filter(confirmedFree) : items;
 
   // Only accept platforms explicitly listed by the catalog. "Mobile" alone is insufficient.
   for (const {pattern, platforms} of devices) {
@@ -53,13 +50,14 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
     task = task.replace(/\b(?:apple|voiceover|support|compatible)\b/gi, ' ');
   }
   if (reading) {
-    pool = pool.filter(item => readAloud.test([item.name, item.tagline, ...(item.features || [])].join(' ')))
+    const wantsReader = /\bread(?:ing)?[ -]aloud\b/i.test(task);
+    pool = pool.filter(item => (!wantsReader || readingFit(item) > 0 || /\breading aloud\b/i.test(item.tagline)) && readAloud.test([item.name, item.tagline, ...(item.features || [])].join(' ')))
       .sort((a,b) => readingFit(b) - readingFit(a));
     task = task.replace(readAloud, ' ');
   }
   task = task.replace(/\b(on|my|for|with|a|an|the|using|to|me|help|i|need|want|app|apps|tools?|ai)\b/gi,' ')
     .replace(/\s+/g,' ').trim();
-  if (!reading && !voiceOver && (!task || /^(something|anything|best)$/i.test(task)))
+  if (!reading && !voiceOver && (!task || /^(something|anything|best|beginner|beginners|easy|simple)$/i.test(task)))
     return {freeOnly, hits: [], note: 'What would you like to do? Try a task like writing an email.'};
   const hits = task ? searchTools(pool, {q: task, freeOnly, requireAll:true}) : pool;
   return {freeOnly, hits, note: hits.length ? '' : 'No confirmed matches. Try a shorter task or browse all tools.'};

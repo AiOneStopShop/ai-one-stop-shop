@@ -1,3 +1,4 @@
+import { reviewedPlan } from '@/lib/plan-evidence';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -61,7 +62,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
     .select('slug, name, tagline, pricing_summary, has_free_tier, last_verified_at')
     .eq('status', 'published')
     .in('slug', slugs);
-  const bySlug = new Map<string, GuideTool>(((data as GuideTool[] | null) || []).map((tool) => [tool.slug, tool]));
+  const bySlug = new Map<string, GuideTool>(((data as GuideTool[] | null) || []).map((tool) => [tool.slug, reviewedPlan(tool)]));
   const picks = guide.picks
     .map((pick) => ({ pick, tool: bySlug.get(pick.slug) }))
     .filter((entry): entry is { pick: typeof entry.pick; tool: GuideTool } =>

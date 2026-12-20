@@ -95,7 +95,7 @@ export function FacetPanel({ idPrefix, facets, categories, state, onChange }: Pr
             className="h-5 w-5 accent-[#1E3B2C] focus-ring"
           />
           <span className="flex-1 text-sm">Has a free tier</span>
-          {facets ? (
+          {facets && (state.free || state.price !== 'all') ? (
             <span className="text-xs tabular-nums text-soft" aria-label={`${facets.free} tools`}>{facets.free}</span>
           ) : null}
         </label>

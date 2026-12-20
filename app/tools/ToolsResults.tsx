@@ -1,3 +1,4 @@
+import { reviewedPlan, confirmedFree } from '@/lib/plan-evidence';
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { CompareCheckbox } from './CompareCheckbox';
@@ -62,7 +63,8 @@ export function ToolsResults({
       <>
       {correctionNote}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {tools.map((tool: any) => {
+        {tools.map((record: any) => {
+          const tool = reviewedPlan(record);
           const primaryCategory = tool.tool_categories?.find((tc: any) => tc.is_primary)?.categories;
 
           return (
@@ -95,7 +97,7 @@ export function ToolsResults({
                         {primaryCategory.name}
                       </span>
                     )}
-                    {tool.has_free_tier && (
+                    {confirmedFree(tool) && (
                       <span className="badge bg-leaf text-green border border-leaf-line text-xs">
                         Free tier
                       </span>

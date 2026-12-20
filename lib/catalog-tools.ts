@@ -40,6 +40,7 @@ const CATALOG_FIELDS = `
   source_url,
   platforms,
   is_sponsored,
+  created_at, updated_at, editorial_score, tags, logo_url,
   status,
   tool_categories(
     is_primary,

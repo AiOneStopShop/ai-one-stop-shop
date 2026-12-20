@@ -5,7 +5,7 @@ import { isAffiliateLive } from '@/lib/site-config';
 import { CatalogPager } from '@/components/CatalogPager';
 import { generateItemListSchema, generateBreadcrumbSchema, safeJsonLd } from '@/lib/json-ld';
 import { getActiveAffiliateGoSlugs } from '@/lib/affiliate-links';
-import { getCategories, getPublishedSuggestionPool, getSearchFacets, searchPublishedCatalog } from '@/lib/search-catalog';
+import { planFilteredDirectory, getCategories, getPublishedSuggestionPool, getSearchFacets, searchPublishedCatalog } from '@/lib/search-catalog';
 import { parsePlatform, parseToolSort, PLATFORM_LABELS, PRICING_LABELS } from '@/lib/search-facets';
 import { sanitizeSearchQuery, suggestDidYouMean } from '@/lib/search-tools';
 import { CATALOG_PAGE_SIZE, parsePage } from '@/lib/taxonomy';
@@ -27,8 +27,8 @@ export default async function CatalogListing(props: {
   const platform = parsePlatform(searchParams.platform);
   const exact = searchParams.exact === '1';
 
-  const [catalog, categories, publishedPool, affiliates, facets] = await Promise.all([
-    searchPublishedCatalog({
+  const useReviewedPlans = free || price !== 'all' || sort === 'free';
+  const options = {
       q: query,
       exact,
       platform,
@@ -38,12 +38,16 @@ export default async function CatalogListing(props: {
       sort,
       limit: CATALOG_PAGE_SIZE,
       offset: (page - 1) * CATALOG_PAGE_SIZE,
-    }),
+  };
+  const [catalog, categories, publishedPool, affiliates, originalFacets] = await Promise.all([
+    useReviewedPlans ? planFilteredDirectory(options) : searchPublishedCatalog(options),
     getCategories(),
     getPublishedSuggestionPool(),
     getActiveAffiliateGoSlugs(),
-    getSearchFacets({ q: query, exact, category, price, freeOnly: free, platform }),
+    useReviewedPlans ? null : getSearchFacets({ q: query, exact, category, price, freeOnly: free, platform }),
   ]);
+
+  const facets = 'facets' in catalog ? catalog.facets(categories) : originalFacets;
 
   if (props.numbered && page > 1 && catalog.total <= (page - 1) * CATALOG_PAGE_SIZE) notFound();
 

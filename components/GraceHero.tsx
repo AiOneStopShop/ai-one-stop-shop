@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { confirmedFree, planCaution } from '@/lib/plan-evidence';
 import { Mic, Play, Pause, Square } from 'lucide-react';
 import Link from 'next/link';
 
@@ -243,10 +244,10 @@ export function GraceHero() {
             <ul className="list-none p-0">
               {results.slice(0, visible).map(tool => <li key={tool.slug} className="py-3 border-b">
                 <Link prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
-                {tool.has_free_tier && <span className="ml-2 text-sm">Free plan</span>}
+                {confirmedFree(tool) && <span className="ml-2 text-sm">Free plan</span>}
                 <p className="text-base"><strong>Why it fits</strong> · {tool.tagline || tool.name}</p>
-                <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
-                <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {tool.has_free_tier ? 'Check which features the free plan includes.' : 'No free plan confirmed.'}</p>
+                <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.pricing_summary && tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
+                <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {planCaution(tool)}</p>
               </li>)}
             </ul>
             <div className="grace-options">

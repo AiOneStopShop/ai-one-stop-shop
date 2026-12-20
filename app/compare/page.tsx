@@ -1,3 +1,4 @@
+import { confirmedFree, reviewedPlan, planCaution } from '@/lib/plan-evidence';
 import { PageJsonLd } from '@/components/PageJsonLd';
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -63,11 +64,12 @@ export default async function ComparePage(props: {
   const availableTools = await getPublishedToolNames();
 
   const toolSlugs = knownSlugsInOrder(requestedSlugs, availableTools);
-  const [tools, affiliates] = await Promise.all([
+  const [records, affiliates] = await Promise.all([
     toolSlugs.length > 0 ? getToolsForComparison(toolSlugs) : Promise.resolve([]),
     getActiveAffiliateGoSlugs(),
   ]);
 
+  const tools = records.map((tool:any) => reviewedPlan(tool));
   const hasPaidLinks = tools.some((t: any) => toolHasAffiliate(affiliates, t.slug));
 
   if (tools.length < 2) {
@@ -154,15 +156,18 @@ export default async function ComparePage(props: {
                   </th>
                   {tools.map((tool: any) => (
                     <td key={tool.id} className="p-4 border-b border-l border-line align-top">
-                      {tool.pricing_model === 'free' ? 'Free' : tool.has_free_tier ? (
-                        <>
-                          <strong className="block">Free tier available</strong>
-                          {tool.pricing_summary && <span>Paid pricing: {tool.pricing_summary}</span>}
-                          <span className="block text-sm">Check free limits with the provider.</span>
-                        </>
-                      ) : tool.pricing_summary || 'See website'}
+                      {confirmedFree(tool) && <strong className="block">Free tier available</strong>}
+                      {tool.pricing_summary || 'Price not listed'}
+                      <span className="block text-sm mt-2">{planCaution(tool)}</span>
+                      {tool.source_url && /^https:\/\//i.test(tool.source_url) && <a className="block underline mt-2" href={tool.source_url}>Check {tool.name} terms</a>}
                     </td>
                   ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="text-left p-4 border-b border-line align-top">Platforms</th>
+                  {tools.map((tool:any) => <td key={tool.id} className="p-4 border-b border-l border-line align-top">
+                    {tool.platforms?.join(', ') || 'Not confirmed'}
+                  </td>)}
                 </tr>
 
                 <tr>
@@ -214,21 +219,11 @@ export default async function ComparePage(props: {
 
                 <tr>
                   <th scope="row" className="text-left p-4 border-b border-line font-semibold text-soft align-top">
-                    Info last checked
+                    Price last checked
                   </th>
                   {tools.map((tool: any) => (
                     <td key={tool.id} className="p-4 border-b border-l border-line align-top">
-                      {tool.updated_at ? new Date(tool.updated_at).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        timeZone: 'UTC'
-                      }) : tool.created_at ? new Date(tool.created_at).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        timeZone: 'UTC'
-                      }) : 'Date not available'}
+                      {tool.pricing_summary && tool.last_verified_at ? new Date(tool.last_verified_at).toLocaleDateString('en-US', {timeZone:'UTC',year:'numeric',month:'short',day:'numeric'}) : 'Not verified'}
                     </td>
                   ))}
                 </tr>

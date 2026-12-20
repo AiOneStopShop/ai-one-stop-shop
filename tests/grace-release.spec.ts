@@ -4,9 +4,9 @@ import { generateToolSchema } from '../lib/json-ld';
 import type { Tool } from '../types/database';
 
 const tools = [
-  {slug:'a',name:'Letter',tagline:'Beginner email writing',has_free_tier:true},
+  {slug:'a',name:'Letter',tagline:'Beginner email writing',has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-01'},
   {slug:'b',name:'Desk',tagline:'Email writing',has_free_tier:false},
-  {slug:'c',name:'Reader',tagline:'Reading aloud with highlighting',has_free_tier:true},
+  {slug:'c',name:'Reader',tagline:'Reading aloud with highlighting',has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-01'},
   {slug:'d',name:'Art',tagline:'Image generation',has_free_tier:false},
 ];
 for (const [q,free,want] of [

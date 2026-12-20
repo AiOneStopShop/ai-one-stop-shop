@@ -1,3 +1,5 @@
+import { getPublishedCatalogTools } from '@/lib/catalog-tools';
+import { confirmedFree, reviewedPlan } from '@/lib/plan-evidence';
 import { fallbackTools } from '@/lib/fallback-data';
 import { sanitizeSearchQuery, searchTools } from '@/lib/search-tools';
 import { supabase } from '@/lib/supabase';
@@ -148,6 +150,30 @@ async function searchPublishedInMemory(options: CatalogSearchOptions) {
     total: sorted.length,
     publishedCount: source.length,
     suggestionPool: source.map((tool: any) => ({ id: tool.id, slug: tool.slug, name: tool.name, tagline: tool.tagline })),
+  };
+}
+
+// Filter updated plan evidence before pagination so a page never loses cards after slicing.
+export async function planFilteredDirectory(options: CatalogSearchOptions) {
+  const rows = (await getPublishedCatalogTools()).map(item => {
+    const tool = reviewedPlan(item);
+    return {...tool,has_free_tier:confirmedFree(tool)};
+  });
+  const query = sanitizeSearchQuery(options.q);
+  const pool = query ? searchTools(rows,{q:query}) : rows;
+  const category = normalizeCategorySlug(options.category) || 'all';
+  const price = options.price || 'all';
+  const free = Boolean(options.freeOnly);
+  const platform = options.platform || 'all';
+  const matches = searchTools(pool,{category,price,freeOnly:free})
+    .filter(t => platform==='all' || t.platforms?.some(value=>platformGroup(value)===platform));
+  const offset = Math.max(0, options.offset || 0);
+  const sorted = sortCatalog(matches, options.sort, Boolean(query));
+  return {
+    tools:sorted.slice(offset,offset+CATALOG_PAGE_SIZE).map(toListTool),
+    total:sorted.length,
+    facets:(categories: Array<{slug:string;name:string}>) =>
+      computeFacets(pool,{category,price,free,platform},categories),
   };
 }
 

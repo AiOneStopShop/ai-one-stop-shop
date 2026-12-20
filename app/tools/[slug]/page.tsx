@@ -1,3 +1,4 @@
+import { reviewedPlan, confirmedFree, planCaution } from '@/lib/plan-evidence';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -37,7 +38,7 @@ async function getTool(slug: string) {
     .eq('status', 'published')
     .single();
 
-  if (data) return data;
+  if (data) return reviewedPlan(data);
 
   // Preview-only sample listings for the accessibility category. Never on production.
   if (slug.startsWith(A11Y_FIXTURE_SLUG_PREFIX) && isA11yPreviewFixtureEnabled()) {
@@ -248,7 +249,7 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                       </p>
                     )}
                     
-                    {tool.has_free_tier === true && (
+                    {confirmedFree(tool) && (
                       inA11yCategory ? (
                         <span className="pill-neutral mb-4 whitespace-nowrap">
                           {tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}
@@ -260,13 +261,14 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                       )
                     )}
 
+                    <p className="text-sm mb-4">{planCaution(tool)}</p>
                     {tool.pricing_model && (
                       <p className="text-sm text-soft mb-4">
                         {(() => { const m = tool.pricing_model.replace(/-/g, ' '); return m.charAt(0).toUpperCase() + m.slice(1); })()} pricing
                       </p>
                     )}
 
-                    {tool.last_verified_at && (
+                    {tool.last_verified_at && tool.pricing_summary && (
                       <p className="text-xs text-soft mb-6">
                         Price checked {new Date(tool.last_verified_at).toLocaleDateString('en-US', { 
                           month: 'short', 

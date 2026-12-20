@@ -1,10 +1,11 @@
 export const SITE_NAME = 'AI One Stop Shop';
-export const DEFAULT_SITE_URL = 'https://aionestop.shop';
+export const DEFAULT_SITE_URL = 'https://www.aionestop.shop';
 export const CANONICAL_HOSTS = ['aionestop.shop', 'www.aionestop.shop'] as const;
 export const CRON_CLEANUP_PATH = '/api/cron/cleanup-clicks';
 
 export function getSiteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
+  return !configured || configured === 'https://aionestop.shop' ? DEFAULT_SITE_URL : configured;
 }
 
 /**

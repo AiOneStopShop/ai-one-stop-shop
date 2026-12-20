@@ -1,8 +1,4 @@
-const DEFAULT_SITE_URL = 'https://aionestop.shop';
-
-function getSiteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL;
-}
+import { getSiteUrl } from './site-config';
 
 export type PublicTool = {
   name: string;

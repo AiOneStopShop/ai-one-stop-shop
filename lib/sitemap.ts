@@ -48,7 +48,7 @@ export type SitemapCategoryRow = { slug?: unknown; updated_at?: unknown };
 
 export function sitemapBaseUrl(envValue: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
   const trimmed = (envValue || '').trim().replace(/\/+$/, '');
-  return trimmed || DEFAULT_SITEMAP_BASE_URL;
+  return !trimmed || trimmed === 'https://aionestop.shop' ? DEFAULT_SITEMAP_BASE_URL : trimmed;
 }
 
 /** A Date that is safe to hand to Next (never "Invalid Date"). */

@@ -101,3 +101,7 @@ test('audience guides are listed in the sitemap', () => {
   ]) expect(urls).toContain(`${BASE}/guides/${slug}`);
   expect(urls.some((u) => /monica|musicgpt|chatllm/i.test(u))).toBe(false);
 });
+
+test('directory canonical and sitemap default to the public www origin',()=>{
+  expect(sitemapBaseUrl('https://aionestop.shop/')).toBe(BASE);
+});

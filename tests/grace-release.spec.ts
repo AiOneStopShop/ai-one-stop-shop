@@ -111,3 +111,13 @@ test('denying speech leaves the keyboard usable',async({page})=>{
   await page.locator('#home-search').press('Enter');
   await expect(page.getByText('Do you need a free tool?')).toBeVisible();
 });
+
+test('readers precede voice synthesis and trial-only offers stay out of free matches',()=>{
+  const items = [
+    {...tools[0],name:'Audio',tagline:'Text-to-speech API'},
+    {...tools[0],name:'Reader',tagline:'Read-aloud for documents'},
+    {...tools[0],name:'Writer',pricing_summary:'Free trial for 7 days'},
+  ];
+  expect(graceMatch(items,'reading aloud',false).hits[0].name).toBe('Reader');
+  expect(graceMatch(items,'email',true).hits).toEqual([]);
+});

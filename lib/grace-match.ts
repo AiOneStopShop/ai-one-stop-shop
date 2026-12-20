@@ -15,9 +15,18 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
   if (!q || /^(ai|help|something|anything|tools?|best|free|apps?)[ ?.]*$/i.test(q))
     return {freeOnly, hits: [], note: 'What would you like to do? Try a task like writing an email.'};
   const readAloud = /\b(read(?:ing)?[ -]aloud|text[ -]to[ -]speech)\b/i;
-  const pool = readAloud.test(q) ? items.filter(item =>
-    readAloud.test([item.name, item.tagline, ...(item.features || [])].join(' ')) &&
-    (!freeOnly || item.has_free_tier)) : items;
+  const eligible = freeOnly ? items.filter(item => {
+    if (!item.has_free_tier) return false;
+    const terms = item.pricing_summary || '';
+    return !/trial/i.test(terms) || /\bfree (?:basic |starter )?(?:plan|tier|version)|\$0\b/i.test(terms);
+  }) : items;
+  const readingFit = (item: Listing) => {
+    const text = item.name + ' ' + item.tagline;
+    if (/read[ -]aloud|reader|listen(?:er)? for (documents|pdfs)/i.test(text)) return 2;
+    return /web pages|books|documents|reading/i.test(text) ? 1 : 0;
+  };
+  const pool = readAloud.test(q) ? eligible.filter(item =>
+    readAloud.test([item.name, item.tagline, ...(item.features || [])].join(' '))).sort((a,b) => readingFit(b) - readingFit(a)) : eligible;
   const task = q.replace(readAloud, '').replace(/[?.!]+$/, '').trim();
   const hits = readAloud.test(q) && /^(free)?$/i.test(task) ? pool :
     searchTools(pool, {q: task, freeOnly, requireAll:true});

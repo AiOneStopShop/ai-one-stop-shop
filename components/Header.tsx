@@ -55,15 +55,15 @@ export function Header() {
             {/* Compact homepage navigation; preserve full navigation on every other route. */}
             {isHome ? (
               <>
-                <nav className="hidden md:flex items-center gap-5 font-semibold text-[#113E33]" aria-label="Main navigation">
+                <nav className="hidden lg:flex items-center gap-5 font-semibold text-[#113E33]" aria-label="Main navigation">
                   <Link href="/tools" className="inline-flex items-center min-h-[44px] hover:underline focus-ring">Explore</Link>
                   <Link href="/guides" className="inline-flex items-center min-h-[44px] hover:underline focus-ring">Guides</Link>
                   <Link href="/compare" className="inline-flex items-center min-h-[44px] hover:underline focus-ring">Compare</Link>
                 </nav>
-                <Link href="/#finder" className="hidden md:inline-flex items-center min-h-[44px] px-5 rounded-full border border-[#113E33] font-bold text-[#113E33] hover:bg-[#E9EFE4] focus-ring">Find my tools</Link>
+                <Link href="/#finder" className="hidden lg:inline-flex items-center min-h-[44px] px-5 rounded-full border border-[#113E33] font-bold text-[#113E33] hover:bg-[#E9EFE4] focus-ring">Find my tools</Link>
               </>
             ) : (
-            <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+            <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
               <Link 
                 href="/tools" 
                 className="text-ink hover:bg-cream-2 transition-colors focus-ring rounded-full px-3 py-2 inline-flex items-center min-h-[44px]"
@@ -119,7 +119,7 @@ export function Header() {
             <button
               ref={menuButtonRef}
               type="button"
-              className="md:hidden p-2 focus-ring rounded-lg"
+              className="lg:hidden min-h-11 min-w-11 grid place-items-center p-2 focus-ring rounded-lg"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileMenuOpen}
@@ -138,7 +138,7 @@ export function Header() {
         {mobileMenuOpen && (
           <nav 
             id="mobile-menu"
-            className="md:hidden border-t border-line bg-cream"
+            className="lg:hidden border-t border-line bg-cream"
             aria-label="Mobile navigation"
           >
             <div className="container-max py-4 flex flex-col gap-4">

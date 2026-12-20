@@ -204,7 +204,7 @@ export function GraceHero() {
             Type your question or tap the microphone on your keyboard to dictate. Review your words before tapping Search.
           </p>}
           <div className="flex flex-wrap gap-2 mt-2">
-            <input id="home-search" type="search" required maxLength={100} autoComplete="off"
+            <input id="home-search" type="search" inputMode="search" enterKeyHint="search" required maxLength={100} autoComplete="off"
               spellCheck={false} autoCorrect="off" value={query} onChange={event => edit(event.target.value)}
               className="min-w-0 flex-1 rounded-xl border border-green px-3 py-3 text-base"
               placeholder="Try “plan a lesson”" aria-describedby={keyboardMic ? 'grace-dictation grace-privacy' : 'grace-privacy'} />
@@ -216,7 +216,7 @@ export function GraceHero() {
           </p>
         </form>
         <div className="grace-options">
-          {keyboardMic && <button type="button" className="grace-mic" aria-describedby="grace-dictation"
+          {keyboardMic && <button type="button" aria-controls="home-search" className="grace-mic" aria-describedby="grace-dictation"
             onClick={() => {
               video.current?.pause();
               document.getElementById('home-search')?.focus();
@@ -241,8 +241,8 @@ export function GraceHero() {
               {results.length} {onlyFree ? 'free ' : ''}{results.length === 1 ? 'match' : 'matches'}
             </h3>
 
-            <ul className="list-none p-0">
-              {results.slice(0, visible).map(tool => <li key={tool.slug} className="py-3 border-b">
+            <ul className="archive-shelf list-none" role="list">
+              {results.slice(0, visible).map(tool => <li key={tool.slug} className="archive-volume">
                 <Link prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
                 {confirmedFree(tool) && <span className="ml-2 text-sm">Free plan</span>}
                 <p className="text-base"><strong>Why it fits</strong> · {tool.tagline || tool.name}</p>
@@ -266,7 +266,7 @@ export function GraceHero() {
             <li><Link href="/guides/where-should-a-real-estate-agent-start-with-ai">Tools for real estate agents</Link></li>
           </ul>
         </details>
-        <div role="status">{status}</div>
+        <div role="status" aria-atomic="true">{status}</div>
       </div>
     </section>
   );

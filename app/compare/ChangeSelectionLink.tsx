@@ -8,9 +8,9 @@ export function ChangeSelectionLink() {
       onClick={(event) => {
         event.preventDefault();
         const selector = document.getElementById('compare-selector');
-        selector?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        selector?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
         const firstControl = selector?.querySelector<HTMLElement>('select, button, a, [tabindex]');
-        firstControl?.focus();
+        firstControl?.focus({ preventScroll: true });
       }}
     >
       Change selection

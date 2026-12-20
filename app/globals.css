@@ -416,3 +416,59 @@ a.card * {
     transition: none;
   }
 }
+
+/* Safari keeps the page inside the safe area with the default viewport.
+   Fixed controls and open menus must also fit the visible height. */
+.cookie-banner {
+  max-height: 48vh;
+  max-height: 48dvh;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+#mobile-menu {
+  max-height: calc(100vh - 6rem - var(--cookie-banner-height, 0px));
+  max-height: max(88px, calc(100dvh - 6rem - var(--cookie-banner-height, 0px)));
+  overflow-y: auto;
+  scroll-padding-block: .5rem;
+}
+#mobile-menu a { min-height: 44px; display: flex; align-items: center; }
+@media (pointer: coarse) {
+  .sticky-compare-btn {
+    right: max(1rem, env(safe-area-inset-right, 0px));
+    bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+  :is(button, select, textarea, input:not([type=checkbox],[type=radio],[type=hidden],[type=range]), summary) {
+    min-height: 44px;
+  }
+  button { min-width: 44px; }
+  :is(input, select, textarea):not([type=checkbox],[type=radio],[type=range]) {
+    font-size: max(16px, 1rem);
+  }
+  .grace-options button, .cookie-banner button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .grace .discovery-search input { flex-basis: 11rem; }
+  .grace :is(h2,h3,input) { scroll-margin-block: .75rem; }
+  [data-tool-search-input] ~ [role=listbox] { max-height: 45dvh; }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  header.sticky { position: relative; }
+  html { scroll-padding-top: .5rem; }
+}
+
+/* Let enlarged labels reflow inside narrow columns without disabling zoom. */
+@media (max-width: 60rem) {
+  body { overflow-wrap: anywhere; }
+  header > div > div > a { min-width: 0; }
+  header a[aria-label="AI One Stop Shop - Home"] span { white-space: normal; }
+  header a[aria-label="AI One Stop Shop - Home"] > span { min-width: 0; }
+  header button[aria-controls="mobile-menu"] { flex-shrink: 0; }
+  :is(main,footer) :is(fieldset,legend,select,form,.flex > *, .grid > *) { min-width: 0; }
+  :is(main,footer) :is(select,legend,textarea,button) { max-width: 100%; }
+  main .card { overflow-wrap: anywhere; }
+  main :is(.btn-primary,.btn-secondary) { white-space: normal; }
+  main .flex.justify-between { flex-wrap: wrap; }
+}
+@media (max-width: 30rem) {
+  .container-max { padding-inline: 16px; }
+  main .card:not(.\!p-0) { padding-inline: 16px !important; }
+  .discovery-wrap { width: calc(100% - 32px); }
+}

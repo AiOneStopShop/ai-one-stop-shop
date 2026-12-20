@@ -172,7 +172,7 @@ export function CookieConsent() {
               )}
             </p>
           </div>
-          <div className="flex flex-row gap-2 shrink-0" role="group" aria-labelledby="cookie-banner-heading">
+          <div className="flex flex-row flex-wrap gap-2 sm:max-w-[45%] shrink-0" role="group" aria-labelledby="cookie-banner-heading">
             <button
               type="button"
               onClick={() => choose('declined')}

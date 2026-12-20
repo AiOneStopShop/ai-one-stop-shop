@@ -168,3 +168,25 @@ test('keyboard users can revise the task before making a budget choice',async({p
   await expect(page.locator('#home-search')).toHaveValue('Read aloud on my iPhone');
   await expect(page.getByText('Do you need a free tool?')).toHaveCount(0);
 });
+
+for (const width of [320,390,1280]) test('library results fit and respect reduced motion at '+width,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
+  await page.route('**/api/grace/catalog',route=>route.fulfill({json:[tools[0]]}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await page.locator('#home-search').fill('email');
+  await page.locator('#home-search').press('Enter');
+  await page.getByText('Free tools only',{exact:true}).click();
+  const volume=page.locator('.archive-volume').first();
+  await expect(volume).toBeVisible();
+  await expect(volume).toHaveCSS('animation-name','none');
+  const link=volume.getByRole('link',{name:'Letter'});
+  await link.focus();
+  await expect(link).toBeFocused();
+  await expect(volume).toHaveCSS('transform','none');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect(volume).toHaveCSS('animation-name','archive-arrive');
+});

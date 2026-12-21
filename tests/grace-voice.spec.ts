@@ -123,6 +123,13 @@ test('voice follow-ups preserve both tools and saving requires confirmation',asy
   expect(lines).toContain('Alpha. I can’t confirm iPhone support');
   expect(lines).toContain('Bravo. The listing includes iPhone support');
   await expect(panel.locator('li')).toHaveCount(2);
+  const current=panel.locator('.archive-volume[aria-current=true]');
+  await page.setViewportSize({width:320,height:568});
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await expect(current).toBeInViewport();
+  await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+  await page.setViewportSize({width:844,height:390});
+  await expect(current).toBeInViewport();
   await answer('go back');
   await answer('save this tool');
   await expect(panel.getByRole('alert')).toContainText('Save Bravo');

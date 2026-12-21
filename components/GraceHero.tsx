@@ -46,10 +46,41 @@ export function GraceHero() {
   const [conversation,setConversation]=useState<VoiceView|null>(null);
   const [voiceNotice,setVoiceNotice]=useState('');
   const panel=useRef<HTMLDivElement>(null);
+  const voiceOpen=conversation!==null;
   useEffect(()=>()=>endVoice.current?.(),[]);
   useEffect(()=>{
     panel.current?.scrollIntoView({block:'start',behavior:'instant'});
   },[conversation?.stage,conversation?.active,conversation?.compare]);
+  useEffect(()=>{
+    const room=panel.current;
+    if(!room)return;
+    const guide=room.querySelector<HTMLElement>('.voice-guide');
+    if(!guide)return;
+    // Follow layout changes without fighting manual scrolling or Safari toolbar motion.
+    let width=room.offsetWidth, font=getComputedStyle(document.documentElement).fontSize;
+    let frame=0;
+    const observer=new ResizeObserver(()=>{
+      const nextFont=getComputedStyle(document.documentElement).fontSize;
+      if(width===room.offsetWidth && font===nextFont)return;
+      width=room.offsetWidth;
+      font=nextFont;
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const target=room.querySelector('.grace-options [aria-current=true], .archive-volume[aria-current=true]')
+          ?? room.querySelector('.archive-volume');
+        if(!target)return;
+        const style=getComputedStyle(guide);
+        const inset=style.position==='sticky'?(parseFloat(style.top)||0)+guide.offsetHeight
+          :parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
+        const top=target.getBoundingClientRect().top;
+        if(top<inset || top>window.innerHeight-96)
+          window.scrollBy({top:top-inset-12,behavior:'instant'});
+      });
+    });
+    observer.observe(room);
+    observer.observe(guide);
+    return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
+  },[voiceOpen]);
   function begin(){
     video.current?.pause();
     stop();

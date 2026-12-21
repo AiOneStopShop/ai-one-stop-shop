@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_CATALOG_REVIEW: process.env.VERCEL_ENV === 'preview' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'redesign/discovery-studio' ? '1' : '0',
+  },
   poweredByHeader: false,
   // Ensure metadata is in <head> for crawlers/bots (Next 15 streams metadata by default)
   htmlLimitedBots: /.*/,

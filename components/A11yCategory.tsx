@@ -26,10 +26,12 @@ export function A11yPreviewBanner() {
   return (
     <p
       role="note"
-      className="mb-4 md:mb-6 rounded-xl px-4 py-2 md:py-3 font-medium"
+      className="mb-2 md:mb-6 rounded-xl px-4 py-2 md:py-3 font-medium"
       style={{ backgroundColor: '#F4EAD6', color: '#22201B', border: '1px solid #B8360F' }}
     >
-      Preview only: sample listings, not real tools
+      {process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1'
+        ? 'Preview only. These listings are under review. We checked documentation, not the products in use.'
+        : 'Preview only: sample listings, not real tools'}
     </p>
   );
 }
@@ -37,7 +39,7 @@ export function A11yPreviewBanner() {
 /** Page lines and camera safety lines at the top of the category page. */
 export function A11yCategoryNotes() {
   return (
-    <section aria-labelledby="a11y-notes-heading" className="note mb-6 md:mb-8 !p-4 md:!p-6">
+    <section aria-labelledby="a11y-notes-heading" className="note mb-3 md:mb-8 !p-3 md:!p-6">
       <h2 id="a11y-notes-heading" className="heading-3 mb-3">About this category</h2>
       <p className="mb-2">{A11Y_OVERLAY_LINE}</p>
       <p className="mb-4">{A11Y_STANDARD_LINE}</p>
@@ -162,9 +164,9 @@ export function A11yNeedNav({ filters, sort }: { filters: A11yFilters; sort: str
   const card = 'card block min-h-11 h-full focus-ring hover:border-green aria-[current=true]:border-green aria-[current=true]:border-2 !px-3 !py-2 md:!p-6';
   const needCard = 'card relative min-h-11 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-green hover:border-green has-[[aria-current=true]]:border-green has-[[aria-current=true]]:border-2 !px-3 !py-2 md:!p-6';
   return (
-    <nav aria-labelledby="a11y-needs-heading" className="mb-6 md:mb-8">
+    <nav aria-labelledby="a11y-needs-heading" className="mb-3 md:mb-8">
       <h2 id="a11y-needs-heading" className="heading-3 mb-3">Browse by need</h2>
-      <ul className="grid grid-cols-2 gap-3 md:gap-3 md:grid-cols-2 lg:grid-cols-3 list-none p-0">
+      <ul className="grid grid-cols-2 gap-2 md:gap-3 md:grid-cols-2 lg:grid-cols-3 list-none p-0">
         <li className="flex">
           <Link
             href={needHref(filters, null, sort)}

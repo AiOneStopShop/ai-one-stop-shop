@@ -1,10 +1,12 @@
+import { taxonomyFallbackCategories } from './taxonomy-fallback';
 import { createClient } from '@supabase/supabase-js';
 import { fallbackTools, fallbackCategories, fallbackToolCategories } from './fallback-data';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
-const isBuildTime = !supabaseUrl || !supabaseAnonKey;
+const isolated = process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1';
+const isBuildTime = isolated || !supabaseUrl || !supabaseAnonKey;
 
 // Create a real client if env vars are available, otherwise a mock for build time
 const client = isBuildTime
@@ -22,7 +24,7 @@ const mockSupabase = {
         data = fallbackTools || [];
         count = data.length;
       } else if (table === 'categories') {
-        data = fallbackCategories || [];
+        data = isolated ? taxonomyFallbackCategories() : fallbackCategories || [];
         count = data.length;
       }
 
@@ -58,6 +60,7 @@ export const supabase = isBuildTime ? (mockSupabase as any) : client;
 
 // Server-side client with service role (use sparingly, only for admin operations)
 export function getServiceSupabase() {
+  if (isolated) throw new Error('Catalog review has no write access');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey) {
     throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');

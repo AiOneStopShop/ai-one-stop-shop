@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { Menu, X } from 'lucide-react';
 
 export function Header() {
+  const isHome = usePathname() === '/';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -30,26 +32,37 @@ export function Header() {
         </a>
       </nav>
       
-      <header className="sticky top-0 z-40 bg-cream border-b border-line">
+      <header className={`sticky top-0 z-40 border-b ${isHome ? "bg-[#FAF9F1] border-[#CCD8C9]" : "bg-cream border-line"}`}>
         <div className="container-max">
-          <div className="flex items-center justify-between min-h-[68px]">
+          <div className={`flex items-center justify-between gap-3 ${isHome ? "min-h-[72px] md:min-h-[80px]" : "min-h-[68px]"}`}>
             {/* Logo */}
             <Link 
               href="/" 
               className="flex items-center focus-ring rounded-lg px-2 py-1"
               aria-label="AI One Stop Shop - Home"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo-header.svg"
-                alt="AI One Stop Shop"
-                width={238}
-                height={40}
-                className="h-8 w-auto md:h-10"
-              />
+              {isHome ? (
+                <span className="flex items-center gap-2 text-[#113E33] font-bold whitespace-nowrap" style={{ fontFamily: 'Georgia, serif' }}>
+                  <span className="grid place-items-center rounded-full w-9 h-9 bg-[#113E33] text-[#F7D583] text-2xl" aria-hidden="true">✦</span>
+                  <span className="text-[1.05rem] sm:text-xl tracking-tight">AI One Stop <span className="text-[#BD472B]">Shop</span></span>
+                </span>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/logo-header.svg" alt="AI One Stop Shop" width={238} height={40} className="h-8 w-auto md:h-10" />
+              )}
             </Link>
 
-            {/* Desktop Navigation */}
+            {/* Compact homepage navigation; preserve full navigation on every other route. */}
+            {isHome ? (
+              <>
+                <nav className="hidden md:flex items-center gap-5 font-semibold text-[#113E33]" aria-label="Main navigation">
+                  <Link href="/tools" className="inline-flex items-center min-h-[44px] hover:underline focus-ring">Explore</Link>
+                  <Link href="/guides" className="inline-flex items-center min-h-[44px] hover:underline focus-ring">Guides</Link>
+                  <Link href="/compare" className="inline-flex items-center min-h-[44px] hover:underline focus-ring">Compare</Link>
+                </nav>
+                <Link href="/#finder" className="hidden md:inline-flex items-center min-h-[44px] px-5 rounded-full border border-[#113E33] font-bold text-[#113E33] hover:bg-[#E9EFE4] focus-ring">Find my tools</Link>
+              </>
+            ) : (
             <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
               <Link 
                 href="/tools" 
@@ -100,6 +113,7 @@ export function Header() {
                 About
               </Link>
             </nav>
+            )}
 
             {/* Mobile Menu Button */}
             <button

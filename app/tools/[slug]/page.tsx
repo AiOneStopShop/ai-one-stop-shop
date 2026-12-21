@@ -2,13 +2,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { PUBLIC_TOOL_COLUMNS } from '@/lib/tool-columns';
+import { rethrowQueryFailure, toolFromQuery } from '@/lib/public-cache';
+import { resolveToolPage } from '@/lib/tool-lookup';
 import type { Tool, Category } from '@/types/database';
 import { generateToolSchema, generateBreadcrumbSchema, safeJsonLd } from '@/lib/json-ld';
 import { isToolSponsored } from '@/lib/sponsor-placements';
 import { SponsoredLabel } from '@/components/SponsoredLabel';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { OrangeSwoosh } from '@/components/OrangeSwoosh';
-import { getPublishedCatalogTools } from '@/lib/catalog-tools';
+import { getPublishedCatalogTools, publishedFallbackTools } from '@/lib/catalog-tools';
 import { A11yListingNotes, A11yPreviewBanner, A11yReportBlock, A11ySafetyNote } from '@/components/A11yCategory';
 import { getA11yNotesForTool } from '@/lib/a11y-notes';
 import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
@@ -24,40 +26,60 @@ export async function generateStaticParams() {
 
 
 async function getTool(slug: string) {
-  const { data } = await supabase
-    .from('tools')
-    .select(`
-      ${PUBLIC_TOOL_COLUMNS},
-      tool_categories(
-        is_primary,
-        categories(*)
-      )
-    `)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .single();
-
-  if (data) return data;
-
-  // Preview-only sample listings for the accessibility category. Never on production.
-  if (slug.startsWith(A11Y_FIXTURE_SLUG_PREFIX) && isA11yPreviewFixtureEnabled()) {
-    const sample = getA11yFixtureTool(slug);
-    if (sample) {
-      return { ...sample, tool_categories: [{ is_primary: true, categories: A11Y_FIXTURE_CATEGORY }] } as any;
-    }
+  // Shared by the page and generateMetadata. A missing row (no error) can still
+  // resolve to the preview fixture or a curated fallback. A Supabase or network
+  // error, including HTTP 402, throws so Next serves the error boundary (5xx)
+  // and does not cache a 404.
+  let data: any = null;
+  let error: { message?: string; code?: string } | null = null;
+  try {
+    const result = await supabase
+      .from('tools')
+      .select(`
+        ${PUBLIC_TOOL_COLUMNS},
+        tool_categories(
+          is_primary,
+          categories(*)
+        )
+      `)
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle();
+    data = result.data;
+    error = result.error;
+  } catch (cause) {
+    rethrowQueryFailure(cause, 'tool query failed');
   }
-  return data;
+
+  const preview = slug.startsWith(A11Y_FIXTURE_SLUG_PREFIX) && isA11yPreviewFixtureEnabled()
+    ? getA11yFixtureTool(slug)
+    : null;
+
+  return resolveToolPage(slug, data, error, {
+    preview: preview
+      ? { ...preview, tool_categories: [{ is_primary: true, categories: A11Y_FIXTURE_CATEGORY }] } as any
+      : null,
+    fallbacks: publishedFallbackTools(),
+  });
 }
 
 async function getAffiliateLink(toolId: string) {
-  const { data } = await supabase
-    .from('affiliate_links')
-    .select('go_slug')
-    .eq('tool_id', toolId)
-    .eq('is_active', true)
-    .single();
+  let data: { go_slug?: string | null } | null = null;
+  let error: { message?: string; code?: string } | null = null;
+  try {
+    const result = await supabase
+      .from('affiliate_links')
+      .select('go_slug')
+      .eq('tool_id', toolId)
+      .eq('is_active', true)
+      .maybeSingle();
+    data = result.data;
+    error = result.error;
+  } catch (cause) {
+    rethrowQueryFailure(cause, 'affiliate link query failed');
+  }
 
-  return data?.go_slug;
+  return toolFromQuery(data, error, 'affiliate link query failed')?.go_slug;
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {

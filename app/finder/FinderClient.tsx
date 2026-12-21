@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
 import { PaidVisitLink } from '@/components/PaidVisitLink';
-import type { AffiliateGoMap } from '@/lib/affiliate-links';
-import { toolHasAffiliate } from '@/lib/affiliate-links';
+import type { AffiliateGoMap } from '@/lib/affiliate-flag';
+import { toolHasAffiliate } from '@/lib/affiliate-flag';
 import { FINDER_USE_CASES, FINDER_BUDGETS, type FinderRecommendations } from '@/lib/finder-recommendations';
 
 type UseCase = 'coding' | 'writing' | 'design' | 'productivity' | 'other';

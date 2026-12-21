@@ -14,6 +14,19 @@ const opening='What can I help you find today?';
 const controls='Say next, compare, or save this tool.';
 const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud','summarize meeting notes','summarize my meeting notes','summarize a meeting','meeting summary'];
 
+export function voiceFact(item:Listing,topic:VoiceView['topic']){
+    if(topic==='pricing')return (item.pricing_summary||'Price unconfirmed.');
+    if(topic==='devices'){
+      const ios=item.platforms?.some(p=>/^(ios|iphone)$/i.test(p));
+      return (ios?'The listing includes iPhone support.':'I can’t confirm iPhone support.')+
+        (item.platforms?.length?' Listed for '+item.platforms.join(', ')+'.':'');
+    }
+    if(topic==='limits')return (toolCheck(item.slug)?.note ??
+      (item.pricing_summary?.match(/[^;]*(?:credits|limits|personalizations|per month)[^;]*/i)?.[0] || 'I can’t confirm a specific usage limit. Check the provider before signing up.'));
+
+    return '';
+}
+
 export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void){
   let view={...initialVoice},closed=false,misses=0;
   let context:AudioContext|undefined,stream:MediaStream|undefined,worker:Worker|undefined,node:AudioWorkletNode|undefined;
@@ -78,15 +91,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     say('Which would you like? You can say',()=>choices());
   }
   function describe(item:Listing){
-    if(view.topic==='pricing')return item.name+'. '+(item.pricing_summary||'Price unconfirmed.');
-    if(view.topic==='devices'){
-      const ios=item.platforms?.some(p=>/^(ios|iphone)$/i.test(p));
-      return item.name+'. '+(ios?'The listing includes iPhone support.':'I can’t confirm iPhone support.')+
-        (item.platforms?.length?' Listed for '+item.platforms.join(', ')+'.':'');
-    }
-    if(view.topic==='limits')return item.name+'. '+(toolCheck(item.slug)?.note ??
-      (item.pricing_summary?.match(/[^;]*(?:credits|limits|personalizations|per month)[^;]*/i)?.[0] || 'I can’t confirm a specific usage limit. Check the provider before signing up.'));
-
+    const answer=voiceFact(item,view.topic);
+    if(answer)return item.name+'. '+answer;
     return [item.name,item.tagline,item.pricing_summary?.split(';')[0] || 'Price unconfirmed',toolCheck(item.slug)?.note ?? planCaution(item)].join('. ');
   }
   function show(prefix=''){
@@ -95,7 +101,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     update({speaking:0});
     say(prefix+describe(hits[compare[0]]),()=>{
       update({speaking:1});
-      say(describe(hits[compare[1]])+' Say go back, repeat, or stop.');
+      say(describe(hits[compare[1]])+' Say first or second to choose a tool, or go back.');
     });
   }
   async function find(free:boolean,library=false){
@@ -186,8 +192,17 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       update({topic:words.includes('phone')?'devices':words.includes('limits')?'limits':'pricing'});
       show();return;
     }
+    if(view.compare && words==='third'){
+      say('There are two tools here. Say first, second, or go back.');return;
+    }
+    const pair=view.compare;
+    if(pair && (words.includes('first')&&!words.startsWith('compare') || words==='second')){
+      const side=words==='second'?1:0;
+      update({active:pair[side],previous:pair[1-side],compare:null,speaking:0,topic:'overview'});
+      if(words==='first'||words==='second'){show();return}
+    }
     update({topic:'overview'});
-    if(words==='details'||words==='tell me more'){
+    if(words==='details'||words==='tell me more'||(pair&&words==='tell me more about the first one')){
       const tool=view.hits[view.active];
       update({compare:null,speaking:0});
       say([tool.name,tool.pricing_summary||'Price unconfirmed',tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed',toolCheck(tool.slug)?.note ?? planCaution(tool)].join('. '));

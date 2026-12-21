@@ -101,6 +101,12 @@ test('spoken comparison tracks the last distinct pair and returns to the selecte
   await expect(panel.locator('li strong')).toHaveText(['Alpha','Bravo']);
   await answer('go back');
   await expect(panel.locator('li strong')).toHaveText('Charlie');
+  await answer('compare those two');
+  await expect(panel.locator('.voice-position')).toHaveText(['First','Second']);
+  await answer('third');
+  await expect(panel.locator('li strong')).toHaveText(['Bravo','Charlie']);
+  await answer('first');
+  await expect(panel.locator('li strong')).toHaveText('Bravo');
   await answer('start over');
   await expect(panel.locator('li')).toHaveCount(0);
 });
@@ -123,6 +129,9 @@ test('voice follow-ups preserve both tools and saving requires confirmation',asy
   expect(lines).toContain('Alpha. I can’t confirm iPhone support');
   expect(lines).toContain('Bravo. The listing includes iPhone support');
   await expect(panel.locator('li')).toHaveCount(2);
+  await expect(panel.locator('.voice-fact')).toHaveText(['I can’t confirm iPhone support. Listed for Web.','The listing includes iPhone support. Listed for iOS.']);
+  await answer('what are the limits');
+  await expect(panel.locator('.voice-fact')).toHaveText(['Free plan with five credits','Free plan with five credits']);
   const current=panel.locator('.archive-volume[aria-current=true]');
   await page.setViewportSize({width:320,height:568});
   await page.evaluate(()=>document.documentElement.style.fontSize='200%');

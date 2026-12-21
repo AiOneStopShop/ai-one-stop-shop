@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { startVoice, options, type VoiceView } from '@/lib/grace-voice';
+import { startVoice, voiceFact, options, type VoiceView } from '@/lib/grace-voice';
 import { GraceLibrary, SaveTool } from './GraceLibrary';
 import { ToolCheck } from './ToolCheck';
 import { planLabel, planCaution } from '@/lib/plan-evidence';
@@ -275,16 +275,19 @@ export function GraceHero() {
             <ul className="archive-shelf list-none" role="list">
               {(conversation.compare?conversation.compare.map(i=>conversation.hits[i]):[conversation.hits[conversation.active]]).map((tool,i)=>
                 <li key={tool.slug} className="archive-volume" aria-current={conversation.compare ? i===conversation.speaking : undefined}>
-                  <strong className="volume-title">{tool.name}</strong><p>{tool.tagline}</p>
-                  <p className={conversation.topic==='pricing'?'voice-fact':''}>{tool.pricing_summary || 'Price unconfirmed'}</p>
-                  <p className={conversation.topic==='devices'?'voice-fact':''}>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>
-                  <p className={conversation.topic==='limits'?'voice-fact':''}>{planCaution(tool)}</p>
+                  {conversation.compare&&<span className="voice-position">{i===0?'First':'Second'}</span>}
+                  <strong className="volume-title">{tool.name}</strong>
+                  {conversation.topic!=='overview'&&<p className="voice-fact">{voiceFact(tool,conversation.topic)}</p>}
+                  <p>{tool.tagline}</p>
+                  {conversation.topic!=='pricing'&&<p>{tool.pricing_summary || 'Price unconfirmed'}</p>}
+                  {conversation.topic!=='devices'&&<p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>}
+                  {conversation.topic!=='limits'&&<p>{planCaution(tool)}</p>}
                   <ToolCheck slug={tool.slug}/>
                 </li>)}
             </ul>
           </>}
           {conversation.stage===2 && !conversation.confirm && <>
-            <p className="voice-commands">Try “What are the limits?”, “How much does it cost?” or “Does it work on my iPhone?”</p>
+            <p className="voice-commands">{conversation.compare?'Say “First” or “Second” to choose, or “Compare prices”.':'Try “What are the limits?”, “How much does it cost?” or “Does it work on my iPhone?”'}</p>
             <p className="voice-transcript">{conversation.caption}</p>
           </>}
           </div>

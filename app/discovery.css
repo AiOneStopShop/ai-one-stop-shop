@@ -208,6 +208,7 @@
 }
 .grace .voice-room .archive-volume{font-size:1rem;line-height:1.45;scroll-margin-top:12rem}
 .grace .voice-room .volume-title{font:700 1.5rem Georgia,serif;color:#143d32}
+.voice-room .voice-position{display:block;color:#28564b;font-weight:700;font-size:1rem}
 .voice-room .voice-fact{background:#ffebbc;padding:.5rem;border-left:3px solid #87512e}
 .voice-room .voice-commands{padding:10px 0;color:#ffe0a0;font-size:1rem}
 .voice-room .voice-transcript{border-top:1px solid #819d91;padding:10px 0;font-size:.95rem}

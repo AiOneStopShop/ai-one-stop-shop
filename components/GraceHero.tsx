@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { startVoice, options, type VoiceView } from '@/lib/grace-voice';
+import { GraceLibrary, SaveTool } from './GraceLibrary';
 import { ToolCheck } from './ToolCheck';
 import { planLabel, planCaution } from '@/lib/plan-evidence';
 import { Mic, Play, Pause, Square } from 'lucide-react';
@@ -62,8 +63,9 @@ export function GraceHero() {
     });
   }
   useEffect(()=>{
-    panel.current?.querySelector('.archive-volume[aria-current=true]')?.scrollIntoView({block:'nearest',behavior:'instant'});
-  },[conversation?.speaking,conversation?.compare]);
+    const target=panel.current?.querySelector('.archive-volume[aria-current=true], .grace-options [aria-current=true]');
+    target?.scrollIntoView({block:'nearest',behavior:'instant'});
+  },[conversation?.speaking,conversation?.compare,conversation?.option,conversation?.topic]);
   const video = useRef<HTMLVideoElement>(null);
   const mic = useRef<Dictation | null>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -221,30 +223,40 @@ export function GraceHero() {
             }}>{asking ? 'Close search' : 'Type instead'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
-        <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Summarize meeting notes”. Speak after the tone when you see Listening.</p>
+        <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Summarize meeting notes”. Say “Show my library” to hear saved tools. Speak after the tone.</p>
         <div role="status">{voiceNotice}</div>
-        {conversation && <div className="grace-question" ref={panel} data-testid="voice-panel">
-          <p role="status" className="font-semibold">{conversation.state}</p>
-          <p>{conversation.caption}</p>
+        {conversation && <div className="grace-question voice-room" ref={panel} data-testid="voice-panel">
+          <div className="voice-guide">
+            <span className="voice-portrait" aria-hidden="true" />
+            <div><b>Grace</b><p role="status">{conversation.state}</p></div>
+            <button type="button" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
+          </div>
+          <div className="voice-scene">
+          {conversation.stage!==2 && <p className="voice-prompt">{conversation.caption}</p>}
           {conversation.task && <p className="mt-2">Your task · {conversation.task}</p>}
           {conversation.stage===1 && <ul className="grace-options list-none p-0">
             {options.map((label,i)=><li key={label} aria-current={conversation.option===i?'true':undefined}
               className={conversation.option===i?'rounded-full px-3 py-2 bg-green text-white':'rounded-full px-3 py-2 border border-green'}>{label}</li>)}
           </ul>}
           {conversation.stage===2 && <>
-            <h3 className="mt-3 font-semibold">{conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
+            <h3 className="mt-3 font-semibold">{conversation.task==='My Library'?'Saved here':conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
+            {conversation.confirm&&<p className="voice-prompt" role="alert">{conversation.caption}</p>}
             <ul className="archive-shelf list-none" role="list">
               {(conversation.compare?conversation.compare.map(i=>conversation.hits[i]):[conversation.hits[conversation.active]]).map((tool,i)=>
-                <li key={tool.slug} className="archive-volume" aria-current={conversation.compare && i===conversation.speaking?'true':undefined}>
-                  <strong>{tool.name}</strong><p>{tool.tagline}</p>
-                  <p>{tool.pricing_summary || 'Price unconfirmed'}</p>
-                  <p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>
-                  <p>{planCaution(tool)}</p>
+                <li key={tool.slug} className="archive-volume" aria-current={conversation.compare ? i===conversation.speaking : undefined}>
+                  <strong className="volume-title">{tool.name}</strong><p>{tool.tagline}</p>
+                  <p className={conversation.topic==='pricing'?'voice-fact':''}>{tool.pricing_summary || 'Price unconfirmed'}</p>
+                  <p className={conversation.topic==='devices'?'voice-fact':''}>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>
+                  <p className={conversation.topic==='limits'?'voice-fact':''}>{planCaution(tool)}</p>
                   <ToolCheck slug={tool.slug}/>
                 </li>)}
             </ul>
           </>}
-          <button type="button" className="btn-secondary mt-3" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
+          {conversation.stage===2 && !conversation.confirm && <>
+            <p className="voice-commands">Try “What are the limits?”, “How much does it cost?” or “Does it work on my iPhone?”</p>
+            <p className="voice-transcript">{conversation.caption}</p>
+          </>}
+          </div>
         </div>}
         <div id="grace-ask" hidden={!asking}>
         <form className="discovery-search" role="search" autoComplete="off"
@@ -308,6 +320,7 @@ export function GraceHero() {
                 <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.pricing_summary && tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
                 <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {planCaution(tool)}</p>
                 <ToolCheck slug={tool.slug}/>
+                <SaveTool item={tool}/>
               </li>)}
             </ul>
             <div className="grace-options">
@@ -318,6 +331,7 @@ export function GraceHero() {
           {tasks.map(([label, term]) => <button key={term} type="button" onClick={() => { edit(label); setChoice(term); }}>{label}</button>)}
         </div>}
         </div>
+        {!conversation && <GraceLibrary/>}
         <details className="mt-4 text-left">
           <summary className="cursor-pointer py-3">Finding tools for a business?</summary>
           <ul role="list" className="space-y-3 underline">

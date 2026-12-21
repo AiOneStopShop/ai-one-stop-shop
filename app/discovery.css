@@ -177,3 +177,54 @@
   content: "▶ ";
   color: #205748;
 }
+
+/* Keep Grace and the stop control visible while the selected volume comes forward. */
+.grace .voice-room {
+  background:#133e35;color:#fff9e9;padding:0;border-radius:24px;
+  box-shadow:0 18px 48px #122d2224;scroll-margin-top:8px;
+  --shelf-top:5rem;
+}
+.voice-guide {
+  position:sticky;top:var(--shelf-top);z-index:3;display:flex;
+  gap:10px;align-items:center;padding:12px 14px;
+  background:#10372f;border-bottom:1px solid #c6a76c;border-radius:20px 20px 0 0;
+}
+.voice-guide b{font:600 1.35rem Georgia,serif}
+.voice-guide [role=status]{font-size:.94rem;color:#ffdf97}
+.voice-guide button{border:1px solid #afcbbf;border-radius:22px;min-height:44px;padding:5px 12px;margin-left:auto;font-size:.88rem;line-height:1.2}
+.grace .voice-guide button:focus-visible{outline-color:#ffde89}
+.voice-portrait{flex:none;width:52px;height:52px;border:2px solid #ddbe80;border-radius:50%;background:#234a41 url('/grace.webp') 57% center/cover}
+.voice-scene{padding:16px;text-align:left;overflow-wrap:anywhere}
+.voice-room .voice-prompt{font:1.35rem/1.35 Georgia,serif}
+.voice-room .grace-options li{border:1px solid #9fbdab;color:#fff;scroll-margin-top:12rem}
+.voice-room .grace-options li[aria-current=true]{color:#10372f;background:#ffdf98;border-color:#ffdf98}
+.grace .voice-room h3{color:#fff5d7;font-size:1.05rem;line-height:1.4}
+.grace .voice-room .archive-shelf{
+  position:relative;isolation:isolate;perspective:950px;
+  padding:24px 14px 20px;border:1px solid #a47b49;
+  background:linear-gradient(180deg,#0a211dbb,#0a211d33 40%,#100e0acc),
+    repeating-linear-gradient(90deg,#673f2e 0 9px,#d8ac65 10px,#292922 11px 14px,#26463b 15px 29px,#171d18 30px 32px,#87492e 33px 48px,#33221d 49px 54px);
+  box-shadow:inset 0 9px 20px #0008,0 4px #985b36,0 9px #4e301e;
+}
+.grace .voice-room .archive-volume{font-size:1rem;line-height:1.45;scroll-margin-top:12rem}
+.grace .voice-room .volume-title{font:700 1.5rem Georgia,serif;color:#143d32}
+.voice-room .voice-fact{background:#ffebbc;padding:.5rem;border-left:3px solid #87512e}
+.voice-room .voice-commands{padding:10px 0;color:#ffe0a0;font-size:1rem}
+.voice-room .voice-transcript{border-top:1px solid #819d91;padding:10px 0;font-size:.95rem}
+@media (min-width:801px) {
+  .grace:has(.voice-room){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+  .grace:has(.voice-room) .grace-film{position:sticky;top:7rem}
+}
+@media (min-width:1100px){
+  .voice-room .archive-shelf:has(li:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:no-preference){
+  .grace .voice-room .archive-volume{transition:transform .38s ease;transform-origin:left center}
+  .grace .voice-room .archive-volume[aria-current=false]{transform:translateZ(-44px) rotateY(4deg)}
+}
+@media(max-width:360px){
+  .voice-portrait{width:38px;height:38px}
+  .voice-guide{padding:10px;gap:6px;flex-wrap:wrap}
+  .voice-scene{padding:12px}
+}
+@media(max-height:520px){.voice-guide{position:static}}

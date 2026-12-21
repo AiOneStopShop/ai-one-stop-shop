@@ -104,3 +104,56 @@ test('spoken comparison tracks the last distinct pair and returns to the selecte
   await answer('start over');
   await expect(panel.locator('li')).toHaveCount(0);
 });
+
+test('voice follow-ups preserve both tools and saving requires confirmation',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const tools=['Alpha','Bravo'].map((name,i)=>({name,slug:name.toLowerCase(),tagline:'Email writing',pricing_summary:'Free plan with five credits',has_free_tier:true,last_verified_at:'2026-12-01',platforms:i?['iOS']:['Web']}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  const panel=page.getByTestId('voice-panel');
+  const answer=async(text:string)=>{
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),text);
+  };
+  const saved=()=>page.evaluate(()=>localStorage.getItem('grace-library-v1'));
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  for(const phrase of ['write an email','free tools only','next','compare those two','compare prices','does it work on my iphone'])await answer(phrase);
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  const lines=await page.evaluate(()=>(window as any).spoken.join(' '));
+  expect(lines).toContain('Alpha. I can’t confirm iPhone support');
+  expect(lines).toContain('Bravo. The listing includes iPhone support');
+  await expect(panel.locator('li')).toHaveCount(2);
+  await answer('go back');
+  await answer('save this tool');
+  await expect(panel.getByRole('alert')).toContainText('Save Bravo');
+  expect(await saved()).toBeNull();
+  await answer('no');
+  expect(await saved()).toBeNull();
+  await answer('save this tool');
+  await answer('yes');
+  expect(await saved()).toBe('["bravo"]');
+  await answer('stop');
+  await page.reload();
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await answer('show my library');
+  await expect(panel.locator('li strong')).toHaveText('Bravo');
+  await answer('remove this tool');
+  expect(await saved()).toBe('["bravo"]');
+  await answer('yes');
+  expect(await saved()).toBeNull();
+  await answer('stop');
+});
+test('silent library survives reload and can be emptied without audio',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:[{slug:'alpha',name:'Alpha',tagline:'Email writing',has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-01'}]}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Type instead'}).click();
+  await page.getByText('Write an email',{exact:true}).click();
+  await page.getByText('Free tools only',{exact:true}).click();
+  await page.getByRole('button',{name:/Save to My Library/}).click();
+  await page.reload();
+  await page.getByText('My Library (1)',{exact:true}).click();
+  await expect(page.getByRole('link',{name:'Alpha'})).toBeVisible();
+  await page.getByRole('button',{name:'Remove Alpha'}).click();
+  await expect(page.getByText('My Library (0)',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
+});

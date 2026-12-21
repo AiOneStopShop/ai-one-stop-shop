@@ -1,15 +1,17 @@
 import {graceMatch,type Listing} from './grace-match';
 import {toolCheck} from './tool-checks';
+import {libraryIds,setInLibrary} from './grace-library';
 import {planCaution} from './plan-evidence';
 
 export const options=['Free tools only','Show all matches','Edit request','Start over'];
 export type VoiceView={
+  confirm:'save'|'remove'|null; topic:'overview'|'pricing'|'devices'|'limits';
   task:string; caption:string; state:string; stage:number; active:number;
   hits:Listing[]; free:boolean; compare:[number,number]|null; previous:number|null; speaking:number; option:number;
 };
-export const initialVoice:VoiceView={task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
+export const initialVoice:VoiceView={confirm:null,topic:'overview',task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
 const opening='What can I help you find today?';
-const controls='Say next, details, compare, go back, repeat, or stop.';
+const controls='Say next, compare, or save this tool.';
 const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud','summarize meeting notes','summarize my meeting notes','summarize a meeting','meeting summary'];
 
 export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void){
@@ -76,18 +78,32 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     say('Which would you like? You can say',()=>choices());
   }
   function describe(item:Listing){
+    if(view.topic==='pricing')return item.name+'. '+(item.pricing_summary||'Price unconfirmed.');
+    if(view.topic==='devices'){
+      const ios=item.platforms?.some(p=>/^(ios|iphone)$/i.test(p));
+      return item.name+'. '+(ios?'The listing includes iPhone support.':'I can’t confirm iPhone support.')+
+        (item.platforms?.length?' Listed for '+item.platforms.join(', ')+'.':'');
+    }
+    if(view.topic==='limits')return item.name+'. '+(toolCheck(item.slug)?.note ??
+      (item.pricing_summary?.match(/[^;]*(?:credits|limits|personalizations|per month)[^;]*/i)?.[0] || 'I can’t confirm a specific usage limit. Check the provider before signing up.'));
+
     return [item.name,item.tagline,item.pricing_summary?.split(';')[0] || 'Price unconfirmed',toolCheck(item.slug)?.note ?? planCaution(item)].join('. ');
   }
   function show(prefix=''){
     const {hits,active,compare}=view;
-    if(!compare){say(prefix+describe(hits[active])+' '+controls);return}
+    if(!compare){say(prefix+describe(hits[active])+(view.topic==='overview'?' '+controls:''));return}
     update({speaking:0});
     say(prefix+describe(hits[compare[0]]),()=>{
       update({speaking:1});
       say(describe(hits[compare[1]])+' Say go back, repeat, or stop.');
     });
   }
-  async function find(free:boolean){
+  async function find(free:boolean,library=false){
+    let ids:string[]=[];
+    if(library){
+      try{ids=libraryIds()}catch{say('My Library is unavailable on this device.');return}
+      if(!ids.length){say('My Library is empty. Try another request.');return}
+    }
     update({state:'Finding tools…',option:-1});
     watch(12000);
     try{
@@ -98,12 +114,24 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
         if(!Array.isArray(catalog)||!catalog.length)throw Error();
       }
       if(closed)return;
+      if(library){
+        const byId=new Map(catalog.map(item=>[item.slug,item]));
+        const saved=ids.map(id=>byId.get(id)).filter((item):item is Listing=>!!item);
+        if(!saved.length){say('No saved listings are available right now.');return}
+        update({...initialVoice,stage:2,task:'My Library',hits:saved});
+        show('Here is your library. ');return;
+      }
       const match=graceMatch(catalog,view.task,free);
-      update({free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
+      update({topic:'overview',free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
       if(!match.hits.length){say('I couldn’t confirm a match with that choice.',ask);return}
       update({stage:2});
       show((free?'Free tools only. ':'All matches. ' )+'Here’s the first match. ');
     }catch{if(!closed)close('The catalog is unavailable. Try Ask Grace again later.')}
+  }
+  function confirmChange(action:'save'|'remove'){
+    const item=view.hits[view.active];
+    update({confirm:action});
+    say((action==='save'?'Save '+item.name+' in this browser? Anyone using it can see saved tools.':'Remove '+item.name+' from My Library?')+' Say yes or no.');
   }
   function handle(words:string){
     if(closed)return;
@@ -117,15 +145,48 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       update({...initialVoice});
       say(words==='start over'?opening:'What would you like to do instead?');return;
     }
+    if(view.confirm){
+      const action=view.confirm;
+      const item=view.hits[view.active];
+      if(words==='repeat'){confirmChange(action);return}
+      update({confirm:null});
+      if(!/^yes( please)?$/.test(words)){say('No change made.');return}
+      try{setInLibrary(item.slug,action==='save')}
+      catch{say('I couldn’t update My Library on this device.');return}
+      if(action==='remove'&&view.task==='My Library'){
+        const hits=view.hits.filter(t=>t.slug!==item.slug);
+        if(!hits.length){update({...initialVoice});say('Removed. My Library is empty. '+opening);return}
+        update({hits,active:Math.min(view.active,hits.length-1),previous:null,topic:'overview'});
+        show('Removed. ');return;
+      }
+      say(action==='save'?item.name+' is saved on this device.':item.name+' was removed from My Library.');return;
+    }
+    if(words==='show my library'||words==='show my saved tools'){void find(false,true);return}
     if(view.stage===0){
       const task=tasks.find(t=>words.endsWith(t));
       if(!task){say(opening);return}
       update({task:task.includes('email')?'write an email':task==='read a page aloud'?'read aloud':task});
       ask();return;
     }
+    if(view.task==='My Library' && (words.startsWith('free')||words.endsWith('all matches'))){say('Say start over to search the full catalog.');return}
     if(words.startsWith('free')||words.endsWith('all matches')){void find(words.startsWith('free'));return}
     if(view.stage===1){ask();return}
     if(words==='repeat'){show();return}
+    if(/^(save|remove) /.test(words)){
+      if(view.compare){say('Say go back to choose one tool first.');return}
+      const save=words.startsWith('save');
+      try{
+        if(libraryIds().includes(view.hits[view.active].slug)===save){
+          say(save?'Already in My Library.':'This tool is not saved.');return;
+        }
+      }catch{say('My Library is unavailable on this device.');return}
+      confirmChange(save?'save':'remove');return;
+    }
+    if(/cost|prices|limits|phone/.test(words)){
+      update({topic:words.includes('phone')?'devices':words.includes('limits')?'limits':'pricing'});
+      show();return;
+    }
+    update({topic:'overview'});
     if(words==='details'||words==='tell me more'){
       const tool=view.hits[view.active];
       update({compare:null,speaking:0});
@@ -141,7 +202,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       return;
     }
     const back=/back|previous/.test(words);
-    if(back && !view.compare && !view.active){ask();return}
+    if(back && !view.compare && !view.active){if(view.task==='My Library'){update({...initialVoice});say(opening)}else ask();return}
     let active=view.active;
     if(back && !view.compare)active--;
     if(/next|something else/.test(words))active++;
@@ -185,7 +246,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       update({state:'Checking your answer…'});
       watch(10000);
       if(!data.length){handle('');return}
-      worker!.postMessage({stage:view.stage,audio:data},[data.buffer]);
+      worker!.postMessage({stage:view.confirm?3:view.stage,audio:data},[data.buffer]);
     };
     context.createMediaStreamSource(stream).connect(node);
     node.connect(context.destination);

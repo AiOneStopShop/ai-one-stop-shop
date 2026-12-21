@@ -167,7 +167,7 @@ export default function PrivacyPage() {
                 We don't use advertising or tracking cookies, and visitors who browse aren't given cookies by us.
               </p>
               <p className="mt-4">
-                Your browser's local storage keeps a few small things on your own device: the tools you add to your compare list, your last few searches, and your analytics choice from our cookie banner. You can clear them anytime in your browser settings.
+                Your browser's local storage keeps a few small things on your own device: the tools you save in My Library or add to your compare list, your last few searches, and your analytics choice from our cookie banner. My Library stores tool identifiers only. Other people using this browser can see your saved tools. Remove individual items in My Library or clear browser storage to erase them all. Nothing is emailed or synchronized by saving a tool.
               </p>
               <p className="mt-4">
                 If you're a site admin who signs in, we use login cookies so you stay signed in. Those are needed for the admin area to work.

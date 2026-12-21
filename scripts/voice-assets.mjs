@@ -27,9 +27,12 @@ writeFileSync(dest+'licenses.txt',[read('README.md').split('# 9. License').pop()
 const commands=['stop','stop listening','edit request','start over','repeat'];
 const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud','summarize meeting notes','summarize my meeting notes','summarize a meeting','meeting summary'];
 const prefixes=['','help me ','i want to ','i need to ','i need a tool to ','i need an ai tool to ','i am looking for an ai tool to help me ',"i'm looking for an ai tool to help me ","i'm looking for a tool to "];
-const phrases=[prefixes.flatMap(p=>tasks.map(t=>p+t)),['free','free only','free tools only','show all matches','all matches'],['first','second','third','next','next one','show me the next one','previous','go back','compare','compare those two','compare the first two','details','tell me more','tell me more about the first one','show me something else','free tools only','show all matches']];
+const library=['show my library','show my saved tools'];
+const followUps=['how much does it cost','what does it cost','compare prices','what are the limits','does it work on my phone','does it work on my iphone','save this tool','save that one','remove this tool'];
+const phrases=[[...prefixes.flatMap(p=>tasks.map(t=>p+t)),...library],['free','free only','free tools only','show all matches','all matches'],['first','second','third','next','next one','show me the next one','previous','go back','compare','compare those two','compare the first two','details','tell me more','tell me more about the first one','show me something else','free tools only','show all matches',...library,...followUps],['yes','yes please','no','cancel']];
 const dict=new Map(read('pocketsphinx/model/en-us/cmudict-en-us.dict').split('\n').map(line=>[line.split(' ')[0],line.slice(line.indexOf(' ')+1).trim()]));
 dict.set('ai','EY AY');
+dict.set('iphone','AY F OW N');
 const groups=phrases.map(g=>[...g,...commands]);
 const words=[...new Set(groups.flat().join(' ').split(' '))].map(w=>{
  if(!dict.get(w)) throw Error(w);

@@ -40,3 +40,35 @@ for(const path of ['/','/tools','/compare','/guides','/guides/reading-help','/to
     }
   });
 }
+
+test('large text leaves both silent comparison actions unobstructed',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
+  const tools=['Brevo','Lavender'].map(name=>({slug:name.toLowerCase(),name,tagline:'Email writing',
+    pricing_summary:'Free plan',has_free_tier:true,last_verified_at:'2026-12-01'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Type instead'}).tap();
+  await page.locator('#home-search').fill('email');
+  await page.locator('#home-search').press('Enter');
+  await page.getByRole('button',{name:'Free tools only'}).tap();
+  const boxes=page.locator('.shelf-select input');
+  await boxes.first().check();
+  await boxes.last().check();
+  for(const [width,height] of [[320,568],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+    const selection=page.locator('.shelf-selection');
+    await expect(selection).toHaveCSS('position','static');
+    await expect.poll(()=>page.evaluate(()=>window.innerWidth)).toBe(width);
+    await selection.evaluate(async el=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      el.scrollIntoView({block:'center',behavior:'instant'});
+    });
+    await expect(page.locator('header')).not.toBeInViewport();
+    for(const type of ['a','button']){
+      const action=selection.locator(type);
+      await expect(action).toBeInViewport({ratio:0.98});
+      await action.tap({trial:true});
+    }
+  }
+});

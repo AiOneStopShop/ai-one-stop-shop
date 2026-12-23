@@ -490,3 +490,9 @@ a.card * {
  .library-shelf :is(article.card,li.card,li>a.card,.guide-book):is(:hover,:focus-within){transform:translateY(-3px)}
 }
 @media(prefers-reduced-motion:reduce){.library-shelf li>a.card:hover{transform:none}}
+
+/* A wrapped brand must scroll away before the comparison controls on phones. */
+@media(max-width:480px){
+  body:has(.shelf-selection) header.sticky{position:relative}
+  html:has(.shelf-selection){scroll-padding-top:.5rem}
+}

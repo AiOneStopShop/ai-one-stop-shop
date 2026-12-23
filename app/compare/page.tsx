@@ -1,4 +1,4 @@
-import { confirmedFree, reviewedPlan, planCaution } from '@/lib/plan-evidence';
+import { planLabel, reviewedPlan, planCaution } from '@/lib/plan-evidence';
 import { PageJsonLd } from '@/components/PageJsonLd';
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -156,7 +156,7 @@ export default async function ComparePage(props: {
                   </th>
                   {tools.map((tool: any) => (
                     <td key={tool.id} className="p-4 border-b border-l border-line align-top">
-                      {confirmedFree(tool) && <strong className="block">Free tier available</strong>}
+                      <strong className="block">{planLabel(tool)}</strong>
                       {tool.pricing_summary || 'Price not listed'}
                       <span className="block text-sm mt-2">{planCaution(tool)}</span>
                       {tool.source_url && /^https:\/\//i.test(tool.source_url) && <a className="block underline mt-2" href={tool.source_url}>Check {tool.name} terms</a>}

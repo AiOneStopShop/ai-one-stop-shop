@@ -1,3 +1,4 @@
+import {LibraryNav} from '@/components/LibraryNav';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
@@ -95,7 +96,8 @@ export default async function CatalogListing(props: {
           lead="Start with a task. Narrow your choices by price or device, then compare your favorites."
         />
         <section className="py-5 md:py-8">
-          <div className="container-max">
+          <div className="library-shelf container-max">
+            <LibraryNav active="/tools"/>
             <div className="mb-4 text-sm flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
               <p className="text-ink m-0">
                 {isAffiliateLive()

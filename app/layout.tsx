@@ -1,3 +1,4 @@
+import {LibraryReturn} from '@/components/LibraryReturn';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
@@ -69,6 +70,7 @@ export default function RootLayout({
         <GlobalSearchShortcut />
         <Header />
         <main id="main" tabIndex={-1} className="min-h-screen focus:outline-none">
+          <LibraryReturn/>
           {children}
         </main>
         <Footer />

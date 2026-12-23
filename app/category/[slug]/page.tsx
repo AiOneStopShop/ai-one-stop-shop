@@ -1,3 +1,5 @@
+import {LibraryNav} from '@/components/LibraryNav';
+import {reviewedPlan,planLabel} from '@/lib/plan-evidence';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
 import { notFound, redirect } from 'next/navigation';
@@ -6,7 +8,7 @@ import { PaidVisitLink } from '@/components/PaidVisitLink';
 import { CategorySpotlight } from '@/components/CategorySpotlight';
 import { getActiveAffiliateGoSlugs, toolHasAffiliate } from '@/lib/affiliate-links';
 import { generateItemListSchema, generateBreadcrumbSchema, safeJsonLd } from '@/lib/json-ld';
-import { getCategoryBySlug, listPublishedTools, searchPublishedCatalog } from '@/lib/search-catalog';
+import { getCategoryBySlug, planFilteredDirectory, listPublishedTools, searchPublishedCatalog } from '@/lib/search-catalog';
 import { getCategorySpotlight } from '@/lib/sponsor-placements';
 import { applyFallbackTaxonomy, taxonomyFallbackCategories } from '@/lib/taxonomy-fallback';
 import { fallbackTools } from '@/lib/fallback-data';
@@ -90,10 +92,14 @@ export default async function CategoryPage(props: {
   const price = typeof searchParams.price === 'string' && searchParams.price !== 'all' ? searchParams.price : '';
   const offset = (page - 1) * CATALOG_PAGE_SIZE;
 
+  const reviewedFilter=!copy.accessibility && (free || !!price || sort==='free');
   let listed: any;
   if (category.id === A11Y_FIXTURE_CATEGORY_ID && a11yFilters) {
     // Preview sample (no database row yet). Never reached on production.
     listed = listA11yFixtureTools(a11yFilters, CATALOG_PAGE_SIZE, offset);
+  } else if (reviewedFilter) {
+    listed=await planFilteredDirectory({category:category.slug,freeOnly:free,price:price||'all',
+      sort:copy.unranked && sort==='relevance'?'name':sort,offset,limit:CATALOG_PAGE_SIZE});
   } else {
     listed = await listPublishedTools({
       category: category.slug,
@@ -110,7 +116,7 @@ export default async function CategoryPage(props: {
   if (copy.accessibility) {
     // Never fall back to an unfiltered search here: it would ignore the filters and show wrong tools.
     listed = listed || { tools: [], total: 0, publishedCount: 0, suggestionPool: [] };
-  } else if (!listed || listed.total === 0) {
+  } else if (!reviewedFilter && (!listed || listed.total === 0)) {
     const fallback = searchPublishedCatalog({
       category: category.slug,
       freeOnly: free,
@@ -133,6 +139,9 @@ export default async function CategoryPage(props: {
       };
     }
   }
+
+  listed.tools=listed.tools.map((item:any)=>reviewedPlan(item));
+
 
   // A page number past the last page sends the visitor back to page 1 with the same filters.
   if (copy.accessibility && a11yFilters && page > 1 && listed.total > 0 && offset >= listed.total) {
@@ -206,7 +215,8 @@ export default async function CategoryPage(props: {
           }
         />
         <section className={copy.accessibility ? 'py-2 md:py-12' : 'py-10 md:py-12'}>
-          <div className="container-max">
+          <div className="library-shelf container-max">
+            <LibraryNav active="/categories"/>
             {/* Category Spotlight */}
             {spotlight && <CategorySpotlight placement={spotlight} />}
 
@@ -268,13 +278,7 @@ export default async function CategoryPage(props: {
                           </Link>
                         </CardHeading>
                       </div>
-                      {tool.has_free_tier && (
-                        copy.accessibility ? (
-                          <span className="pill-neutral whitespace-nowrap">{tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}</span>
-                        ) : (
-                          <span className="badge bg-leaf text-green border border-leaf-line text-xs">Free</span>
-                        )
-                      )}
+                      <span className="pill-neutral text-sm">{planLabel(tool)}</span>
                     </div>
                     {tool.tagline && <p className={`text-soft mb-3 ${copy.accessibility ? '' : 'line-clamp-2'}`}>{tool.tagline}</p>}
                     {copy.accessibility && a11yNotes?.get(tool.id)?.safetyLines ? (

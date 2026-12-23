@@ -1,5 +1,5 @@
 import { ToolCheck } from '@/components/ToolCheck';
-import { reviewedPlan, confirmedFree, planCaution } from '@/lib/plan-evidence';
+import { reviewedPlan, planLabel, planCaution } from '@/lib/plan-evidence';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -250,26 +250,9 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                       </p>
                     )}
                     
-                    {confirmedFree(tool) && (
-                      inA11yCategory ? (
-                        <span className="pill-neutral mb-4 whitespace-nowrap">
-                          {tool.pricing_model === 'free' ? 'Free' : 'Has a free plan'}
-                        </span>
-                      ) : (
-                        <span className="badge bg-leaf text-green border border-leaf-line mb-4 inline-block">
-                          Free tier available
-                        </span>
-                      )
-                    )}
-
+                    <span className="pill-neutral mb-4 inline-block">{planLabel(tool)}</span>
                     <p className="text-sm mb-4">{planCaution(tool)}</p>
                     <ToolCheck slug={tool.slug}/>
-                    {tool.pricing_model && (
-                      <p className="text-sm text-soft mb-4">
-                        {(() => { const m = tool.pricing_model.replace(/-/g, ' '); return m.charAt(0).toUpperCase() + m.slice(1); })()} pricing
-                      </p>
-                    )}
-
                     {tool.last_verified_at && tool.pricing_summary && (
                       <p className="text-xs text-soft mb-6">
                         Price checked {new Date(tool.last_verified_at).toLocaleDateString('en-US', { 

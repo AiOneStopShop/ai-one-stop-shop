@@ -1,3 +1,4 @@
+import {LibraryNav} from '@/components/LibraryNav';
 import { A11Y_CATEGORY_SLUG } from '@/lib/a11y-category';
 import { isA11yPreviewFixtureEnabled } from '@/lib/a11y-preview-fixture';
 import type { Metadata } from 'next';
@@ -43,7 +44,8 @@ export default async function CategoriesPage() {
         lead="Browse by the job you want done. Each tool can sit in more than one category."
       />
       <section className="py-10 md:py-14">
-        <div className="container-max">
+        <div className="library-shelf container-max">
+            <LibraryNav active="/categories"/>
           {isA11yPreviewFixtureEnabled() && !categories.some((category: { slug: string }) => category.slug === A11Y_CATEGORY_SLUG) && (
             <Link className="card block mb-5 underline focus-ring" href={`/category/${A11Y_CATEGORY_SLUG}`}>
               Accessibility &amp; assistive AI tools {process.env.NEXT_PUBLIC_CATALOG_REVIEW === '1' ? '(under review)' : '(preview with sample listings)'}

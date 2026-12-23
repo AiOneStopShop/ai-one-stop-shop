@@ -108,7 +108,7 @@ export function CompareSelectedButton({ sticky = false }: { sticky?: boolean }) 
   const button = (
     <button
       type="button"
-      onClick={handleCompare}
+      data-open-comparison={count>=2?'yes':undefined} onClick={handleCompare}
       className="btn-primary shadow-lg flex items-center gap-2"
     >
       <svg

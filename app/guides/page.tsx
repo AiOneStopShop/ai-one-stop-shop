@@ -1,3 +1,4 @@
+import {LibraryNav} from '@/components/LibraryNav';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
@@ -31,11 +32,12 @@ export default function GuidesPage() {
         lead="We are oneTomorrow. Each guide starts with a real question people ask and answers it with tools from our catalog, with real prices."
       />
       <section className="py-10 md:py-14">
-        <div className="container-max max-w-3xl">
+        <div className="library-shelf container-max max-w-3xl">
+            <LibraryNav active="/guides"/>
           <ul className="grid gap-4 sm:grid-cols-2 list-none m-0 p-0">
             {GUIDES.map((guide) => (
               <li key={guide.slug}>
-                <Link href={`/guides/${guide.slug}`} className="block h-full rounded-2xl border border-line bg-white p-5 hover:border-green focus-ring">
+                <Link href={`/guides/${guide.slug}`} className="guide-book block h-full rounded-2xl border border-line bg-white p-5 hover:border-green focus-ring">
                   <span className="font-bold text-lg text-green">{guide.title}</span>
                   <span className="block text-soft text-sm mt-1">{guide.question}</span>
                 </Link>

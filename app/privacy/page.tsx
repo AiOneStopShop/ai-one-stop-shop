@@ -103,7 +103,7 @@ export default function PrivacyPage() {
                 You can stop listening or type instead. Grace downloads public tool listings and matches
                 them in your browser. Your words are not included in the catalog request,
                 the page address or our directory search log. Close search to clear the draft
-                and matches. Opening a tool loads its public page. Avoid personal details.
+                and matches. Opening a tool loads its public page. For a typed search, this tab temporarily keeps the draft and matches in memory so you can return from a tool or comparison. Comparison links include the selected tool IDs. Avoid personal details.
               </p>
               <h3 className="heading-3 mb-3 mt-6">Search queries</h3>
               <p>

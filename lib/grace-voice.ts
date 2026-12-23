@@ -128,9 +128,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
         show('Here is your library. ');return;
       }
       const match=graceMatch(catalog,view.task,free);
-      update({topic:'overview',free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
+      update({stage:match.hits.length?2:1,topic:'overview',free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
       if(!match.hits.length){say('I couldn’t confirm a match with that choice.',ask);return}
-      update({stage:2});
       show((free?'Free tools only. ':'All matches. ' )+'Here’s the first match. ');
     }catch{if(!closed)close('The catalog is unavailable. Try Ask Grace again later.')}
   }
@@ -143,7 +142,10 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(closed)return;
     if(!words){
       if(++misses>=2){close('Listening paused. Choose Ask Grace to restart.');return}
-      say('I missed that. Please try again.');return;
+      if(view.confirm){confirmChange(view.confirm);return}
+      if(view.stage===1){ask();return}
+      if(view.stage===0){say('I missed that. Try saying, write an email, or plan a lesson.');return}
+      say(view.compare?'I missed that. Say first, second, or go back.':'I missed that. Say repeat, next, or stop.');return;
     }
     misses=0;
     if(words.startsWith('stop')){close('Voice stopped.');return}

@@ -229,3 +229,13 @@
   .voice-scene{padding:12px}
 }
 @media(max-height:520px){.voice-guide{position:static}}
+.grace .shelf-select{display:flex;align-items:center;gap:.6rem;min-height:44px;cursor:pointer}
+.grace .shelf-select input{width:1.4rem;height:1.4rem;accent-color:#154436}
+.grace .shelf-selection{display:flex;flex-wrap:wrap;gap:.3rem .85rem;align-items:center;background:#153d32;color:white;padding:.75rem 1rem;border-radius:14px;overflow-wrap:anywhere}
+.grace .shelf-selection p{width:100%;color:white;margin:0}
+.grace .shelf-selection :is(button,a){display:inline-flex;min-height:44px;align-items:center;color:#ffdfa4;text-decoration:underline}
+.grace .shelf-selection :is(button,a):focus-visible{outline:3px solid white}
+@media(min-height:680px) and (min-width:370px){
+ .grace .shelf-selection{position:sticky;top:5rem;z-index:2}
+ .grace .shelf-selection + .archive-shelf :is(a,button,input){scroll-margin-top:14rem}
+}

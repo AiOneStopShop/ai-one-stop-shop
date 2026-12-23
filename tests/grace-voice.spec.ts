@@ -173,3 +173,35 @@ test('silent library survives reload and can be emptied without audio',async({pa
   await expect(page.getByText('My Library (0)',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
 });
+
+test('empty free filter and missed replies recover without a tap or a blank card',async({page})=>{
+  const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const paid={name:'Post',slug:'post',tagline:'Email writing',pricing_summary:'$10',has_free_tier:false,last_verified_at:'2026-12-01'};
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:[paid]}));
+  await page.goto('/');
+  const panel=page.getByTestId('voice-panel');
+  async function answer(text:string){
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),text);
+  }
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await answer('write an email');
+  await answer('show all matches');
+  await expect(panel.locator('.volume-title')).toHaveText('Post');
+  await answer('free tools only');
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  await expect(panel.locator('.archive-volume')).toHaveCount(0);
+  await expect(panel.locator('.grace-options li')).toHaveCount(4);
+  await answer('show all matches');
+  await answer('save this tool');
+  await answer('');
+  await expect(panel.getByRole('alert')).toContainText('Say yes or no');
+  await answer('no');
+  expect(await page.evaluate(()=>localStorage.getItem('grace-library-v1'))).toBeNull();
+  await answer('');
+  await answer('');
+  await expect(panel).toHaveCount(0);
+  expect(await page.evaluate(()=>(window as any).released)).toBe(1);
+  expect(errors).toEqual([]);
+});

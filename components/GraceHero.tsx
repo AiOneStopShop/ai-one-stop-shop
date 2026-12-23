@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { startVoice, voiceFact, options, type VoiceView } from '@/lib/grace-voice';
+import {rememberShelf,takeShelf} from '@/lib/grace-return';
 import { GraceLibrary, SaveTool } from './GraceLibrary';
 import { ToolCheck } from './ToolCheck';
 import { planLabel, planCaution } from '@/lib/plan-evidence';
@@ -111,11 +112,28 @@ export function GraceHero() {
   const catalog = useRef<Listing[] | null>(null);
   const resultsTitle = useRef<HTMLHeadingElement>(null);
   const [results, setResults] = useState<Listing[] | null>(null);
+  const [selected,setSelected]=useState<string[]>([]);
+  const restoring=useRef(false);
+  function rememberResult(event:React.MouseEvent<HTMLAnchorElement>){
+    if(!results||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    rememberShelf(event.currentTarget.pathname,{query,choice,results,visible,onlyFree,selected});
+  }
   const [visible, setVisible] = useState(3);
   const [onlyFree, setOnlyFree] = useState(false);
   const [status, setStatus] = useState('');
 
   useEffect(() => {
+    const shelf=takeShelf();
+    if(shelf){
+      restoring.current=true;
+      setAsking(true);
+      setQuery(shelf.query);
+      setChoice(shelf.choice);
+      setResults(shelf.results);
+      setVisible(shelf.visible);
+      setOnlyFree(shelf.onlyFree);
+      setSelected(shelf.selected);
+    }
     setKeyboardMic(usesAppleKeyboard());
     setVoice(Boolean(voiceEngine()));
     return () => {
@@ -125,7 +143,7 @@ export function GraceHero() {
       active?.abort();
     };
   }, []);
-  useEffect(() => { if (choice) question.current?.focus(); }, [choice]);
+  useEffect(() => { if (choice&&!restoring.current) question.current?.focus(); }, [choice]);
 
   function stop() {
     const active = mic.current;
@@ -133,10 +151,12 @@ export function GraceHero() {
     active?.abort();
     setListening(false);
   }
-  useEffect(() => { if (results) resultsTitle.current?.focus(); }, [results]);
+  useEffect(() => { if(results){if(!restoring.current)resultsTitle.current?.focus();restoring.current=false} }, [results]);
 
   function clearMatches() {
     pending.current?.abort();
+    takeShelf();
+    setSelected([]);
     setResults(null);
     setVisible(3);
   }
@@ -346,15 +366,28 @@ export function GraceHero() {
               {results.length} {onlyFree ? 'free ' : ''}{results.length === 1 ? 'match' : 'matches'}
             </h3>
 
+            {selected.length>0&&<div className="shelf-selection">
+              <p role="status">{selected.map(id=>results.find(row=>row.slug===id)?.name).join(' and ')}
+                {selected.length===1?' · Choose one more tool':''}</p>
+              {selected.length===2&&<Link data-shelf-link="compare" prefetch={false} onClick={rememberResult}
+                href={'/compare?tools='+selected.map(encodeURIComponent).join(',')}>Compare selected tools</Link>}
+              <button type="button" onClick={()=>{setSelected([]);resultsTitle.current?.focus()}}>Clear selection</button>
+            </div>}
             <ul className="archive-shelf list-none" role="list">
               {results.slice(0, visible).map(tool => <li key={tool.slug} className="archive-volume">
-                <Link prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
+                <Link data-shelf-link="detail" onClick={rememberResult} prefetch={false} className="font-semibold underline" href={'/tools/' + encodeURIComponent(tool.slug)}>{tool.name}</Link>
                 <span className="ml-2 text-sm">{planLabel(tool)}</span>
                 <p className="text-base"><strong>Why it fits</strong> · {tool.tagline || tool.name}</p>
                 <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.pricing_summary && tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
                 <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {planCaution(tool)}</p>
                 <ToolCheck slug={tool.slug}/>
                 <SaveTool item={tool}/>
+                {results.length>1&&<label className="shelf-select">
+                  <input type="checkbox" checked={selected.includes(tool.slug)}
+                    disabled={selected.length===2&&!selected.includes(tool.slug)}
+                    onChange={()=>setSelected(ids=>ids.includes(tool.slug)?ids.filter(id=>id!==tool.slug):[...ids,tool.slug].slice(0,2))}/>
+                  Compare<span className="sr-only"> {tool.name}</span>
+                </label>}
               </li>)}
             </ul>
             <div className="grace-options">

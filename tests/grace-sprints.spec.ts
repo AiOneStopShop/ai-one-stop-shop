@@ -72,3 +72,49 @@ test('S4 browser | filtered list to tool and back restores context',async({page}
   await expect(page.locator('article h2 a').first()).toHaveText(title);
   await expect(page.locator('article h2 a').first()).toBeFocused();
 });
+
+test('S4 browser | silent results survive detail and comparison without storing a draft',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
+  const tools=['grammarly','jasper-ai','copy-ai','chatgpt-plus'].map((slug,i)=>({
+    slug,name:'Writer '+i,tagline:'Email writing draftcanary',pricing_summary:'Free plan',
+    has_free_tier:true,last_verified_at:'2026-12-01'
+  }));
+  await page.route('**/api/grace/catalog',route=>route.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Type instead'}).click();
+  const input=page.locator('#home-search');
+  await input.fill('email draftcanary');
+  await input.press('Enter');
+  await page.getByRole('button',{name:'Free tools only'}).click();
+  await page.getByText('See all 4 matches').click();
+  const cards=page.locator('#grace-ask .archive-volume');
+  await cards.nth(3).getByRole('checkbox').check();
+  const detail=cards.nth(3).locator('a').first();
+  await detail.click();
+  const back=page.getByRole('button',{name:'Return to results'});
+  await back.click();
+  await expect(detail).toBeFocused();
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(3).getByRole('checkbox')).toBeChecked();
+  await cards.first().getByRole('checkbox').check();
+  const compare=page.getByRole('link',{name:'Compare selected tools'});
+  const href=await compare.getAttribute('href');
+  await compare.click();
+  await expect(page).toHaveURL(new URL(href!,page.url()).href);
+  await back.click();
+  await expect(compare).toBeFocused();
+  await expect(input).toHaveValue('email draftcanary');
+  await expect(page.getByText('4 free matches')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.stringify([history.state,sessionStorage,localStorage,location.href]))).not.toContain('draftcanary');
+  await detail.click();
+  await back.waitFor();
+  await page.locator('header a[href="/"]').first().click();
+  await expect(page.getByRole('button',{name:'Type instead'})).toBeVisible();
+  await page.getByRole('button',{name:'Type instead'}).click();
+  await expect(input).toHaveValue('');
+  await page.getByRole('button',{name:'Close search'}).click();
+  await page.getByRole('button',{name:'Type instead'}).click();
+  await expect(input).toHaveValue('');
+  await expect(cards).toHaveCount(0);
+});

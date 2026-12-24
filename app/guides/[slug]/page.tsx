@@ -1,3 +1,4 @@
+import { getActiveAffiliateGoSlugs, toolHasAffiliate, visitHref } from '@/lib/affiliate-links';
 import { guidePlan } from '@/lib/plan-evidence';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -73,6 +74,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
       Boolean(entry.tool) && !BANNED_SLUG_PATTERN.test(entry.tool!.name)
     );
 
+  const affiliates = await getActiveAffiliateGoSlugs();
   const breadcrumbs = generateBreadcrumbSchema([
     { name: 'Home', url: '/' },
     { name: 'Guides', url: '/guides' },
@@ -225,6 +227,18 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
           ) : (
             <ol role={phoneFirst ? 'list' : undefined} className="space-y-6 list-none m-0 p-0">
               {picks.map(({ pick, tool }, index) => {
+                const paidVisit = toolHasAffiliate(affiliates, tool.slug) ? (
+                  <div className="mt-3 border-t border-line pt-3">
+                    <p id={`paid-${index}`} className="mb-2 text-sm text-soft">
+                      Paid link. We may earn a commission. This does not affect our picks or their order.
+                    </p>
+                    <a className="btn-primary inline-flex min-h-11 items-center focus-ring"
+                      href={visitHref(affiliates, tool.slug)} rel="sponsored nofollow noopener"
+                      target="_blank" aria-describedby={`paid-${index}`}>
+                      Visit {tool.name}<span className="sr-only"> (paid link, opens in a new tab)</span>
+                    </a>
+                  </div>
+                ) : null;
                 const checked = formatDate(tool.last_verified_at);
                 const priceLine = (
                   <p className="text-sm">
@@ -247,6 +261,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                       <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-1 mt-3 min-h-[44px] text-green font-medium hover:underline focus-ring rounded">
                         See {tool.name} details <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </Link>
+                      {paidVisit}
                     </li>
                   );
                 }
@@ -262,6 +277,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
                     <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-1 mt-3 text-green font-medium hover:underline focus-ring rounded">
                       See {tool.name} details <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </Link>
+                    {paidVisit}
                   </li>
                 );
               })}

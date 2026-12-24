@@ -23,3 +23,27 @@ test('a tool without an affiliate row shows no Paid link text', async ({ page })
     await expect(visit).not.toHaveAttribute('rel', /sponsored/);
   }
 });
+
+import { toPublicTool } from '../lib/public-tool';
+
+test('public API keeps the active redirect and disclosure together', () => {
+  const tool = { slug: 'example', name: 'Example', website_url: 'https://example.org' };
+  const base = 'https://directory.example/';
+  expect(toPublicTool(tool, base, {example:'example-offer'})).toMatchObject({
+    go_url: base+'go/example-offer', paid_link: true, disclosure: expect.stringContaining('Paid link')
+  });
+  expect(toPublicTool(tool, base, {other:'other-offer'})).toMatchObject({
+    go_url: tool.website_url, paid_link: false, disclosure: null
+  });
+});
+
+test('each guide referral is identified next to its editorial details', async ({page}) => {
+  for (const slug of ['write-an-email','free-ai-tools','summarize-meeting-notes']) {
+    expect((await page.goto('/guides/'+slug))?.ok()).toBe(true);
+    for (const link of await page.locator('main a[href^="/go/"]').all()) {
+      await expect(link).toHaveAttribute('rel', /sponsored/);
+      await expect(link).toHaveAccessibleDescription(/Paid link.*commission/);
+      await expect(link.locator('xpath=ancestor::li[1]').locator('a[href^="/tools/"]').first()).toBeVisible();
+    }
+  }
+});

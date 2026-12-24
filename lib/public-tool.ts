@@ -26,11 +26,12 @@ function primaryCategory(tool: any): { slug: string; name: string } | null {
   return { slug: primary.slug, name: primary.name };
 }
 
-export function toPublicTool(tool: any, siteUrl = getSiteUrl(), affiliateGoSlugs: Set<string> = new Set()): PublicTool {
-  const isPaid = affiliateGoSlugs.has(tool.slug);
-  // When tool has an affiliate link, go_url points to the signed affiliate redirect, not the direct website
+export function toPublicTool(tool: any, siteUrl = getSiteUrl(), affiliateGoSlugs: Record<string, string> = {}): PublicTool {
+  const redirect = Object.prototype.hasOwnProperty.call(affiliateGoSlugs, tool.slug) ? affiliateGoSlugs[tool.slug] : undefined;
+  const isPaid = Boolean(redirect);
+  // When tool has an affiliate link, go_url points to the active affiliate redirect, not the direct website
   const goUrl = isPaid 
-    ? `${siteUrl.replace(/\/$/, '')}/go/${tool.slug}` 
+    ? `${siteUrl.replace(/\/$/, '')}/go/${redirect}`
     : tool.website_url ?? null;
   
   return {

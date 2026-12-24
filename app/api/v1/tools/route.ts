@@ -52,8 +52,7 @@ export async function GET(request: NextRequest) {
     });
 
     const affiliates = await getActiveAffiliateGoSlugs();
-    const affiliateSet = new Set(Object.keys(affiliates));
-    return jsonTools(result.tools.map((tool: any) => toPublicTool(tool, undefined, affiliateSet)), result.total, limit, offset);
+    return jsonTools(result.tools.map((tool: any) => toPublicTool(tool, undefined, affiliates)), result.total, limit, offset);
   } catch (error) {
     console.error('Failed to fetch tools:', error);
     return NextResponse.json(

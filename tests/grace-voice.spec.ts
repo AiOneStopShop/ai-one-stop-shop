@@ -27,7 +27,7 @@ test.beforeEach(async({page})=>{
     };
   });
 });
-test('spoken task, every price prompt, results, comparison, return and stop with one activation',async({page})=>{
+test('spoken task, conversational follow-up, results, comparison, return and stop with one activation',async({page})=>{
   const tools=['Alpha','Bravo','Paid'].map((name,i)=>({slug:name,name,tagline:'Email writing',pricing_summary:i===2?'$10':'Free plan',has_free_tier:i!==2,last_verified_at:'2026-12-01'}));
   await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
   await page.goto('/');
@@ -39,10 +39,10 @@ test('spoken task, every price prompt, results, comparison, return and stop with
   };
   await answer("i'm looking for an ai tool to help me write an email");
   await expect(panel.getByRole('status')).toHaveText('Listening…');
-  await expect(panel.locator('.voice-prompt')).toHaveText('Which option would you like?');
+  await expect(panel.locator('.voice-prompt')).toHaveText('Would you like a free option, or are you open to paid tools too? You can also change your request.');
   await expect(page.getByRole('button',{name:'Hear Grace'})).toHaveCount(0);
   await expect(panel.locator('.voice-guide')).toHaveAttribute('data-turn','listen');
-  expect(await page.evaluate(()=>(window as any).spoken)).toEqual(['What can I help you find today?','Which would you like? You can say','Free tools only','Show all matches','Edit request','Start over']);
+  expect(await page.evaluate(()=>(window as any).spoken)).toEqual(['What can I help you find today?','Would you like a free option, or are you open to paid tools too? You can also change your request.']);
   await answer('free tools only');
   await expect(panel.locator('h3')).toContainText('1 of 2');
   await expect(panel.locator('.next-volume')).toContainText('Bravo');
@@ -198,7 +198,7 @@ test('empty free filter and missed replies recover without a tap or a blank card
   await answer('free tools only');
   await expect(panel.getByRole('status')).toHaveText('Listening…');
   await expect(panel.locator('.archive-volume')).toHaveCount(0);
-  await expect(panel.locator('.grace-options li')).toHaveCount(4);
+  await expect(panel.locator('.grace-options li')).toHaveCount(0);
   await answer('show all matches');
   await answer('save this tool');
   await answer('');
@@ -241,4 +241,19 @@ test('spoken price comparison opens directly and either position can be explored
   await expect(panel.locator('.volume-title')).toHaveText('Alpha');
   await say('stop');
   await expect(panel).toHaveCount(0);
+});
+
+test('a complete task with a price preference skips the menu and allows a change of direction',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:['Email writing','Lesson planning'].map((tagline,i)=>({
+    name:i?'Teacher':'Writer',slug:i?'teacher':'writer',tagline,has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-01'
+  }))}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const panel=page.getByTestId('voice-panel');
+  for(const [phrase,name] of [['i need a free tool to write an email','Writer'],['plan a lesson','Teacher']]){
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),phrase);
+    await expect(panel.locator('.volume-title')).toHaveText(name);
+    await expect(panel.locator('.grace-options')).toHaveCount(0);
+  }
 });

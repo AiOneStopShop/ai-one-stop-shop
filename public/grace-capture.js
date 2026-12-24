@@ -2,9 +2,11 @@
 class GraceCapture extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.port.onmessage=()=>{
+    this.port.onmessage=({data})=>{
+      const explaining=data==='explain';
+      this.pause=16000*(explaining?2.4:1.5);
       this.skip=Math.ceil(sampleRate*0.12);
-      this.audio=new Int16Array(16000*10);
+      this.audio=new Int16Array(16000*(explaining?45:20));
       this.index=this.phase=this.sum=this.count=this.power=this.last=this.first=this.voiced=0;
     };
   }
@@ -25,7 +27,13 @@ class GraceCapture extends AudioWorkletProcessor {
       if(this.index%320) continue;
       if(this.power/320>0.0001){ if(!this.first)this.first=this.index; this.last=this.index; this.voiced++; }
       this.power=0;
-      if(this.index===this.audio.length || (this.voiced>=6 && this.index-this.last>=12800)){
+      if(this.index===this.audio.length && this.index-this.last<this.pause){
+        // Never submit a truncated explanation as though it were a complete answer.
+        this.audio=null;
+        this.port.postMessage({tooLong:true});
+        break;
+      }
+      if(this.index===this.audio.length || (!this.voiced && this.index>=16000*12) || (this.voiced>=6 && this.index-this.last>=this.pause)){
         const audio=this.audio.slice(Math.max(this.first-2240,0),this.voiced>=6?this.last+4800:0);
         this.audio=null;
         this.port.postMessage(audio,[audio.buffer]);

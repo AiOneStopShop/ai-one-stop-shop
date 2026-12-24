@@ -243,7 +243,8 @@
   .grace-question:has(.shelf-selection){container-type:inline-size}
   .grace .shelf-selection{top:0}
   @container (max-width:18rem){
-    .grace .shelf-selection{position:static}
+    .grace .shelf-selection{position:static;padding:12px;gap:6px;line-height:1.2}
+    .grace .shelf-selection :is(a,button){width:100%;padding:4px 0;text-align:left;line-height:1.2}
     .grace .shelf-selection + .archive-shelf :is(a,button,input){scroll-margin-top:.5rem}
   }
 }

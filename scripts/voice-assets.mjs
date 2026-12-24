@@ -30,6 +30,13 @@ const prefixes=['','help me ','i want to ','i need to ','i need a tool to ','i n
 const library=['show my library','show my saved tools'];
 const followUps=['how much does it cost','what does it cost','compare prices','what are the limits','does it work on my phone','does it work on my iphone','save this tool','save that one','remove this tool'];
 const phrases=[[...prefixes.flatMap(p=>tasks.map(t=>p+t)),...library],['free','free only','free tools only','show all matches','all matches'],['first','second','third','next','next one','show me the next one','previous','go back','compare','compare those two','compare the first two','details','tell me more','tell me more about the first one','tell me more about the second one','show me something else','free tools only','show all matches',...library,...followUps],['yes','yes please','no','cancel']];
+// Natural alternatives for the offline recognizer. Keep confirmations restricted.
+const preferences=['free please','i would prefer something free',"i don't want to pay",'something free','paid is fine','include paid','either is fine','on my iphone','it needs to work on my iphone','on my android'];
+const requests=tasks.flatMap(task=>['i need a free tool to '+task,'help me '+task+' for free',task+' on my iphone','i want to '+task+' without paying']);
+requests.push('i need help writing an email','i need something free to help me write an email','i need to write an email to a customer','i need to write a professional email','i want to write an email to a client','i need help with an email');
+phrases[0].push(...requests);
+phrases[1].push(...preferences,...requests,...tasks);
+phrases.push([...preferences,...requests,...tasks]);
 const dict=new Map(read('pocketsphinx/model/en-us/cmudict-en-us.dict').split('\n').map(line=>[line.split(' ')[0],line.slice(line.indexOf(' ')+1).trim()]));
 dict.set('read','R IY D');
 dict.set('ai','EY AY');

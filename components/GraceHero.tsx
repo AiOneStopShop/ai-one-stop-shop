@@ -1,7 +1,8 @@
 'use client';
 
+import { ConversationPreview } from './ConversationPreview';
 import { useEffect, useRef, useState } from 'react';
-import { voiceChoices, startVoice, voiceFact, options, type VoiceView } from '@/lib/grace-voice';
+import { voiceChoices, startVoice, voiceFact, type VoiceView } from '@/lib/grace-voice';
 import {rememberShelf,takeShelf} from '@/lib/grace-return';
 import { GraceLibrary, SaveTool } from './GraceLibrary';
 import { ToolCheck } from './ToolCheck';
@@ -42,7 +43,7 @@ const tasks = [
   ['Make a picture', 'image generation'],
 ] as const;
 
-export function GraceHero() {
+export function GraceHero({preview=false}:{preview?:boolean}) {
   const endVoice=useRef<ReturnType<typeof startVoice> | null>(null);
   const [conversation,setConversation]=useState<VoiceView|null>(null);
   const [voiceNotice,setVoiceNotice]=useState('');
@@ -290,7 +291,8 @@ export function GraceHero() {
             }}>{asking ? 'Close search' : 'Type instead'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
-        <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Summarize meeting notes”. Say “Show my library” to hear saved tools. Speak after the tone.</p>
+        <p className="mt-2 text-sm" id="voice-info">Ask Grace listens on this device after the tone. Offline English recognition is limited. Try “I need a free tool to write an email” or “Plan a lesson.”</p>
+        {preview&&!voiceOpen&&!asking&&!playing&&<ConversationPreview/>}
         <div role="status">{voiceNotice}</div>
         {conversation && <div className="grace-question voice-room" ref={panel} data-testid="voice-panel">
           <div className="voice-guide" data-turn={conversation.state==='Listening…'?'listen':conversation.state==='Grace is speaking'?'speak':'wait'}>
@@ -299,14 +301,8 @@ export function GraceHero() {
             <button type="button" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
           </div>
           <div className="voice-scene">
-          {conversation.stage!==2 && <p className="voice-prompt">{conversation.stage===1 && (conversation.option>=0 || conversation.state==='Listening…')
-            ? 'Which option would you like?' : conversation.caption}</p>}
-          {conversation.stage===0 && conversation.state==='Listening…' && <p className="voice-example">Try saying “Write an email” or “Summarize meeting notes.”</p>}
+          {conversation.stage!==2 && <p className="voice-prompt">{conversation.caption}</p>}
           {conversation.task && <p className="mt-2">Your task · {conversation.task}</p>}
-          {conversation.stage===1 && <ul className="grace-options list-none p-0">
-            {options.map((label,i)=><li key={label} aria-current={conversation.option===i?'true':undefined}
-              className={conversation.option===i?'rounded-full px-3 py-2 bg-green text-white':'rounded-full px-3 py-2 border border-green'}>{label}</li>)}
-          </ul>}
           {conversation.stage===2 && <>
             <h3 className="mt-3 font-semibold">{conversation.task==='My Library'?'Saved here':conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
             {!conversation.confirm&&<p className="spoken-choices">Say

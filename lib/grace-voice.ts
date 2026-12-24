@@ -1,9 +1,9 @@
+import {interpretRequest, preferredVoice} from './grace-dialogue';
 import {graceMatch,type Listing} from './grace-match';
 import {toolCheck} from './tool-checks';
 import {libraryIds,setInLibrary} from './grace-library';
 import {planCaution} from './plan-evidence';
 
-export const options=['Free tools only','Show all matches','Edit request','Start over'];
 export type VoiceView={
   confirm:'save'|'remove'|null; topic:'overview'|'pricing'|'devices'|'limits';
   task:string; caption:string; state:string; stage:number; active:number;
@@ -18,7 +18,6 @@ export function voiceChoices(view:VoiceView){
   else moves.push('Details');
   return [...moves,view.task==='My Library'?'Remove this tool':'Save this tool'];
 }
-const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud','summarize meeting notes','summarize my meeting notes','summarize a meeting','meeting summary'];
 
 export function voiceFact(item:Listing,topic:VoiceView['topic']){
     if(topic==='pricing')return (item.pricing_summary||'Price unconfirmed.');
@@ -74,27 +73,25 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       tone.start(now);tone.stop(now+0.1);
     }
     update({state:'Listening…',option:-1});
-    node!.port.postMessage('listen');
-    watch(14000);
+    const explaining=view.stage<2;
+    node!.port.postMessage(explaining?'explain':'listen');
+    watch(explaining?50000:25000);
   }
   function say(text:string,next:()=>void=listen){
     if(closed)return;
     update({caption:text,state:'Grace is speaking'});
     const line=new SpeechSynthesisUtterance(text);
-    line.lang='en-US';line.rate=0.9;
+    const voice=preferredVoice(synth.getVoices?.()??[]);
+    if(voice)line.voice=voice;
+    line.lang=voice?.lang??'en-US';line.rate=0.92;
     line.onerror=failure;
     line.onend=()=>{if(!closed)next()};
     watch(45000);
     synth.speak(line);
   }
-  function choices(i=0){
-    if(i===options.length){listen();return}
-    update({option:i});
-    say(options[i],()=>choices(i+1));
-  }
   function ask(){
     update({stage:1,hits:[],compare:null,previous:null,speaking:0,option:-1});
-    say('Which would you like? You can say',()=>choices());
+    say('Would you like a free option, or are you open to paid tools too? You can also change your request.');
   }
   function describe(item:Listing){
     const answer=voiceFact(item,view.topic);
@@ -180,14 +177,17 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       say(action==='save'?item.name+' is saved on this device.':item.name+' was removed from My Library.');return;
     }
     if(words==='show my library'||words==='show my saved tools'){void find(false,true);return}
-    if(view.stage===0){
-      const task=tasks.find(t=>words.endsWith(t));
-      if(!task){say(opening);return}
-      update({task:task.includes('email')?'write an email':task==='read a page aloud'?'read aloud':task});
+    const request=interpretRequest(words,view.task);
+    const newTask=request.topic && request.task!==view.task;
+    const changingDevice=request.device && !words.startsWith('does it work');
+    if(request.task && (request.free||request.paid||newTask||changingDevice)){
+      const keepFree=!request.paid && (request.free || view.free);
+      update({task:request.task,compare:null,previous:null,active:0});
+      if(request.free||request.paid||changingDevice||view.stage>0){void find(keepFree);return}
       ask();return;
     }
-    if(view.task==='My Library' && (words.startsWith('free')||words.endsWith('all matches'))){say('Say start over to search the full catalog.');return}
-    if(words.startsWith('free')||words.endsWith('all matches')){void find(words.startsWith('free'));return}
+    if(view.stage===0){say('What would you like to get done?');return}
+    if(view.task==='My Library' && (request.free||request.paid)){say('Say start over to search the full catalog.');return}
     if(view.stage===1){ask();return}
     if(words==='repeat'){show();return}
     if(/^(save|remove) /.test(words)){
@@ -281,6 +281,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       if(closed)return;
       update({state:'Checking your answer…'});
       watch(10000);
+      if(data.tooLong){say('I need a little help narrowing that down. What’s the main thing you’d like to do?');return}
       if(!data.length){handle('');return}
       worker!.postMessage({stage:view.confirm?3:view.stage,audio:data},[data.buffer]);
     };

@@ -36,15 +36,20 @@ function initialize(){
   const samples=new M.AudioBuffer();
   for(let i=0;i<1024;i++) samples.push_back(0);
   self.onmessage=({data})=>{
-    check(recognizer.switchSearch(searches[data.stage]));
-    check(recognizer.start());
-    const input=data.audio;
-    for(let start=0;start<input.length;start+=1024){
-      for(let j=0;j<1024;j++) samples.set(j,input[start+j]||0);
-      check(recognizer.process(samples));
+    function decode(stage){
+      check(recognizer.switchSearch(searches[stage]));
+      check(recognizer.start());
+      const input=data.audio;
+      for(let start=0;start<input.length;start+=1024){
+        for(let j=0;j<1024;j++) samples.set(j,input[start+j]||0);
+        check(recognizer.process(samples));
+      }
+      check(recognizer.stop());
+      return recognizer.getHyp().trim();
     }
-    check(recognizer.stop());
-    self.postMessage({text:recognizer.getHyp().trim()});
+    // Keep short controls in their original search. Retry requests on a separate grammar.
+    const text=decode(data.stage);
+    self.postMessage({text:!text&&data.stage===2?decode(4):text});
   };
   self.postMessage({ready:true});
 }

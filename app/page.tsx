@@ -46,7 +46,7 @@ export default async function HomePage() {
         #grace-title em {color:#bd472b}
         @media(max-width:800px){.grace-copy{text-align:center}.grace-options{justify-content:center}}
       `}</style>
-      <GraceHero />
+      <GraceHero preview={process.env.VERCEL_ENV==='preview'} />
     </div>
   );
 }

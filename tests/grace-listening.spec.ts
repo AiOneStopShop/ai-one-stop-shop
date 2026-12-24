@@ -52,3 +52,12 @@ test('opt-in rehearsal is private and separate from the microphone',async({page}
   expect(await page.evaluate(()=>(window as any).requests)).toBe(0);
   expect(leaks).toEqual([]);
 });
+
+import {interpretRequest} from '../lib/grace-dialogue';
+test('corrections replace the task and retain device constraints until explicitly changed',()=>{
+  const change=interpretRequest('Write an email, actually help me recap a call','write an email iphone');
+  expect(change.task).toBe('summarize meeting notes iphone');
+  expect(interpretRequest('on my iPad',change.task).task).toBe('summarize meeting notes ipad');
+  expect(interpretRequest('I have no budget',change.task).free).toBe(true);
+  expect(interpretRequest('I need to reply to a client').task).toBe('write an email');
+});

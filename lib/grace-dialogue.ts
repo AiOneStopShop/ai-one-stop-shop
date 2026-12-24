@@ -12,16 +12,18 @@ export function preferredVoice(voices: SpeechSynthesisVoice[]) {
 
 // Only pass supported task and filter fields into the catalog. No raw transcript storage.
 export function interpretRequest(input:string, previous='') {
-  const text=input.toLowerCase().replace(/[’]/g,"'");
-  const topic=/\be-?mails?\b/.test(text)?'write an email':
-    /\blesson/.test(text)?'plan a lesson':
-    /\bmeeting/.test(text)?'summarize meeting notes':
+  const text=input.toLowerCase().replace(/[’]/g,"'").split(/\b(?:actually|instead of that|scratch that|i meant)\b/).pop()!.trim();
+  const topic=/\be-?mails?|reply to a client|respond to a customer\b/.test(text)?'write an email':
+    /\b(?:lesson|classroom activity|teaching plan)/.test(text)?'plan a lesson':
+    /\b(?:meeting|call notes|recap a call)/.test(text)?'summarize meeting notes':
     /\b(read.*aloud|listen to a page)\b/.test(text)?'read aloud':
-    /\b(picture|image)\b/.test(text)?'create an image':'';
+    /\b(picture|image|illustration)\b/.test(text)?'create an image':'';
   const device=text.match(/\b(iphone|ipad|android|windows|mac)\b/)?.[0];
   const paid=/\b(all matches|either is fine|paid is fine|include paid|doesn.t have to be free|not free)\b/.test(text);
-  const free=!paid && /\b(free|no cost|without paying|don.t want to pay|zero cost)\b/.test(text);
-  const base=topic || (previous==='My Library'?'':previous);
+  const free=!paid && /\b(free|no cost|no budget|can't pay|can't spend anything|without paying|don.t want to pay|zero cost)\b/.test(text);
+  const prior=previous==='My Library'?'':previous;
+  const priorDevice=prior.match(/ (iphone|ipad|android|windows|mac)$/)?.[0]??'';
+  const base=topic?topic+priorDevice:prior;
   const task=device&&base?base.replace(/\s+(iphone|ipad|android|windows|mac)$/,'')+' '+device:base;
   return {task,topic,device,free,paid};
 }

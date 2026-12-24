@@ -1,3 +1,4 @@
+import {toolCheck} from './tool-checks';
 // Corrections for published records awaiting catalog reconciliation. Newer checks win.
 type Plan = {slug:string; pricing_summary?:string|null; has_free_tier?:boolean|null; last_verified_at?:string|null};
 const checked = '2026-12-19T00:00:00Z';
@@ -32,6 +33,8 @@ export function confirmedFree(tool:Plan) {
 }
 
 export function planCaution(tool:Plan) {
+  const check=toolCheck(tool.slug);
+  if(check?.ending)return check.note;
   const terms=tool.pricing_summary || '';
   if (!terms) return 'Pricing is unconfirmed. Check the provider before signing up.';
   if (/one.time credits/i.test(terms)) return 'The starting credits do not renew.';
@@ -53,6 +56,7 @@ export function guidePlan<T extends Plan>(tool: T, freeOnly: boolean) {
 
 // Classify only terms supported by the listing. An isolated "free" flag is insufficient.
 export function planLabel(tool:Plan){
+  if(toolCheck(tool.slug)?.ending)return 'Service ending';
   const terms=tool.pricing_summary?.trim();
   if(!terms || !Number.isFinite(Date.parse(tool.last_verified_at||'')))return 'Pricing unverified';
   if(confirmedFree(tool)){

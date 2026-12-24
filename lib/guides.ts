@@ -12,6 +12,7 @@ export type GuideFaq = { question: string; answer: string; link?: { href: string
 export type Guide = {
   slug: string;
   sourceDate?: string;
+  comparePair?: boolean;
   sources?: { label: string; href: string }[];
   audience: string;
   /** Lowercase phrase used in the answer block and FAQ, e.g. "AI tools for teachers". */
@@ -69,6 +70,71 @@ export const GUIDES: Guide[] = [
       {label:'Gemini privacy options',href:'https://support.google.com/gemini/answer/13594961'},
     ],
     related:[{href:'/category/writing',label:'Browse writing tools'}],
+  },
+  {
+    slug:'write-an-email',audience:'Email writers',topic:'AI tools for writing an email',
+    title:'Write a clear email with AI',question:'Do you need a first draft or a reply to an existing message?',
+    metaDescription:'Practice a short email with a fictional request. Compare drafting from a prompt with replying inside Outlook or Gmail.',
+    problem:[
+      'For a new message, start with the action you want the reader to take. For a reply, write down the one question the other person asked. Use invented details while you learn.',
+      'Try this prompt. “Write a friendly email under 60 words asking the garden club to move Saturday’s meeting from 10 to 11. Ask for confirmation by Thursday. Leave the location out.”',
+      'A good draft makes clear that 11 is a proposal. Reject a version that says the move is confirmed, invents a location or forgets Thursday. Read it aloud once before you send it.',
+      'If a tool asks for inbox access, review the permissions first. You can run this exercise without sharing a real email thread.'
+    ],
+    picks:[
+      {slug:'grammarly',task:'Start with a blank page',why:'Describe the request in the email writer. Compare a formal version with a conversational one and keep the version that sounds like you.'},
+      {slug:'mailmaestro',task:'Answer a thread',why:'Use the Outlook or Gmail assistant to draft a reply. Check the recipient and make sure an earlier message did not override the new time.'}
+    ],
+    sources:[
+      {label:'Grammarly email writer',href:'https://www.grammarly.com/ai/ai-writing-tools/email-writer'},
+      {label:'MailMaestro features and request limits',href:'https://www.maestrolabs.com/mailmaestro-pricing'},
+      {label:'Maestro Labs data retention',href:'https://security.maestrolabs.com/faq'}
+    ],comparePair:true,sourceDate:'December 23, 2026',
+    related:[{href:'/guides/first-ai-task',label:'Practice with a fictional invitation'}]
+  },
+  {
+    slug:'summarize-meeting-notes',audience:'Meeting organizers',topic:'AI tools for summarizing meeting notes',
+    title:'Turn meeting notes into action items',question:'Which decisions were made, and who agreed to do what?',
+    metaDescription:'Use an invented meeting transcript to check decisions, owners, deadlines and open questions before sharing a summary.',
+    problem:[
+      'If you already have notes, start there. Before recording or transcribing a real call, check your organization’s rules and make sure participants agree. Review who receives the summary.',
+      'Try these made-up notes. “Sam will order 12 chairs by Tuesday. Lee suggested blue. The group chose no color yet. Cost is still open.” Ask for decisions, actions with owners and dates, and unresolved questions.',
+      'Check the answer against the original. Sam owns one task with a Tuesday deadline. Blue is a suggestion. A color, a budget and a deadline for Lee would all be invented details.',
+      'Keep a link to the original notes until someone checks the summary. If a tool automatically shares results, turn that off or use a private practice space before testing.'
+    ],
+    picks:[
+      {slug:'tactiq',task:'Start from a transcript',why:'Upload a fictional text transcript and ask for tasks grouped by owner. Check how many AI credits the request uses.'},
+      {slug:'fireflies-ai',task:'Review a meeting summary',why:'Compare each action with the meeting record. Check the workspace storage allowance if you plan to retain a series of meetings.'},
+      {slug:'noota',task:'Check who receives the recap',why:'Review sharing and calendar settings before connecting a work calendar. A plan that sends every summary automatically may be unsuitable.'}
+    ],
+    sources:[
+      {label:'Tactiq transcript uploads',href:'https://help.tactiq.io/en/articles/9546387-how-to-upload-video-audio-and-transcripts-to-tactiq'},
+      {label:'Fireflies meeting limits',href:'https://fireflies.ai/pricing'},
+      {label:'Noota plans and sharing',href:'https://www.noota.io/pricing'}
+    ],comparePair:true,sourceDate:'December 23, 2026',
+    related:[{href:'/guides/fireflies-vs-tactiq',label:'Compare Fireflies and Tactiq'}]
+  },
+  {
+    slug:'fireflies-vs-tactiq',audience:'Meeting teams',topic:'meeting assistants',
+    title:'Fireflies vs Tactiq for meeting summaries',question:'Will you run out of storage, transcripts or AI requests first?',
+    metaDescription:'Compare the free allowances, transcript controls and deletion options for Fireflies and Tactiq using a small meeting workload.',
+    problem:[
+      'For occasional calls where you want a browser extension without a meeting bot, start with Tactiq. For a shared workspace, check Fireflies’ storage allowance against the length of your meetings.',
+      'Imagine eight 45-minute calls in one month. That is 360 minutes. At the time of review, Fireflies listed 400 minutes of free team storage. Keeping all eight calls would leave 40 minutes in an otherwise empty workspace. Free AI summaries have a separate limit.',
+      'Tactiq listed ten free transcripts and five AI credits per month. Eight transcripts fit that count. If each of eight summaries consumes one credit, three would exceed the included credits. Check actual credit use before committing.',
+      'Both providers describe deletion controls. Tactiq allows immediate purging from its archive or automatic deletion after 30 days. Fireflies describes deletion by the user. Check team permissions and any copies already shared.'
+    ],
+    picks:[
+      {slug:'fireflies-ai',task:'Estimate shared storage',why:'Multiply your meeting count by average duration and add any recordings already retained. Compare that total with the workspace allowance.'},
+      {slug:'tactiq',task:'Estimate transcript and AI use',why:'Count meetings separately from AI requests. Test one sample transcript and check how many credits remain after a summary and a follow-up question.'}
+    ],
+    sources:[
+      {label:'Fireflies plans',href:'https://fireflies.ai/pricing'},
+      {label:'Fireflies data controls',href:'https://fireflies.ai/security'},
+      {label:'Tactiq plans',href:'https://tactiq.io/pricing'},
+      {label:'Tactiq data controls',href:'https://help.tactiq.io/en/articles/7907775-large-language-models-gpt-openai-privacy-and-tactiq'}
+    ],comparePair:true,sourceDate:'December 23, 2026',
+    related:[{href:'/guides/summarize-meeting-notes',label:'Test a summary against fictional notes'}]
   },
   {
     slug: 'best-ai-tools-for-teachers',

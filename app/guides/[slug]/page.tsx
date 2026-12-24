@@ -149,6 +149,11 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
+          {guide.comparePair && picks.length>=2 && <div className="my-6">
+            <Link className="btn-primary inline-flex min-h-11 items-center" href={'/compare?tools='+picks.slice(0,2).map(({tool})=>tool.slug).join(',')}>
+              Compare {picks[0].tool.name} and {picks[1].tool.name}
+            </Link>
+          </div>}
           {guide.sources && <aside className="my-6 border-t border-line pt-4">
             <h2 className="heading-3">Sources</h2>
             <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href} className="text-green underline focus-ring">{source.label}</a></li>)}</ul>

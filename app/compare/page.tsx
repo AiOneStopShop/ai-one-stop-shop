@@ -1,3 +1,4 @@
+import {ToolCheck} from '@/components/ToolCheck';
 import { planLabel, reviewedPlan, planCaution } from '@/lib/plan-evidence';
 import { PageJsonLd } from '@/components/PageJsonLd';
 import { Suspense } from 'react';
@@ -162,6 +163,12 @@ export default async function ComparePage(props: {
                       {tool.source_url && /^https:\/\//i.test(tool.source_url) && <a className="block underline mt-2" href={tool.source_url}>Check {tool.name} terms</a>}
                     </td>
                   ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="text-left p-4 border-b border-line align-top">Before you start</th>
+                  {tools.map((tool:any)=><td key={tool.slug} className="p-4 border-b border-l border-line align-top">
+                    <ToolCheck slug={tool.slug} expanded/>
+                  </td>)}
                 </tr>
                 <tr>
                   <th scope="row" className="text-left p-4 border-b border-line align-top">Platforms</th>

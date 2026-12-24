@@ -1,3 +1,4 @@
+import {toolCheck} from '@/lib/tool-checks';
 import { ToolCheck } from '@/components/ToolCheck';
 import { reviewedPlan, planLabel, planCaution } from '@/lib/plan-evidence';
 import Link from 'next/link';
@@ -251,8 +252,8 @@ export default async function ToolPage(props: { params: Promise<{ slug: string }
                     )}
                     
                     <span className="pill-neutral mb-4 inline-block">{planLabel(tool)}</span>
-                    <p className="text-sm mb-4">{planCaution(tool)}</p>
-                    <ToolCheck slug={tool.slug}/>
+                    {!toolCheck(tool.slug)?.ending&&<p className="text-sm mb-4">{planCaution(tool)}</p>}
+                    <ToolCheck slug={tool.slug} expanded/>
                     {tool.last_verified_at && tool.pricing_summary && (
                       <p className="text-xs text-soft mb-6">
                         Price checked {new Date(tool.last_verified_at).toLocaleDateString('en-US', { 

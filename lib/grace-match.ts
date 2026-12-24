@@ -1,3 +1,4 @@
+import {toolCheck} from './tool-checks';
 import { confirmedFree } from './plan-evidence';
 import { searchTools } from './search-tools';
 
@@ -25,8 +26,9 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
   const freeOnly = free || /\b(free|no cost|zero cost)\b/i.test(input);
   if (/[$€£]|\d+\s*(dollars?|usd)|\b(under|below|less than|at most)\s*\d/i.test(input))
     return {freeOnly, hits: [], note: 'I can’t verify a spending limit. Try a task and choose Free tools only.'};
-  let task = input.replace(/\b(no cost|zero cost|free)\b/gi,' ').replace(/[?.!,]/g,' ').trim();
-  let pool = freeOnly ? items.filter(confirmedFree) : items;
+  let task = input.trim().replace(/^(?:i(?:['’]m| am) looking for|i(?:['’]d| would) like|can you help me|please find me)\s+/i,'')
+    .replace(/\b(no cost|zero cost|free)\b/gi,' ').replace(/[?.!,]/g,' ').trim();
+  let pool = items.filter(item=>!toolCheck(item.slug)?.ending && (!freeOnly || confirmedFree(item)));
 
   // Only accept platforms explicitly listed by the catalog. "Mobile" alone is insufficient.
   for (const {pattern, platforms} of devices) {
@@ -37,6 +39,8 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
 
   // Generic synonyms such as "copy" also describe cloning, not just email writing.
   if (/\be-?mails?\b/i.test(task)) {
+    // Grammarly's provider documents email drafting separately from its general listing.
+    pool=pool.map(item=>item.slug==='grammarly'?{...item,features:[...(item.features||[]),'Email writing and drafting']}:item);
     pool = pool.filter(item => /\b(e-?mails?|inbox|outlook|gmail)\b/i.test(
       [item.name, item.tagline, ...(item.features || [])].join(' ')));
     task = task.replace(/\be-mails?\b/gi, 'email');
@@ -68,5 +72,9 @@ export function graceMatch(items: Listing[], input: string, free: boolean) {
     return {freeOnly,hits,note:hits.length?'':'No confirmed meeting summary tools match these choices.'};
   }
   const hits = task ? searchTools(pool, {q: task, freeOnly, requireAll:true}) : pool;
+  if(/\be-?mails?\b/i.test(task)&&!/(campaign|marketing|newsletter|bulk)/i.test(task)){
+    const campaign=(item:Listing)=>Number(/campaign|marketing|newsletter|bulk/i.test(item.tagline));
+    hits.sort((a,b)=>campaign(a)-campaign(b));
+  }
   return {freeOnly, hits, note: hits.length ? '' : 'No confirmed matches. Try a shorter task or browse all tools.'};
 }

@@ -43,7 +43,7 @@ for(const path of ['/','/tools','/compare','/guides','/guides/reading-help','/to
 
 test('large text leaves both silent comparison actions unobstructed',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('cookieConsent','declined'));
-  const tools=['Brevo','Lavender'].map(name=>({slug:name.toLowerCase(),name,tagline:'Email writing',
+  const tools=['Brevo','MailMaestro'].map(name=>({slug:name.toLowerCase(),name,tagline:'Email writing',
     pricing_summary:'Free plan',has_free_tier:true,last_verified_at:'2026-12-01'}));
   await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
   await page.goto('/');

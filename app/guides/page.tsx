@@ -29,7 +29,7 @@ export default function GuidesPage() {
       <PageIntro
         title="AI tool guides"
         accent="books"
-        lead="We are oneTomorrow. Each guide starts with a real question people ask and answers it with tools from our catalog, with real prices."
+        lead="Start with a task like writing an email or summarizing a meeting. Try an example, check the limits and compare your options."
       />
       <section className="py-10 md:py-14">
         <div className="library-shelf container-max max-w-3xl">

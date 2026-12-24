@@ -189,3 +189,15 @@ test.describe('persona and budget pages', () => {
     }
   });
 });
+
+test('zero budget rejects unverified free flags even in saved URLs and alternatives', () => {
+  const staleFlag = {...catalog[0], slug:'unsupported', name:'Writing assistant', pricing_model:'free',
+    pricing_summary:'Pay-per-use', has_free_tier:true, last_verified_at:'2026-12-18'};
+  const query = parseBudgetSearchParams({budget:'0',goals:'writing,coding',picks:'writing:unsupported'});
+  const result = buildToolkit([staleFlag,...catalog],query);
+  expect(result.pickedSlugs).not.toContain('unsupported');
+  expect(result.pickedSlugs.length).toBeGreaterThanOrEqual(2);
+  for(const slot of result.slots) {
+    for(const row of [...slot.alternatives,...slot.freeAlternatives]) expect(row.tool.slug).not.toBe('unsupported');
+  }
+});

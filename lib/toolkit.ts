@@ -1,3 +1,5 @@
+import { confirmedFree, reviewedPlan } from '@/lib/plan-evidence';
+import { toolCheck } from '@/lib/tool-checks';
 import type { CatalogTool } from '@/lib/catalog-tools';
 import { categorySlugsOf, primaryCategorySlug } from '@/lib/catalog-tools';
 import type { BudgetQuery } from '@/lib/budget-url';
@@ -96,6 +98,13 @@ function fitsSwap(row: RankedTool, remaining: number): boolean {
 }
 
 export function buildToolkit(tools: CatalogTool[], query: BudgetQuery): ToolkitResult {
+  // Use the same evidence as comparison, including for shared URLs and swaps.
+  tools = tools.map(reviewedPlan).filter(tool => !toolCheck(tool.slug)?.ending).map(tool => {
+    const free = confirmedFree(tool);
+    return { ...tool, has_free_tier: free,
+      pricing_model: !free && tool.pricing_model === 'free' ? null : tool.pricing_model };
+  });
+  if (query.budget === 0) tools = tools.filter(tool => tool.has_free_tier);
   const slots = slotsForSelection(query.persona, query.goals, query.needs);
   const used = new Set<string>();
   const bySlug = new Map(tools.map((tool) => [tool.slug, tool]));

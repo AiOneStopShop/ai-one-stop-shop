@@ -31,6 +31,12 @@ for (const situation of ['work', 'business', 'everyday']) {
 
 test('zero budget keeps free tier context when comparing', async ({page}) => {
   await page.goto('/budget?budget=0');
+  await expect(page.getByTestId('toolkit-slot').first()).toBeVisible();
+  await expect(page.locator('[data-price-kind]:not([data-price-kind="free"]):not([data-price-kind="empty"])')).toHaveCount(0);
+  // Fallback has only one verified match for the default jobs. Exercise two supported jobs too.
+  if (await page.getByRole('link',{name:'Compare these tools'}).count()===0) {
+    await page.goto('/budget?budget=0&goals=writing,coding');
+  }
   await page.getByRole('link',{name:'Compare these tools'}).click();
   const prices = page.getByRole('row').filter({hasText:'Pricing'}).locator('td');
   await expect(prices.first()).toBeVisible();

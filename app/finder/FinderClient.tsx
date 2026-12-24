@@ -27,6 +27,7 @@ export default function FinderClient({
   const [situation, setSituation] = useState(initialSituation);
   const [budget, setBudget] = useState<Budget | ''>('');
   const [experience, setExperience] = useState<Experience | ''>('');
+  const [answersReady, setAnswersReady] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [focusFirstQuestion, setFocusFirstQuestion] = useState(false);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -34,6 +35,8 @@ export default function FinderClient({
 
   // Home page cards link here with ?situation=work|business|everyday; start from a sensible first answer.
   useEffect(() => {
+    // Restore the history entry before accepting a new choice.
+    setAnswersReady(true);
     const next = new URLSearchParams(window.location.search).get('situation') || '';
     if (next && SITUATION_USE_CASE[next]) {
       setUseCase((current) => current || SITUATION_USE_CASE[next]);
@@ -152,7 +155,7 @@ export default function FinderClient({
           )}
           {!showResults ? (
             <form onSubmit={handleSubmit} className="card !p-6 md:!p-8 space-y-8">
-              <fieldset ref={firstQuestionRef} tabIndex={-1} className="border-0 p-0 m-0 focus:outline-none">
+              <fieldset disabled={!answersReady} ref={firstQuestionRef} tabIndex={-1} className="border-0 p-0 m-0 focus:outline-none">
                 <legend className="block font-fraunces font-bold text-green text-[1.35rem] mb-3">
                   What will you mainly use it for? <span className="text-red-600" aria-hidden="true">*</span>
                 </legend>
@@ -174,7 +177,7 @@ export default function FinderClient({
                 </div>
               </fieldset>
 
-              <fieldset className="border-0 p-0 m-0">
+              <fieldset disabled={!answersReady} className="border-0 p-0 m-0">
                 <legend className="block font-fraunces font-bold text-green text-[1.35rem] mb-3">
                   What's your budget? <span className="text-red-600" aria-hidden="true">*</span>
                 </legend>
@@ -201,7 +204,7 @@ export default function FinderClient({
                 </div>
               </fieldset>
 
-              <fieldset className="border-0 p-0 m-0">
+              <fieldset disabled={!answersReady} className="border-0 p-0 m-0">
                 <legend className="block font-fraunces font-bold text-green text-[1.35rem] mb-3">
                   How would you describe your experience with AI tools? <span className="text-red-600" aria-hidden="true">*</span>
                 </legend>
@@ -227,7 +230,7 @@ export default function FinderClient({
                 </div>
               </fieldset>
 
-              <button type="submit" className="btn-primary w-full">
+              <button disabled={!answersReady} type="submit" className="btn-primary w-full">
                 Get recommendations
               </button>
             </form>

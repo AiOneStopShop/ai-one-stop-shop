@@ -201,3 +201,11 @@ test('zero budget rejects unverified free flags even in saved URLs and alternati
     for(const row of [...slot.alternatives,...slot.freeAlternatives]) expect(row.tool.slug).not.toBe('unsupported');
   }
 });
+
+test('short video suggestions require a relevant feature and a documented free plan', () => {
+  const query=parseBudgetSearchParams({goals:'short-video',budget:'0'});
+  const editor=catalog.find(t=>t.slug==='descript')!;
+  const unrelated={...editor,slug:'easy-example',name:'Easy',tagline:'Easy to use',description:null,features:[],pricing_summary:'Free plan'};
+  expect(buildToolkit([unrelated,editor],query).pickedSlugs).toEqual(['descript']);
+  expect(buildToolkit([{...editor,last_verified_at:'2026-12-25',pricing_summary:'Paid only',has_free_tier:false}],query).pickedSlugs).toEqual([]);
+});

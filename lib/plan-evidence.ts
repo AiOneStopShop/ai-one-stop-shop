@@ -4,6 +4,7 @@ type Plan = {slug:string; pricing_summary?:string|null; has_free_tier?:boolean|n
 const checked = '2026-12-19T00:00:00Z';
 const reviewDay='2026-12-23T00:00:00Z';
 const reviews: Record<string, [string, boolean, string, string?]> = {
+  descript:['Free plan for recording, editing and mixing audio and video. Check export and AI limits before starting.',true,'https://www.descript.com/pricing','2026-12-24T00:00:00Z'],
   'gemini-notebook':['Free plan with standard usage limits. Paid Google AI plans raise those limits.',true,'https://support.google.com/gemininotebook/answer/17670842',reviewDay],
   'microsoft-copilot':['Free version for personal use. Some features require signing in. Check work subscriptions separately.',true,'https://support.microsoft.com/en-us/microsoft-365-copilot/what-s-the-difference-between-microsoft-copilot-free-and-copilot-in-microsoft-365.',reviewDay],
   'duck-ai':['Free plan with a daily usage limit. Subscribers have higher limits.',true,'https://safe.duckduckgo.com/duckduckgo-help-pages/duckai/usage-limits',reviewDay],

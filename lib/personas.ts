@@ -124,7 +124,7 @@ export const TOOLKIT_GOALS: PersonaGoal[] = [
     id: 'short-video',
     label: 'Short videos',
     blurb: 'Quick product and shop clips with captions for social media',
-    slot: { id: 'short-video', label: 'Short videos', categorySlugs: ['video'], tags: ['short-form', 'short clips', 'captions', 'easy', 'social'], minScore: 17 },
+    slot: { id: 'short-video', label: 'Short videos', categorySlugs: ['video'], tags: ['short-form', 'short clips', 'captions', 'video editing', 'social'], minScore: 17 },
     personaOnly: true,
   },
   {

@@ -211,3 +211,34 @@ test('empty free filter and missed replies recover without a tap or a blank card
   expect(await page.evaluate(()=>(window as any).released)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('spoken price comparison opens directly and either position can be explored hands free',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const tools=['Alpha','Bravo','Charlie'].map((name,i)=>({slug:name,name,tagline:'Email writing',pricing_summary:'Free plan with '+(i+1)+' credits',has_free_tier:true,last_verified_at:'2026-12-01'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const panel=page.getByTestId('voice-panel');
+  async function say(text:string){
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),text);
+  }
+  for(const phrase of ['write an email','free tools only','next','next'])await say(phrase);
+  await expect(panel.locator('.spoken-choices')).toContainText('Previous');
+  await expect(panel.locator('.spoken-choices')).not.toContainText('Next');
+  await say('compare prices');
+  await expect(panel.locator('.voice-fact')).toHaveText(tools.slice(1).map(t=>t.pricing_summary));
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  await expect(panel.locator('.volume-title').first()).toBeInViewport();
+  await expect(panel.locator('.voice-fact').last()).toBeInViewport();
+  await expect.poll(()=>panel.evaluate(room=>{
+    const header=room.querySelector('.voice-guide')!.getBoundingClientRect();
+    return room.querySelector('.volume-title')!.getBoundingClientRect().top>=header.bottom;
+  })).toBe(true);
+  await say('tell me more about the second one');
+  await expect(panel.locator('.volume-title')).toHaveText('Charlie');
+  await say('tell me more about the first one');
+  await expect(panel.locator('.volume-title')).toHaveText('Alpha');
+  await say('stop');
+  await expect(panel).toHaveCount(0);
+});

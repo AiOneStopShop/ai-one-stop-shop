@@ -265,3 +265,19 @@
  .voice-guide[data-turn=listen] .voice-portrait{animation:grace-ready 1.7s ease-out 2}
  @keyframes grace-ready{50%{box-shadow:0 0 0 7px #67c7992b}}
 }
+
+.voice-room .spoken-choices{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .65rem;
+  margin:.45rem 0;color:#ffdf97;font-size:1rem;line-height:1.5;
+}
+.voice-room .spoken-choices span{color:#fff8e9;font-weight:600}
+.grace .voice-room .archive-volume[data-speaking=true]{
+  outline:3px solid #ffdc89;outline-offset:3px;
+}
+@media(forced-colors:active){
+  .grace .voice-room .archive-volume[data-speaking=true]{outline-color:Highlight}
+}
+.voice-room [data-focused-pair=true]{scroll-margin-top:12rem}
+.grace .voice-room [data-focused-pair=true] .archive-volume{padding:12px 12px 12px 26px}
+.grace .voice-room .voice-position{margin-inline-end:.5rem}
+.grace .voice-room .archive-volume[aria-current=true] strong::before{content:""}

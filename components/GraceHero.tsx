@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { startVoice, voiceFact, options, type VoiceView } from '@/lib/grace-voice';
+import { voiceChoices, startVoice, voiceFact, options, type VoiceView } from '@/lib/grace-voice';
 import {rememberShelf,takeShelf} from '@/lib/grace-return';
 import { GraceLibrary, SaveTool } from './GraceLibrary';
 import { ToolCheck } from './ToolCheck';
@@ -47,11 +47,12 @@ export function GraceHero() {
   const [conversation,setConversation]=useState<VoiceView|null>(null);
   const [voiceNotice,setVoiceNotice]=useState('');
   const panel=useRef<HTMLDivElement>(null);
+  const [interactive,setInteractive]=useState(false);
   const voiceOpen=conversation!==null;
   useEffect(()=>()=>endVoice.current?.(),[]);
   useEffect(()=>{
     panel.current?.scrollIntoView({block:'start',behavior:'instant'});
-  },[conversation?.stage,conversation?.active,conversation?.compare]);
+  },[conversation?.stage,conversation?.active,conversation?.compare,conversation?.confirm,conversation?.topic]);
   useEffect(()=>{
     const room=panel.current;
     if(!room)return;
@@ -100,6 +101,16 @@ export function GraceHero() {
   }
   useEffect(()=>{
     const target=panel.current?.querySelector('.archive-volume[aria-current=true], .grace-options [aria-current=true]');
+    const shelf=target?.closest('[data-focused-pair=true]');
+    const guide=panel.current?.querySelector('.voice-guide');
+    if(shelf&&guide){
+      const style=getComputedStyle(guide);
+      const inset=(parseFloat(style.top)||0)+guide.getBoundingClientRect().height;
+      if(shelf.getBoundingClientRect().height+inset+32<=window.innerHeight){
+        shelf.scrollIntoView({block:'nearest',behavior:'instant'});
+        return;
+      }
+    }
     target?.scrollIntoView({block:'nearest',behavior:'instant'});
   },[conversation?.speaking,conversation?.compare,conversation?.option,conversation?.topic]);
   const video = useRef<HTMLVideoElement>(null);
@@ -138,6 +149,7 @@ export function GraceHero() {
       setOnlyFree(shelf.onlyFree);
       setSelected(shelf.selected);
     }
+    setInteractive(true);
     setKeyboardMic(usesAppleKeyboard());
     setVoice(Boolean(voiceEngine()));
     return () => {
@@ -257,7 +269,7 @@ export function GraceHero() {
           <track kind="captions" src="/grace.vtt" srcLang="en" label="English" default />
         </video>
         <span className="sr-only" id="grace-transcript">Hi, I’m Grace. Welcome to AI One Stop Shop. We help you find AI tools for everyday tasks. What can I help you find today?</span>
-        {!voiceOpen&&<button type="button" onClick={greet}>
+        {!voiceOpen&&<button type="button" disabled={!interactive} onClick={greet}>
           {playing ? <Pause aria-hidden size={16}/> : <Play aria-hidden size={16}/>}
           {playing ? 'Pause' : 'Hear Grace'}
         </button>}
@@ -268,8 +280,8 @@ export function GraceHero() {
         <div className="grace-options">
           {conversation
             ? <button type="button" className="grace-mic" onClick={()=>endVoice.current?.('Voice stopped.')}>Stop voice</button>
-            : <button type="button" className="grace-mic" aria-describedby="voice-info" onClick={begin}><Mic aria-hidden size={18}/> Ask Grace</button>}
-          <button type="button" aria-expanded={asking} aria-controls="grace-ask"
+            : <button type="button" className="grace-mic" disabled={!interactive} aria-describedby="voice-info" onClick={begin}><Mic aria-hidden size={18}/> Ask Grace</button>}
+          <button type="button" disabled={!interactive} aria-expanded={asking} aria-controls="grace-ask"
             onClick={() => {
               if(conversation) edit(conversation.task); else edit("");
               endVoice.current?.();
@@ -297,20 +309,25 @@ export function GraceHero() {
           </ul>}
           {conversation.stage===2 && <>
             <h3 className="mt-3 font-semibold">{conversation.task==='My Library'?'Saved here':conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
+            {!conversation.confirm&&<p className="spoken-choices">Say
+              {voiceChoices(conversation).map(choice=><span key={choice}>“{choice}”</span>)}
+            </p>}
             {conversation.confirm&&<p className="voice-prompt" role="alert">{conversation.caption}</p>}
             {!conversation.compare && !conversation.confirm && conversation.hits[conversation.active+1] &&
               <p className="next-volume">Say “Next” for {conversation.hits[conversation.active+1].name}</p>}
-            <ul className="archive-shelf list-none" role="list">
+            <ul className="archive-shelf list-none" data-focused-pair={!!conversation.compare && conversation.topic!=='overview'} role="list">
               {(conversation.compare?conversation.compare.map(i=>conversation.hits[i]):[conversation.hits[conversation.active]]).map((tool,i)=>
-                <li key={tool.slug} className="archive-volume" aria-current={conversation.compare ? i===conversation.speaking : undefined}>
+                <li key={tool.slug} className="archive-volume" data-speaking={conversation.state==='Grace is speaking' && i===conversation.speaking} aria-current={conversation.compare ? i===conversation.speaking : undefined}>
                   {conversation.compare&&<span className="voice-position">{i===0?'First':'Second'}</span>}
                   <strong className="volume-title">{tool.name}</strong>
                   {conversation.topic!=='overview'&&<p className="voice-fact">{voiceFact(tool,conversation.topic)}</p>}
+                  {(!conversation.compare||conversation.topic==='overview')&&<>
                   <p>{tool.tagline}</p>
                   {conversation.topic!=='pricing'&&<p>{tool.pricing_summary || 'Price unconfirmed'}</p>}
                   {conversation.topic!=='devices'&&<p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>}
                   {conversation.topic!=='limits'&&<p>{planCaution(tool)}</p>}
                   {conversation.topic!=='limits'&&<ToolCheck slug={tool.slug}/>}
+                  </>}
                 </li>)}
             </ul>
           </>}

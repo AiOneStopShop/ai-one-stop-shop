@@ -11,7 +11,13 @@ export type VoiceView={
 };
 export const initialVoice:VoiceView={confirm:null,topic:'overview',task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
 const opening='What can I help you find today?';
-const controls='Say next, compare, or save this tool.';
+export function voiceChoices(view:VoiceView){
+  if(view.compare)return ['First','Second','Compare prices','Go back'];
+  const moves=view.active+1<view.hits.length?['Next']:view.active?['Previous']:[];
+  if(view.hits.length>1)moves.push('Compare');
+  else moves.push('Details');
+  return [...moves,view.task==='My Library'?'Remove this tool':'Save this tool'];
+}
 const tasks=['write an email','write email','writing an email','draft an email','plan a lesson','lesson planning','make a picture','create an image','read aloud','read a page aloud','summarize meeting notes','summarize my meeting notes','summarize a meeting','meeting summary'];
 
 export function voiceFact(item:Listing,topic:VoiceView['topic']){
@@ -97,7 +103,11 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
   }
   function show(prefix=''){
     const {hits,active,compare}=view;
-    if(!compare){say(prefix+describe(hits[active])+(view.topic==='overview'?' '+controls:''));return}
+    if(!compare){
+      const choices=voiceChoices(view);
+      const controls=' Say '+choices.slice(0,-1).join(', ')+', or '+choices.at(-1)+'.';
+      say(prefix+describe(hits[active])+(view.topic==='overview'?controls:''));return;
+    }
     update({speaking:0});
     say(prefix+describe(hits[compare[0]]),()=>{
       update({speaking:1});
@@ -190,6 +200,10 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       }catch{say('My Library is unavailable on this device.');return}
       confirmChange(save?'save':'remove');return;
     }
+    if(words==='compare prices'&&!view.compare){
+      if(view.hits.length<2){say('I found only one match. Say how much does it cost, or start over.');return}
+      update({compare:view.previous===null?[0,1]:[view.previous,view.active]});
+    }
     if(/cost|prices|limits|phone/.test(words)){
       update({topic:words.includes('phone')?'devices':words.includes('limits')?'limits':'pricing'});
       show();return;
@@ -198,13 +212,18 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       say('There are two tools here. Say first, second, or go back.');return;
     }
     const pair=view.compare;
-    if(pair && (words.includes('first')&&!words.startsWith('compare') || words==='second')){
-      const side=words==='second'?1:0;
+    if(pair && (words.includes('first')&&!words.startsWith('compare') || words.includes('second'))){
+      const side=words.includes('second')?1:0;
       update({active:pair[side],previous:pair[1-side],compare:null,speaking:0,topic:'overview'});
       if(words==='first'||words==='second'){show();return}
     }
     update({topic:'overview'});
-    if(words==='details'||words==='tell me more'||(pair&&words==='tell me more about the first one')){
+    if(words.startsWith('tell me more about the ')&&!pair){
+      const index=words.includes('second')?1:0;
+      if(!view.hits[index]){say('There is only one match. Say details or start over.');return}
+      if(index!==view.active)update({previous:view.active,active:index});
+    }
+    if(words==='details'||words.startsWith('tell me more')){
       const tool=view.hits[view.active];
       update({compare:null,speaking:0});
       say([tool.name,tool.pricing_summary||'Price unconfirmed',tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed',toolCheck(tool.slug)?.note ?? planCaution(tool)].join('. '));

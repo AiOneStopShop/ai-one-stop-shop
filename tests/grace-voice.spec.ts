@@ -39,11 +39,16 @@ test('spoken task, every price prompt, results, comparison, return and stop with
   };
   await answer("i'm looking for an ai tool to help me write an email");
   await expect(panel.getByRole('status')).toHaveText('Listening…');
+  await expect(panel.locator('.voice-prompt')).toHaveText('Which option would you like?');
+  await expect(page.getByRole('button',{name:'Hear Grace'})).toHaveCount(0);
+  await expect(panel.locator('.voice-guide')).toHaveAttribute('data-turn','listen');
   expect(await page.evaluate(()=>(window as any).spoken)).toEqual(['What can I help you find today?','Which would you like? You can say','Free tools only','Show all matches','Edit request','Start over']);
   await answer('free tools only');
   await expect(panel.locator('h3')).toContainText('1 of 2');
+  await expect(panel.locator('.next-volume')).toContainText('Bravo');
   await answer('next');
   await expect(panel.locator('h3')).toContainText('2 of 2');
+  await expect(panel.locator('.next-volume')).toHaveCount(0);
   await answer('compare those two');
   await expect(panel.locator('li')).toHaveCount(2);
   await expect(panel).not.toContainText('Paid');
@@ -51,6 +56,7 @@ test('spoken task, every price prompt, results, comparison, return and stop with
   await expect(panel.locator('h3')).toContainText('2 of 2');
   await answer('stop');
   await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Hear Grace'})).toBeVisible();
   expect(await page.evaluate(()=>(window as any).released)).toBe(1);
 });
 test('silent search never requests audio and denial requires a voluntary switch',async({page})=>{

@@ -247,3 +247,21 @@
     .grace .shelf-selection + .archive-shelf :is(a,button,input){scroll-margin-top:.5rem}
   }
 }
+
+/* Quiet visual cues distinguish the visitor's turn from Grace's. */
+.voice-guide[data-turn=listen] .voice-portrait{border-color:#c9ffdd;box-shadow:0 0 0 4px #67c79955}
+.voice-guide[data-turn=listen] [role=status]{color:#c9ffdd}
+.voice-guide[data-turn=speak] .voice-portrait{box-shadow:0 0 0 4px #f8c97744}
+.voice-room .voice-example{padding:.8rem 0;color:#ffe1a4}
+.voice-room .next-volume{
+  margin:.75rem 0 0;padding:.48rem 1rem;border-radius:5px 14px 14px 5px;overflow-wrap:anywhere;
+  font:600 1rem/1.35 Georgia,serif;color:#fff4d9;border-inline-start:6px double #e6b967;
+  background:linear-gradient(#913f28,#76341e 68%,#5a2819);
+  box-shadow:inset 0 2px #f3bd704d,0 3px #e6c494,0 5px #733d22;
+}
+.voice-room .voice-scene{background:radial-gradient(ellipse at 10% 5%,#416c59 0,transparent 66%);border-radius:0 0 24px 24px}
+@media(prefers-reduced-motion:no-preference){
+ .voice-guide .voice-portrait{transition:box-shadow .25s ease,border-color .25s ease}
+ .voice-guide[data-turn=listen] .voice-portrait{animation:grace-ready 1.7s ease-out 2}
+ @keyframes grace-ready{50%{box-shadow:0 0 0 7px #67c7992b}}
+}

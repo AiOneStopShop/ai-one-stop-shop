@@ -83,7 +83,11 @@ export function GraceHero() {
     return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
   },[voiceOpen]);
   function begin(){
-    video.current?.pause();
+    const player=video.current;
+    if(player){
+      player.pause();
+      if(player.currentTime>0)player.load();
+    }
     stop();
     clearMatches();
     setAsking(false);
@@ -253,10 +257,10 @@ export function GraceHero() {
           <track kind="captions" src="/grace.vtt" srcLang="en" label="English" default />
         </video>
         <span className="sr-only" id="grace-transcript">Hi, I’m Grace. Welcome to AI One Stop Shop. We help you find AI tools for everyday tasks. What can I help you find today?</span>
-        <button type="button" onClick={greet}>
+        {!voiceOpen&&<button type="button" onClick={greet}>
           {playing ? <Pause aria-hidden size={16}/> : <Play aria-hidden size={16}/>}
           {playing ? 'Pause' : 'Hear Grace'}
-        </button>
+        </button>}
       </div>
       <div className="grace-copy">
         <h2 id="grace-title">Meet <em>Grace,</em> your personal AI guide.</h2>
@@ -277,13 +281,15 @@ export function GraceHero() {
         <p className="mt-2 text-sm" id="voice-info">Ask Grace uses your microphone for short English phrases on this device. Try “Write an email”, “Plan a lesson” or “Summarize meeting notes”. Say “Show my library” to hear saved tools. Speak after the tone.</p>
         <div role="status">{voiceNotice}</div>
         {conversation && <div className="grace-question voice-room" ref={panel} data-testid="voice-panel">
-          <div className="voice-guide">
+          <div className="voice-guide" data-turn={conversation.state==='Listening…'?'listen':conversation.state==='Grace is speaking'?'speak':'wait'}>
             <span className="voice-portrait" aria-hidden="true" />
             <div><b>Grace</b><p role="status">{conversation.state}</p></div>
             <button type="button" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
           </div>
           <div className="voice-scene">
-          {conversation.stage!==2 && <p className="voice-prompt">{conversation.caption}</p>}
+          {conversation.stage!==2 && <p className="voice-prompt">{conversation.stage===1 && (conversation.option>=0 || conversation.state==='Listening…')
+            ? 'Which option would you like?' : conversation.caption}</p>}
+          {conversation.stage===0 && conversation.state==='Listening…' && <p className="voice-example">Try saying “Write an email” or “Summarize meeting notes.”</p>}
           {conversation.task && <p className="mt-2">Your task · {conversation.task}</p>}
           {conversation.stage===1 && <ul className="grace-options list-none p-0">
             {options.map((label,i)=><li key={label} aria-current={conversation.option===i?'true':undefined}
@@ -292,6 +298,8 @@ export function GraceHero() {
           {conversation.stage===2 && <>
             <h3 className="mt-3 font-semibold">{conversation.task==='My Library'?'Saved here':conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
             {conversation.confirm&&<p className="voice-prompt" role="alert">{conversation.caption}</p>}
+            {!conversation.compare && !conversation.confirm && conversation.hits[conversation.active+1] &&
+              <p className="next-volume">Say “Next” for {conversation.hits[conversation.active+1].name}</p>}
             <ul className="archive-shelf list-none" role="list">
               {(conversation.compare?conversation.compare.map(i=>conversation.hits[i]):[conversation.hits[conversation.active]]).map((tool,i)=>
                 <li key={tool.slug} className="archive-volume" aria-current={conversation.compare ? i===conversation.speaking : undefined}>
@@ -302,7 +310,7 @@ export function GraceHero() {
                   {conversation.topic!=='pricing'&&<p>{tool.pricing_summary || 'Price unconfirmed'}</p>}
                   {conversation.topic!=='devices'&&<p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>}
                   {conversation.topic!=='limits'&&<p>{planCaution(tool)}</p>}
-                  <ToolCheck slug={tool.slug}/>
+                  {conversation.topic!=='limits'&&<ToolCheck slug={tool.slug}/>}
                 </li>)}
             </ul>
           </>}

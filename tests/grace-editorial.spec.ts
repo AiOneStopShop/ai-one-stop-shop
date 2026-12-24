@@ -50,3 +50,17 @@ test('unverified checklists explicitly disclose missing answers',async({page})=>
   await expect(details.locator('dd')).toHaveCount(5);
   await expect(details.locator('dd').first()).toHaveText('Unconfirmed');
 });
+
+test('dated free reviews yield to newer catalog evidence without backdating other tools',async()=>{
+  const {reviewedPlan,confirmedFree}=await import('../lib/plan-evidence');
+  for(const slug of ['duck-ai','gemini-notebook','microsoft-copilot','hubspot-campaign-assistant']){
+    const item={...row,slug,pricing_summary:'Check price',has_free_tier:false};
+    const plan=reviewedPlan(item);
+    expect(confirmedFree(plan)).toBe(true);
+    expect(plan.last_verified_at).toContain('2026-12-23');
+    const newer={...item,last_verified_at:'2026-12-24',pricing_summary:'Paid only'};
+    expect(reviewedPlan(newer)).toEqual(newer);
+  }
+  expect(reviewedPlan({...row,slug:'gamma'}).last_verified_at).toContain('2026-12-19');
+  expect(GUIDES.find(g=>g.slug==='free-ai-tools')?.picks.map(t=>t.slug)).not.toContain('huggingchat');
+});

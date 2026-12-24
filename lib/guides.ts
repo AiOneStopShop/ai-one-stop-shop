@@ -298,16 +298,23 @@ export const GUIDES: Guide[] = [
     question: 'Which AI tools can you use for free, without a trial that runs out?',
     metaDescription:
       'AI tools you can use for $0: free chat assistants, note tools, meeting notes and open-source apps. Limits noted, real pricing listed.',
+    sourceDate:'December 23, 2026',
+    sources:[
+      {label:'Gemini Notebook standard limits',href:'https://support.google.com/gemininotebook/answer/17670842'},
+      {label:'Microsoft Copilot personal use',href:'https://support.microsoft.com/en-us/microsoft-365-copilot/what-s-the-difference-between-microsoft-copilot-free-and-copilot-in-microsoft-365.'},
+      {label:'Duck.ai daily usage',href:'https://safe.duckduckgo.com/duckduckgo-help-pages/duckai/usage-limits'},
+      {label:'HubSpot Campaign Assistant',href:'https://www.hubspot.com/campaign-assistant'}
+    ],
     problem: [
-      'Plenty of "free" AI tools are really a short trial. People want to know what they can keep using at $0.',
-      'We are oneTomorrow. Each pick below has a free plan or is free to use, according to its pricing page. Free plans usually have limits, which we note where we know them.',
+      'A recurring free allowance can help with a weekly task. A trial can run out before the next one. We include tools only when we can identify an ongoing free option.',
+      'Try one small job with fictional information. For example, ask for three subject lines for a neighborhood book swap. Then check what you can still do without upgrading.',
+      'For chat, look at daily limits. For documents, check how much material you can add. For software you install yourself, check computer requirements and whether a separate service charges for use.'
     ],
     picks: [
       { slug: 'google-gemini', task: 'General help', why: 'A capable general helper on the free plan, for questions, writing and planning.' },
       { slug: 'gemini-notebook', task: 'Questions about your documents', why: 'Free to use: ask questions about your own documents and get answers grounded in them.' },
       { slug: 'microsoft-copilot', task: 'Chat and images', why: 'Free chat and image help from Microsoft, built into Windows and Edge.' },
-      { slug: 'duck-ai', task: 'Private chat', why: 'Private AI chat from DuckDuckGo, free and without an account.' },
-      { slug: 'huggingchat', task: 'Open-model chat', why: 'Free chat with open models from Hugging Face, with fair-use limits.' },
+      { slug: 'duck-ai', task: 'Private chat', why: 'Ask a short question and check the daily allowance before starting a long chat.' },
       { slug: 'fathom', task: 'Call recordings', why: 'Check recording and transcript limits before your next call.' },
       { slug: 'hubspot-campaign-assistant', task: 'Marketing copy', why: 'Free help drafting marketing copy for ads, emails and landing pages.' },
       { slug: 'ollama', task: 'Running models on your computer', why: 'Free and open source: run AI models on your own computer. Your hardware does the work.' },

@@ -2,7 +2,13 @@ import {toolCheck} from './tool-checks';
 // Corrections for published records awaiting catalog reconciliation. Newer checks win.
 type Plan = {slug:string; pricing_summary?:string|null; has_free_tier?:boolean|null; last_verified_at?:string|null};
 const checked = '2026-12-19T00:00:00Z';
-const reviews: Record<string, [string, boolean, string]> = {
+const reviewDay='2026-12-23T00:00:00Z';
+const reviews: Record<string, [string, boolean, string, string?]> = {
+  'gemini-notebook':['Free plan with standard usage limits. Paid Google AI plans raise those limits.',true,'https://support.google.com/gemininotebook/answer/17670842',reviewDay],
+  'microsoft-copilot':['Free version for personal use. Some features require signing in. Check work subscriptions separately.',true,'https://support.microsoft.com/en-us/microsoft-365-copilot/what-s-the-difference-between-microsoft-copilot-free-and-copilot-in-microsoft-365.',reviewDay],
+  'duck-ai':['Free plan with a daily usage limit. Subscribers have higher limits.',true,'https://safe.duckduckgo.com/duckduckgo-help-pages/duckai/usage-limits',reviewDay],
+  'hubspot-campaign-assistant':['Free plan for campaign drafts. HubSpot’s separate Campaign Agent has different terms.',true,'https://www.hubspot.com/campaign-assistant',reviewDay],
+
   'github-copilot': ['Free plan includes up to 2,000 completions per month.',true,'https://github.com/features/copilot/plans'],
   'bolt-new': ['Free plan with 300,000 tokens per day and 1 million per month. Published sites display Bolt branding.',true,'https://bolt.new/pricing'],
   'v0-by-vercel': ['Free plan with up to seven messages per day.',true,'https://v0.app/pricing'],
@@ -18,9 +24,11 @@ export function reviewedPlan<T extends Plan>(tool:T) {
       pricing_model:'freemium',source_url:'https://www.grammarly.com/plans',last_verified_at:checked};
   }
   const entry = Object.prototype.hasOwnProperty.call(reviews,tool.slug) ? reviews[tool.slug] : null;
-  if (!entry || Date.parse(tool.last_verified_at || '') >= Date.parse(checked)) return tool;
+  if (!entry) return tool;
+  const reviewedAt=entry[3] ?? checked;
+  if (Date.parse(tool.last_verified_at || '') >= Date.parse(reviewedAt)) return tool;
   const [pricing_summary,has_free_tier,source_url] = entry;
-  return {...tool, pricing_summary,has_free_tier,source_url,last_verified_at:checked,
+  return {...tool, pricing_summary,has_free_tier,source_url,last_verified_at:reviewedAt,
     pricing_model:has_free_tier ? 'freemium' : 'subscription'};
 }
 

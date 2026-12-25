@@ -11,6 +11,7 @@ export function ToolCheck({slug,expanded=false}:{slug:string;expanded?:boolean})
     <strong>Know before you use it</strong>
     {check?<><p>{check.note}</p>
       <a className="underline focus-ring" href={check.url} rel="noreferrer">Provider terms</a>
+      {check.mobile&&<> · <a className="inline-flex min-h-11 items-center underline focus-ring" href={check.mobile.url} rel="noreferrer">Mobile instructions</a></>}
       {' · Checked '}<time dateTime={check.date}>{check.date}</time></>:
       <p>We haven’t verified this provider’s data terms. Check before uploading private material.</p>}
     {expanded&&<details className="mt-2">

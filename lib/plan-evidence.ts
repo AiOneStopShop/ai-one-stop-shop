@@ -1,6 +1,6 @@
 import {toolCheck} from './tool-checks';
 // Corrections for published records awaiting catalog reconciliation. Newer checks win.
-type Plan = {slug:string; pricing_summary?:string|null; has_free_tier?:boolean|null; last_verified_at?:string|null};
+type Plan = {slug:string; platforms?:readonly string[]|null; pricing_summary?:string|null; has_free_tier?:boolean|null; last_verified_at?:string|null};
 const checked = '2026-12-19T00:00:00Z';
 const reviewDay='2026-12-23T00:00:00Z';
 const reviews: Record<string, [string, boolean, string, string?]> = {
@@ -20,6 +20,13 @@ const reviews: Record<string, [string, boolean, string, string?]> = {
 };
 
 export function reviewedPlan<T extends Plan>(tool:T) {
+  // Only refine a generic Mobile tag where the provider names the platforms.
+  // Keep the price timestamp separate from the dated device evidence.
+  const mobile=toolCheck(tool.slug)?.mobile;
+  if(mobile && tool.platforms?.includes('Mobile')){
+    const platforms=tool.platforms.flatMap(p=>p==='Mobile'?mobile.platforms:[p]);
+    tool={...tool,platforms:Array.from(new Set(platforms))};
+  }
   if (tool.slug === 'grammarly' && tool.pricing_summary === '$12/month' && Date.parse(tool.last_verified_at || '') < Date.parse(checked)) {
     return {...tool,pricing_summary:'Free plan available. Check usage limits before upgrading.',has_free_tier:true,
       pricing_model:'freemium',source_url:'https://www.grammarly.com/plans',last_verified_at:checked};

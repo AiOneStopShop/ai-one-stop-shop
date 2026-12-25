@@ -1,9 +1,20 @@
 // Evidence dates are separate from catalog price checks. Never infer a safe rating.
 type Check = {
-  note:string; url:string; date:string; account?:string; payment?:string;
+  mobile?:{url:string;platforms:string[]}; note:string; url:string; date:string; account?:string; payment?:string;
   training?:string; deletion?:string; privacy?:string; policy?:string; ending?:string;
 };
 const checks:Record<string,Check>={
+  grammarly:{
+    date:'2026-12-25',
+    note:'Grammarly Free includes 100 AI prompts per month. On iPhone or iPad, enable the Grammarly Keyboard and select at least two words to improve a draft.',
+    url:'https://support.grammarly.com/hc/en-us/articles/17776038294285-Error-message-You-re-out-of-prompts',
+    mobile:{
+      platforms:['iOS','iPadOS','Android'],
+      url:'https://support.grammarly.com/hc/en-us/articles/24086943816845-How-to-use-Grammarly-s-generative-AI-on-my-mobile-device'
+    },
+    privacy:'On iOS, Grammarly Keyboard uses Full Access to send text to its servers for suggestions. Try a fictional draft first.',
+    policy:'https://support.grammarly.com/hc/en-us/articles/115000730091-Why-Grammarly-needs-full-access-on-iOS',
+  },
   'fireflies-ai':{
     note:'Free summaries are limited. The free workspace includes 400 minutes of storage per team.',
     url:'https://fireflies.ai/pricing',date:'2026-12-23',

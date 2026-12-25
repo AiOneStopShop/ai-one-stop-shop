@@ -64,3 +64,28 @@ test('dated free reviews yield to newer catalog evidence without backdating othe
   expect(reviewedPlan({...row,slug:'gamma'}).last_verified_at).toContain('2026-12-19');
   expect(GUIDES.find(g=>g.slug==='free-ai-tools')?.picks.map(t=>t.slug)).not.toContain('huggingchat');
 });
+
+test('mobile email recommendations use dated platform evidence without changing price dates',async({page,request})=>{
+  const {reviewedPlan}=await import('../lib/plan-evidence');
+  const generic={...row,slug:'generic',platforms:['Mobile']};
+  const specific={...generic,slug:'grammarly'};
+  const reviewed=reviewedPlan(specific);
+  expect(reviewed.platforms).toEqual(['iOS','iPadOS','Android']);
+  expect(specific.platforms).toEqual(['Mobile']);
+  expect(reviewed.last_verified_at).toBe(specific.last_verified_at);
+  expect(reviewedPlan(generic)).toEqual(generic);
+  expect(reviewedPlan({...specific,platforms:['Web']}).platforms).toEqual(['Web']);
+  const tools=await (await request.get('/api/grace/catalog')).json();
+  const item=tools.find((t:typeof row)=>t.slug==='grammarly');
+  expect(voiceFact(item,'devices')).toContain('iPhone support');
+  expect(voiceFact(item,'limits')).toContain('100');
+  for(const device of ['iphone','ipad','android']){
+    const {hits}=graceMatch([item,generic],'write an email '+device,true);
+    expect(hits.map(tool=>tool.slug)).toEqual(['grammarly']);
+  }
+  await page.goto('/tools/grammarly');
+  await expect(page.getByRole('link',{name:'Mobile instructions'})).toHaveAttribute('href',/24086943816845/);
+  await page.locator('details').filter({hasText:'Account and privacy checklist'}).locator('summary').click();
+  await expect(page.getByText(/Full Access/).first()).toBeVisible();
+  await expect(page.getByRole('link',{name:'Provider data terms'})).toHaveAttribute('href',/115000730091/);
+});

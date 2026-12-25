@@ -16,7 +16,8 @@ export function voiceChoices(view:VoiceView){
   const moves=view.active+1<view.hits.length?['Next']:view.active?['Previous']:[];
   if(view.hits.length>1)moves.push('Compare');
   else moves.push('Details');
-  return [...moves,view.task==='My Library'?'Remove this tool':'Save this tool'];
+  if(view.task==='My Library')return [...moves,'Remove this tool','Go back'];
+  return [...moves,'Save this tool'];
 }
 
 export function voiceFact(item:Listing,topic:VoiceView['topic']){
@@ -33,6 +34,8 @@ export function voiceFact(item:Listing,topic:VoiceView['topic']){
 }
 
 export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void){
+  // This snapshot lives only inside the current microphone session.
+  let beforeLibrary:VoiceView|undefined;
   let view={...initialVoice},closed=false,misses=0;
   let context:AudioContext|undefined,stream:MediaStream|undefined,worker:Worker|undefined,node:AudioWorkletNode|undefined;
   let timer=0, ready=false, prompted=false, catalog:Listing[]|undefined;
@@ -44,6 +47,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
   function close(message=''){
     if(closed)return;
     closed=true;
+    beforeLibrary=undefined;
     clearTimeout(timer);
     abort.abort();
     worker?.terminate();
@@ -111,6 +115,17 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       say(describe(hits[compare[1]])+' Say first or second to choose a tool, or go back.');
     });
   }
+  function leaveLibrary(prefix=''){
+    const prior=beforeLibrary;
+    beforeLibrary=undefined;
+    if(prior){
+      update(prior);
+      show(prefix+'Back to your search. ');
+    }else{
+      update({...initialVoice});
+      say(prefix+opening);
+    }
+  }
   async function find(free:boolean,library=false){
     let ids:string[]=[];
     if(library){
@@ -131,9 +146,11 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
         const byId=new Map(catalog.map(item=>[item.slug,item]));
         const saved=ids.map(id=>byId.get(id)).filter((item):item is Listing=>!!item);
         if(!saved.length){say('No saved listings are available right now.');return}
+        if(view.task!=='My Library')beforeLibrary=view.stage===2?view:undefined;
         update({...initialVoice,stage:2,task:'My Library',hits:saved});
         show('Here is your library. ');return;
       }
+      beforeLibrary=undefined;
       const match=graceMatch(catalog,view.task,free);
       update({stage:match.hits.length?2:1,topic:'overview',free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
       if(!match.hits.length){say('I couldn’t confirm a match with that choice.',ask);return}
@@ -157,6 +174,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     misses=0;
     if(words.startsWith('stop')){close('Voice stopped.');return}
     if(words==='start over'||words==='edit request'){
+      beforeLibrary=undefined;
       update({...initialVoice});
       say(words==='start over'?opening:'What would you like to do instead?');return;
     }
@@ -170,13 +188,16 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       catch{say('I couldn’t update My Library on this device.');return}
       if(action==='remove'&&view.task==='My Library'){
         const hits=view.hits.filter(t=>t.slug!==item.slug);
-        if(!hits.length){update({...initialVoice});say('Removed. My Library is empty. '+opening);return}
+        if(!hits.length){leaveLibrary('Removed. My Library is empty. ');return}
         update({hits,active:Math.min(view.active,hits.length-1),previous:null,topic:'overview'});
         show('Removed. ');return;
       }
       say(action==='save'?item.name+' is saved on this device.':item.name+' was removed from My Library.');return;
     }
-    if(words==='show my library'||words==='show my saved tools'){void find(false,true);return}
+    if(words==='show my library'||words==='show my saved tools'){
+      if(view.task==='My Library'){show('You’re in My Library. ');return}
+      void find(false,true);return;
+    }
     const request=interpretRequest(words,view.task);
     const newTask=request.topic && request.task!==view.task;
     const changingDevice=request.device && !words.startsWith('does it work');
@@ -191,7 +212,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(view.stage===1){ask();return}
     if(words==='repeat'){show();return}
     if(/^(save|remove) /.test(words)){
-      if(view.compare){say('Say go back to choose one tool first.');return}
+      if(view.compare){say('Which tool do you mean? Say first or second, then ask me again.');return}
       const save=words.startsWith('save');
       try{
         if(libraryIds().includes(view.hits[view.active].slug)===save){
@@ -238,7 +259,10 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       return;
     }
     const back=/back|previous/.test(words);
-    if(back && !view.compare && !view.active){if(view.task==='My Library'){update({...initialVoice});say(opening)}else ask();return}
+    if(back && !view.compare && view.task==='My Library' && (words==='go back'||!view.active)){
+      leaveLibrary();return;
+    }
+    if(back && !view.compare && !view.active){ask();return}
     let active=view.active;
     if(back && !view.compare)active--;
     if(/next|something else/.test(words))active++;

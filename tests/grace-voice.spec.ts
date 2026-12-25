@@ -257,3 +257,64 @@ test('a complete task with a price preference skips the menu and allows a change
     await expect(panel.locator('.grace-options')).toHaveCount(0);
   }
 });
+
+test('spoken library returns to the same pair, active book, topic and free filter',async({page})=>{
+  const tools=['Alpha','Bravo','Charlie'].map(name=>({slug:name.toLowerCase(),name,tagline:'Email writing',
+    has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-01'}));
+  await page.route('**/api/grace/catalog',route=>route.fulfill({json:tools}));
+  await page.goto('/');
+  await page.evaluate(()=>localStorage.setItem('grace-library-v1','["alpha"]'));
+  const room=page.getByTestId('voice-panel');
+  const speak=async(...phrases:string[])=>{
+    for(const phrase of phrases){
+      await expect(room.getByRole('status')).toHaveText('Listening…');
+      await page.evaluate(t=>(window as any).answer(t),phrase);
+    }
+  };
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await speak('write an email','free tools only','next','next','compare prices','show my library');
+  await expect(room.locator('.volume-title')).toHaveText('Alpha');
+  await speak('go back');
+  await expect(room.locator('.volume-title')).toHaveText(['Bravo','Charlie']);
+  await expect(room.locator('.voice-fact')).toHaveText(['Free plan','Free plan']);
+  await expect(room.locator('h3')).toContainText('Free tools only');
+  await speak('go back');
+  await expect(room.locator('.volume-title')).toHaveText('Charlie');
+  await speak('show my library','remove this tool','yes');
+  await expect(room.locator('.volume-title')).toHaveText('Charlie');
+  await speak('stop');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).released])).toEqual([1,1]);
+});
+
+test('silent saved comparison keeps choices private and clears removed entries',async({page})=>{
+  const tools=['Alpha','Bravo','Charlie'].map((name,i)=>({slug:'privatecase'+i,name,
+    pricing_summary:i?'Free plan':null,has_free_tier:!!i,last_verified_at:'2026-12-01'}));
+  const sent:string[]=[];
+  page.on('request',r=>{if((r.url()+(r.postData()||'')).includes('privatecase'))sent.push(r.method())});
+  await page.route('**/api/grace/catalog',route=>route.fulfill({json:tools}));
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/');
+  await page.evaluate(()=>{
+    document.documentElement.style.fontSize='200%';
+    localStorage.setItem('grace-library-v1','["privatecase0","privatecase1","privatecase2"]');
+    window.dispatchEvent(new Event('grace-library'));
+  });
+  await page.getByText('My Library (3)',{exact:true}).click();
+  await page.getByLabel('Compare Bravo').check();
+  await page.getByLabel('Compare Alpha').check();
+  await expect(page.getByLabel('Compare Charlie')).toBeDisabled();
+  await page.getByRole('button',{name:'Compare saved tools'}).click();
+  const pair=page.getByRole('region',{name:'Saved comparison'});
+  await expect(pair.locator('h4')).toHaveText(['Bravo','Alpha']);
+  await expect(pair).toContainText('Pricing unverified');
+  await expect(pair).toContainText('Free plan');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'Close comparison'}).press('Enter');
+  await expect(page.getByRole('button',{name:'Compare saved tools'})).toBeFocused();
+  await page.getByRole('button',{name:'Compare saved tools'}).click();
+  await page.getByRole('button',{name:'Remove Bravo'}).click();
+  await expect(pair).toHaveCount(0);
+  await expect(page.getByLabel('Compare Charlie')).toBeEnabled();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,location.search])).toEqual([0,0,'']);
+  expect(sent).toEqual([]);
+});

@@ -27,3 +27,34 @@ export function interpretRequest(input:string, previous='') {
   const task=device&&base?base.replace(/\s+(iphone|ipad|android|windows|mac)$/,'')+' '+device:base;
   return {task,topic,device,free,paid};
 }
+
+// Keep only recognized constraints while waiting for a task. Never store the wording.
+export type PendingPreferences={device?:string,free?:boolean};
+export function requestTurn(input:string,previous:string,pending:PendingPreferences){
+  const request=interpretRequest(input,previous);
+  const free=request.free?true:request.paid?false:pending.free;
+  const device=request.device??pending.device;
+  if(!request.task){
+    const choices=[free===true?'a free plan':free===false?'free or paid tools':'',device?deviceLabel(device):''].filter(Boolean);
+    return {...request,pending:{device,free},prompt:choices.length?
+      'I’ll keep '+choices.join(' and ')+' in mind. What would you like to do?':'What would you like to get done?'};
+  }
+  const task=!request.device&&pending.device?request.task+' '+pending.device:request.task;
+  return {...request,task,free:free===true,paid:free===false,device,pending:{},prompt:''};
+}
+
+export function deviceLabel(value:string){
+  const names:Record<string,string>={iphone:'iPhone',ipad:'iPad',android:'Android',windows:'Windows',mac:'Mac'};
+  return names[value]??value;
+}
+
+// Remove only price preferences. Keep the rest of a typed search, including platform,
+// accessibility, subject and numeric spending limits, for the full catalog matcher.
+export function typedPreference(input:string){
+  let free:boolean|undefined;
+  const task=input.replace(/\b(doesn['’]t have to be free|paid is fine|include paid|without paying|i don['’]t want to pay|no cost|zero cost|free(?: tools? only| plan)?)\b/gi,phrase=>{
+    free=!/paid|have to be free/i.test(phrase);
+    return ' ';
+  }).replace(/\s+/g,' ').trim();
+  return {task,free};
+}

@@ -1,12 +1,13 @@
 'use client';
 
-import {useState} from 'react';
-import {interpretRequest} from '@/lib/grace-dialogue';
+import {useState,useRef} from 'react';
+import {requestTurn,type PendingPreferences} from '@/lib/grace-dialogue';
 import {graceMatch, type Listing} from '@/lib/grace-match';
 
 // Preview only. No provider, credentials, microphone, speech synthesis or uploads.
 // Exercise the transcript boundary without forwarding a visitor's words.
 export function ConversationPreview(){
+  const pending=useRef<PendingPreferences>({});
   const [open,setOpen]=useState(false);
   const [task,setTask]=useState('');
   const [free,setFree]=useState(false);
@@ -14,8 +15,18 @@ export function ConversationPreview(){
   const [busy,setBusy]=useState(false);
   const [reply,setReply]=useState('What are you working on?');
   async function respond(input:string){
-    const request=interpretRequest(input,task);
-    if(!request.task || /[$€£]|\d+\s*dollars?/i.test(input)){
+    const request=requestTurn(input,task,pending.current);
+    if(/[$€£]|\d+\s*(dollars?|usd)|\b(under|below|less than|at most)\s*\d/i.test(input)){
+      setItems([]);
+      setReply('I can’t verify that spending limit. I can check for a free plan instead.');
+      return;
+    }
+    if(!request.task && (request.device||request.free||request.paid)){
+      pending.current=request.pending;
+      setReply(request.prompt);
+      return;
+    }
+    if(!request.task){
       setReply('I need a little more detail. What do you want the tool to help you do? This demo understands email, lessons, pictures, reading aloud and meeting notes.');
       return;
     }
@@ -25,6 +36,7 @@ export function ConversationPreview(){
       const response=await fetch('/api/grace/catalog',{credentials:'same-origin'});
       if(!response.ok)throw Error();
       const {hits}=graceMatch(await response.json(),request.task,onlyFree);
+      pending.current={};
       setTask(request.task);
       setFree(onlyFree);
       setItems(hits.slice(0,3));
@@ -48,7 +60,7 @@ export function ConversationPreview(){
           <label>Your words<input className="block w-full rounded-lg border p-3 text-base" maxLength={500} disabled={busy}/></label>
           <button className="btn-primary mt-3 min-h-11" disabled={busy}>Continue</button>
           <button type="button" className="ml-3 min-h-11 underline" disabled={busy} onClick={()=>{
-            setOpen(false);setItems([]);setTask('');setFree(false);setReply('What are you working on?');
+            pending.current={};setOpen(false);setItems([]);setTask('');setFree(false);setReply('What are you working on?');
           }}>End simulation</button>
         </form>
       </div>}

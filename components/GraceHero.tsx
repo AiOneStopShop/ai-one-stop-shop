@@ -1,5 +1,6 @@
 'use client';
 
+import { typedPreference } from '@/lib/grace-dialogue';
 import { ConversationPreview } from './ConversationPreview';
 import { useEffect, useRef, useState } from 'react';
 import { voiceChoices, startVoice, voiceFact, type VoiceView } from '@/lib/grace-voice';
@@ -178,7 +179,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
     setVisible(3);
   }
 
-  async function matchTools(freeOnly: boolean) {
+  async function matchTools(freeOnly: boolean, input=choice) {
     stop();
     clearMatches();
     const request = new AbortController();
@@ -198,7 +199,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
         if (!Array.isArray(list) || !list.length) throw new Error();
         catalog.current = list;
       }
-      const { hits, freeOnly: applied, note } = graceMatch(catalog.current, choice, freeOnly);
+      const { hits, freeOnly: applied, note } = graceMatch(catalog.current, typedPreference(input).task, freeOnly);
       setOnlyFree(applied);
       setResults(hits);
       setStatus(note);
@@ -342,8 +343,11 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             if (!sanitizeSearchQuery(words)) { setStatus('Please enter a task.'); return; }
             clearMatches();
             const match = tasks.find(([label]) => label.toLowerCase() === words.toLowerCase());
-            setChoice(match?.[1] || words);
+            const input=match?.[1] || words;
+            setChoice(input);
             setStatus('');
+            const {free}=typedPreference(input);
+            if(free!==undefined)void matchTools(free,input);
           }}>
           <label htmlFor="home-search" className="font-semibold">What would you like to do?</label>
           {keyboardMic && <p id="grace-dictation" className="mt-2 text-base">
@@ -375,10 +379,10 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
           </button>}
         </div>
         {choice ? <div className="grace-question">
-          <h2 tabIndex={-1} ref={question}>Do you need a free tool?</h2>
+          <h2 tabIndex={-1} ref={question}>{results||typedPreference(choice).free!==undefined?'Price filter':'Do you need a free tool?'}</h2>
           <div className="grace-options">
-            <button type="button" onClick={() => matchTools(true)}>Free tools only</button>
-            <button type="button" onClick={() => matchTools(false)}>Show all matches</button>
+            <button type="button" aria-pressed={results?onlyFree:undefined} onClick={() => matchTools(true)}>Free tools only</button>
+            <button type="button" aria-pressed={results?!onlyFree:undefined} onClick={() => matchTools(false)}>Show all matches</button>
             <button type="button" onClick={() => { edit(query); document.getElementById('home-search')?.focus(); }}>Edit request</button>
             <button type="button" onClick={() => { edit(''); document.getElementById('home-search')?.focus(); }}>Start over</button>
           </div>

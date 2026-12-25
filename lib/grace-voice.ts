@@ -1,4 +1,4 @@
-import {interpretRequest, preferredVoice} from './grace-dialogue';
+import {requestTurn, deviceLabel, type PendingPreferences, preferredVoice} from './grace-dialogue';
 import {graceMatch,type Listing} from './grace-match';
 import {toolCheck} from './tool-checks';
 import {libraryIds,setInLibrary} from './grace-library';
@@ -36,6 +36,7 @@ export function voiceFact(item:Listing,topic:VoiceView['topic']){
 export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void){
   // This snapshot lives only inside the current microphone session.
   let beforeLibrary:VoiceView|undefined;
+  let pending:PendingPreferences={};
   let view={...initialVoice},closed=false,misses=0;
   let context:AudioContext|undefined,stream:MediaStream|undefined,worker:Worker|undefined,node:AudioWorkletNode|undefined;
   let timer=0, ready=false, prompted=false, catalog:Listing[]|undefined;
@@ -48,6 +49,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(closed)return;
     closed=true;
     beforeLibrary=undefined;
+    pending={};
     clearTimeout(timer);
     abort.abort();
     worker?.terminate();
@@ -146,6 +148,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
         const byId=new Map(catalog.map(item=>[item.slug,item]));
         const saved=ids.map(id=>byId.get(id)).filter((item):item is Listing=>!!item);
         if(!saved.length){say('No saved listings are available right now.');return}
+        pending={};
         if(view.task!=='My Library')beforeLibrary=view.stage===2?view:undefined;
         update({...initialVoice,stage:2,task:'My Library',hits:saved});
         show('Here is your library. ');return;
@@ -153,7 +156,12 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       beforeLibrary=undefined;
       const match=graceMatch(catalog,view.task,free);
       update({stage:match.hits.length?2:1,topic:'overview',free:match.freeOnly,hits:match.hits,active:0,compare:null,previous:null,speaking:0});
-      if(!match.hits.length){say('I couldn’t confirm a match with that choice.',ask);return}
+      if(!match.hits.length){
+        const device=view.task.match(/ (iphone|ipad|android|windows|mac)$/)?.[1];
+        const filters=(free?'free ':'')+'match'+(device?' for '+deviceLabel(device):'');
+        say('I couldn’t confirm a '+filters+'. '+(free?'You can say “include paid” or change your request.':'What would you like to change?'));
+        return;
+      }
       show((free?'Free tools only. ':'All matches. ' )+'Here’s the first match. ');
     }catch{if(!closed)close('The catalog is unavailable. Try Ask Grace again later.')}
   }
@@ -167,7 +175,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(!words){
       if(++misses>=2){close('Listening paused. Choose Ask Grace to restart.');return}
       if(view.confirm){confirmChange(view.confirm);return}
-      if(view.stage===1){ask();return}
+      if(view.stage===1){say(view.caption);return}
       if(view.stage===0){say('I missed that. Try saying, write an email, or plan a lesson.');return}
       say(view.compare?'I missed that. Say first, second, or go back.':'I missed that. Say repeat, next, or stop.');return;
     }
@@ -175,6 +183,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(words.startsWith('stop')){close('Voice stopped.');return}
     if(words==='start over'||words==='edit request'){
       beforeLibrary=undefined;
+      pending={};
       update({...initialVoice});
       say(words==='start over'?opening:'What would you like to do instead?');return;
     }
@@ -198,7 +207,10 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       if(view.task==='My Library'){show('You’re in My Library. ');return}
       void find(false,true);return;
     }
-    const request=interpretRequest(words,view.task);
+    if(words==='repeat' && view.stage===0){say(view.caption);return}
+    const request=requestTurn(words,view.task,pending);
+    pending=request.pending;
+    if(!request.task && view.stage===0){say(request.prompt);return}
     const newTask=request.topic && request.task!==view.task;
     const changingDevice=request.device && !words.startsWith('does it work');
     if(request.task && (request.free||request.paid||newTask||changingDevice)){
@@ -207,9 +219,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       if(request.free||request.paid||changingDevice||view.stage>0){void find(keepFree);return}
       ask();return;
     }
-    if(view.stage===0){say('What would you like to get done?');return}
     if(view.task==='My Library' && (request.free||request.paid)){say('Say start over to search the full catalog.');return}
-    if(view.stage===1){ask();return}
+    if(view.stage===1){say(view.caption);return}
     if(words==='repeat'){show();return}
     if(/^(save|remove) /.test(words)){
       if(view.compare){say('Which tool do you mean? Say first or second, then ask me again.');return}

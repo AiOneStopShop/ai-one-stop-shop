@@ -34,7 +34,7 @@ const phrases=[[...prefixes.flatMap(p=>tasks.map(t=>p+t)),...library],['free','f
 const preferences=['free please','i would prefer something free',"i don't want to pay",'something free','paid is fine','include paid','either is fine','on my iphone','it needs to work on my iphone','on my android'];
 const requests=tasks.flatMap(task=>['i need a free tool to '+task,'help me '+task+' for free',task+' on my iphone','i want to '+task+' without paying']);
 requests.push('i need help writing an email','i need something free to help me write an email','i need to write an email to a customer','i need to write a professional email','i want to write an email to a client','i need help with an email');
-phrases[0].push(...requests);
+phrases[0].push(...requests,...preferences,'free','free tools only');
 phrases[1].push(...preferences,...requests,...tasks);
 phrases.push([...preferences,...requests,...tasks]);
 const dict=new Map(read('pocketsphinx/model/en-us/cmudict-en-us.dict').split('\n').map(line=>[line.split(' ')[0],line.slice(line.indexOf(' ')+1).trim()]));

@@ -318,3 +318,87 @@ test('silent saved comparison keeps choices private and clears removed entries',
   expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,location.search])).toEqual([0,0,'']);
   expect(sent).toEqual([]);
 });
+
+test('budget before task survives a device refinement, no match and correction',async({page})=>{
+  const tools=['iOS','Android','Web'].map((platform,i)=>({
+    name:platform+' Writer',slug:'writer'+i,tagline:'Email writing',platforms:[platform],
+    pricing_summary:i===1?'$9/month':'Free plan',has_free_tier:i!==1,last_verified_at:'2026-12-19'
+  }));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  const room=page.getByTestId('voice-panel');
+  const say=async(phrase:string)=>{
+    await expect(room.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),phrase);
+  };
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await say('something free');
+  await expect(room.locator('.voice-prompt')).toContainText('free plan');
+  await say('on my android');
+  await say('write an email');
+  await expect(room.locator('.voice-prompt')).toContainText(/free.*Android/);
+  await expect(room.locator('.volume-title')).toHaveCount(0);
+  await say('repeat');
+  await expect(room.locator('.voice-prompt')).toContainText(/free.*Android/);
+  await say('');
+  await expect(room.locator('.voice-prompt')).toContainText(/free.*Android/);
+  await say('on my iphone');
+  await expect(room.locator('.volume-title')).toHaveText('iOS Writer');
+  await expect(room.locator('h3')).toContainText('Free tools only');
+  await say('start over');
+  await say('write an email');
+  await expect(room.locator('.voice-prompt')).toContainText('Would you like a free option');
+  await say('paid is fine');
+  await expect(room.locator('h3')).toContainText('1 of 3');
+  await say('stop');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).released])).toEqual([1,1]);
+});
+
+test('explicit price in silent search goes straight to results and can be changed',async({page})=>{
+  const tools=['FreeWriter','PaidWriter','Other'].map((name,i)=>({
+    name,slug:'writer'+i,tagline:'Email writing',platforms:[i===2?'Android':'iOS'],
+    pricing_summary:i===1?'$9/month':'Free plan',has_free_tier:i!==1,last_verified_at:'2026-12-19'
+  }));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Type instead'}).click();
+  const input=page.locator('#home-search');
+  for(const phrase of ['I need a free tool to write an email on my iPhone','write an email on my iPhone without paying']){
+    await input.fill(phrase);
+    await input.press('Enter');
+    await expect(page.getByRole('heading',{name:'1 free match',exact:true})).toBeFocused();
+    await expect(page.getByText('Do you need a free tool?')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Free tools only',pressed:true})).toBeVisible();
+    await expect(page.locator('.archive-volume a[data-shelf-link]')).toHaveText(['FreeWriter']);
+    await page.getByRole('button',{name:'Show all matches'}).click();
+    await expect(page.locator('.archive-volume a[data-shelf-link]')).toHaveText(['FreeWriter','PaidWriter']);
+    await expect(page.getByRole('button',{name:'Show all matches',pressed:true})).toBeVisible();
+    await expect(input).toHaveValue(phrase);
+  }
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,location.search])).toEqual([0,0,'']);
+});
+
+test('device before the task in the opt-in text rehearsal keeps the constraint',async({page})=>{
+  test.skip(process.env.VERCEL_ENV!=='preview','Preview only');
+  const tools=['Android','iOS'].map((name,i)=>({slug:'writer'+i,name,platforms:[name],tagline:'Email writing',
+    pricing_summary:'Free plan',has_free_tier:true,last_verified_at:'2026-12-19'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByText('Preview a more natural conversation').click();
+  await page.getByRole('button',{name:'Try the simulation'}).click();
+  const input=page.getByLabel('Your words');
+  await input.fill('It needs to work on my iPhone');
+  await input.press('Enter');
+  await input.fill('Help me write an email');
+  await input.press('Enter');
+  await expect(page.getByText(/I’d start with iOS/)).toBeVisible();
+  await expect(page.getByText('Android',{exact:true})).toHaveCount(0);
+  await input.fill('under $5');
+  await input.press('Enter');
+  await expect(page.getByText(/can’t verify that spending limit/)).toBeVisible();
+  await expect(page.getByText('iOS',{exact:true})).toHaveCount(0);
+  await input.fill('free please');
+  await input.press('Enter');
+  await expect(page.getByText(/I’d start with iOS/)).toBeVisible();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
+});

@@ -122,6 +122,9 @@
 .grace-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .grace-options a{text-decoration:underline;text-underline-offset:4px}
 .grace-options button{border:1px solid #9aaea1}
+.grace-question .grace-options button[aria-pressed=true]{
+  background:#113e33;color:white;border-color:#113e33;text-decoration:underline;text-underline-offset:4px;
+}
 .grace-options .grace-mic,.grace-question a:first-child{background:#113e33;color:white;text-decoration:none}
 .grace-options button:hover,.grace-options a:hover{background:#e2ebdc;color:#113e33}
 .grace-picks button{font-size:.95rem;padding-inline:13px;font-weight:500}

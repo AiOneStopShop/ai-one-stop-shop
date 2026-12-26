@@ -298,7 +298,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             }}>{asking ? 'Close search' : 'Type instead'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
-        <p className="mt-2 text-sm" id="voice-info">Ask Grace listens on this device after the tone. Offline English recognition is limited. Try “I need a free tool to write an email” or “Plan a lesson.”</p>
+        <p className="mt-2 text-sm" id="voice-info">Ask Grace listens on this device after the tone. Offline English recognition is limited. You can pause briefly and include your preferences, like “I need a free tool to write an email on my iPhone.”</p>
         {preview&&!voiceOpen&&!asking&&!playing&&<>
           <GraceVoiceSettings ref={sample} value={preferences} onChange={setPreferences}/>
           <ConversationPreview/>
@@ -338,7 +338,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             </ul>
           </>}
           {conversation.stage===2 && !conversation.confirm && <>
-            <p className="voice-commands">{conversation.compare?'Say “First” or “Second” to choose, “Compare prices” or “Compare privacy”.':'Try “What about privacy?”, “Does it support iPhone?” or “How much does it cost?”'}</p>
+            <p className="voice-commands">{conversation.compare?'Say “First” or “Second” to choose, “How much do they cost?” or “Compare privacy”.':'Try “What about privacy?”, “Does it support iPhone?” or “How much does it cost?”'}</p>
             {['privacy','training','deletion'].includes(conversation.topic)&&<p className="voice-commands">You can ask “Do they train on my data?” or “Can I delete my data?”</p>}
             <p className="voice-transcript">{conversation.caption}</p>
           </>}

@@ -24,7 +24,7 @@ test('capture waits through thinking pauses and never sends partial audio on tim
   capture.port.onmessage({data:'explain'});
   feed(5,0.1);feed(2,0);feed(7,0.1);
   expect(messages).toHaveLength(0);
-  feed(2.5,0);
+  feed(4,0);
   expect(messages).toHaveLength(1);
   expect(messages[0].length).toBeGreaterThan(13*16000);
   capture.port.onmessage({data:'explain'});
@@ -60,4 +60,27 @@ test('corrections replace the task and retain device constraints until explicitl
   expect(interpretRequest('on my iPad',change.task).task).toBe('summarize meeting notes ipad');
   expect(interpretRequest('I have no budget',change.task).free).toBe(true);
   expect(interpretRequest('I need to reply to a client').task).toBe('write an email');
+});
+
+test('a three-second thinking pause keeps task and filters in one response',()=>{
+  for(const [command,rate] of [['explain',44100],['listen',48000]] as const){
+    const messages:any[]=[];
+    class Processor {port={postMessage:(data:unknown)=>messages.push(data)}}
+    let capture:any;
+    runInNewContext(readFileSync('public/grace-capture.js','utf8'),{
+      AudioWorkletProcessor:Processor,sampleRate:rate,
+      registerProcessor:(_:string,C:any)=>{capture=new C()}
+    });
+    const feed=(seconds:number,level:number)=>{
+      const frame=new Float32Array(rate/50).fill(level);
+      for(let i=0;i<seconds*50;i++)capture.process([[frame]]);
+    };
+    capture.port.onmessage({data:command});
+    feed(2,0.1);feed(3,0);
+    expect(messages).toHaveLength(0);
+    feed(1,0.2);feed(4,0);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].length).toBeGreaterThan(5.8*16000);
+    expect(messages[0].at(-6000)).toBeGreaterThan(6000);
+  }
 });

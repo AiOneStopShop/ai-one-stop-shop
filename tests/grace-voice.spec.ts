@@ -534,3 +534,40 @@ test('losing a chosen voice never opens the microphone or silently switches voic
   await expect(page.getByText(/chosen voice is unavailable/)).toBeVisible();
   expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
 });
+
+test('client reply with a budget and device stays equivalent in voice and silent browsing',async({page})=>{
+  const tools=['iOS','Android','iOS'].map((platform,i)=>({name:['Mobile','Other','Paid'][i],
+    slug:'writer'+i,tagline:'Email writing',platforms:[platform],has_free_tier:i!==2,
+    pricing_summary:i===2?'$10/month':'Free plan',last_verified_at:'2026-12-20'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.setViewportSize({width:320,height:680});
+  await page.goto('/');
+  const phrase='I need to reply to a client on my iPhone and it needs to be free';
+  await page.getByRole('button',{name:'Type instead'}).click();
+  const input=page.locator('#home-search');
+  await input.fill(phrase);
+  await input.press('Enter');
+  await expect(page.locator('.archive-volume a[data-shelf-link]')).toHaveText(['Mobile']);
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const panel=page.getByTestId('voice-panel');
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  await page.evaluate(t=>(window as any).answer(t),phrase.toLowerCase());
+  await expect(panel.locator('.volume-title')).toHaveText('Mobile');
+  await expect(panel.locator('h3')).toContainText('Free tools only');
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  const lines=await page.evaluate(()=>(window as any).spoken);
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toContain('iPhone');
+  await page.evaluate(()=>(window as any).answer('include paid'));
+  await expect(panel.locator('h3')).toContainText('1 of 2');
+  for(const phrase of ['how much do they cost','compare costs']){
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),phrase);
+    await expect(panel.locator('.voice-fact')).toHaveText(['Free plan','$10/month']);
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    expect(await page.evaluate(()=>(window as any).spoken.slice(-1)[0])).toContain('$10/month');
+  }
+  await page.evaluate(()=>(window as any).answer('end conversation'));
+  await expect(panel).toHaveCount(0);
+});

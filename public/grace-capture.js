@@ -4,7 +4,9 @@ class GraceCapture extends AudioWorkletProcessor {
     super();
     this.port.onmessage=({data})=>{
       const explaining=data==='explain';
-      this.pause=16000*(explaining?2.4:1.5);
+      // Short navigation commands stay responsive. A longer follow-up can
+      // become a new request, so allow the same pause as the opening turn.
+      this.pause=16000*(explaining?3.6:1.5);
       this.skip=Math.ceil(sampleRate*0.12);
       this.audio=new Int16Array(16000*(explaining?45:20));
       this.index=this.phase=this.sum=this.count=this.power=this.last=this.first=this.voiced=0;
@@ -26,6 +28,7 @@ class GraceCapture extends AudioWorkletProcessor {
       this.power+=sample*sample;
       if(this.index%320) continue;
       if(this.power/320>0.0001){ if(!this.first)this.first=this.index; this.last=this.index; this.voiced++; }
+      if(this.voiced===60)this.pause=16000*3.6;
       this.power=0;
       if(this.index===this.audio.length && this.index-this.last<this.pause){
         // Never submit a truncated explanation as though it were a complete answer.

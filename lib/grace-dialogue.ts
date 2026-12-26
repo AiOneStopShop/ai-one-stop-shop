@@ -57,7 +57,10 @@ export function deviceLabel(value:string){
 // accessibility, subject and numeric spending limits, for the full catalog matcher.
 export function typedPreference(input:string){
   let free:boolean|undefined;
-  const task=input.replace(/\b(doesn['’]t have to be free|paid is fine|include paid|without paying|i don['’]t want to pay|no cost|zero cost|free(?: tools? only| plan)?)\b/gi,phrase=>{
+  const task=input
+    .replace(/\b(?:reply to a client|respond to a customer)\b/gi,'write an email')
+    .replace(/\brecap a call\b/gi,'summarize meeting notes')
+    .replace(/\b(?:and\s+)?(?:(?:it needs to be |for )?free(?: tools? only| plan)?|doesn['’]t have to be free|paid is fine|include paid|without paying|i don['’]t want to pay|no cost|zero cost)\b/gi,phrase=>{
     free=!/paid|have to be free/i.test(phrase);
     return ' ';
   }).replace(/\s+/g,' ').trim();

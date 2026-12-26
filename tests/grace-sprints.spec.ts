@@ -45,14 +45,16 @@ test('S4 | explore shelves and follow an actual listing',async({request})=>{
 });
 test('S5 | discover a guide from the index and verify its canonical',async({request})=>{
   const index=await (await request.get('/guides')).text();
-  const path=index.match(/href="(\/guides\/[a-z0-9-]+)"/i)?.[1];
-  expect(path).toBeTruthy();
-  const guide=await request.get(path!);
+  // Always exercise the email task and a real tool, regardless of index order.
+  const path='/guides/write-an-email';
+  expect(index).toContain('href="'+path+'"');
+  const guide=await request.get(path);
   expect(guide.status()).toBe(200);
   const html=await guide.text();
   expect(html).toContain('rel="canonical"');
   expect(html).toContain(path);
-  expect(html).toContain('href="/tools/');
+  expect(html).toContain('href="/tools/grammarly"');
+  expect((await request.get('/tools/grammarly')).status()).toBe(200);
 });
 test('S6 | return to entry after public trust pages and check microphone boundaries',async({request})=>{
   for(const path of ['/privacy','/disclosure','/how-we-rank','/']){
@@ -117,4 +119,27 @@ test('S4 browser | silent results survive detail and comparison without storing 
   await page.getByRole('button',{name:'Type instead'}).click();
   await expect(input).toHaveValue('');
   await expect(cards).toHaveCount(0);
+});
+
+
+test('S5 | reading assistance shows eligible tools or a usable fallback without an empty list schema',async({request})=>{
+  const index=await (await request.get('/guides')).text();
+  expect(index).toContain('href="/guides/reading-help"');
+  const guide=await request.get('/guides/reading-help');
+  expect(guide.status()).toBe(200);
+  const html=await guide.text();
+  expect(html).toMatch(/rel="canonical" href="[^"]*\/guides\/reading-help"/);
+  const catalog=await (await request.get('/api/grace/catalog')).json();
+  const picks=['microsoft-immersive-reader','voice-dream-reader','speechify']
+    .filter(slug=>catalog.some((row:{slug:string})=>row.slug===slug));
+  if(picks.length){
+    for(const slug of picks)expect(html).toContain('href="/tools/'+slug+'"');
+    expect(html).not.toContain('data-testid="guide-no-picks"');
+  }else{
+    expect(html).toContain('data-testid="guide-no-picks"');
+    expect(html).toContain('href="/tools"');
+    expect(html).toContain('Return to Grace');
+    expect(html).not.toContain('"@type":"ItemList"');
+    expect((await request.get('/tools')).status()).toBe(200);
+  }
 });

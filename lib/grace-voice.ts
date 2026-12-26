@@ -12,7 +12,7 @@ export type VoiceView={
 export const initialVoice:VoiceView={confirm:null,topic:'overview',task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
 const opening='What can I help you find today?';
 export function voiceChoices(view:VoiceView){
-  if(view.compare)return ['First','Second','Compare prices','Go back'];
+  if(view.compare)return ['First','Second','Compare costs','Go back'];
   const moves=view.active+1<view.hits.length?['Next']:view.active?['Previous']:[];
   if(view.hits.length>1)moves.push('Compare');
   else moves.push('Details');
@@ -174,7 +174,9 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
         say('I couldn’t confirm a '+filters+'. '+(free?'You can say “include paid” or change your request.':'What would you like to change?'));
         return;
       }
-      show((free?'Free tools only. ':'All matches. ' )+'Here’s the first match. ');
+      const device=view.task.match(/ (iphone|ipad|android|windows|mac)$/)?.[1];
+      const context=device?' for '+deviceLabel(device):'';
+      show((free?'Free tools only':'All matches')+context+'. Here’s the first match. ');
     }catch{if(!closed)close('The catalog is unavailable. Try Ask Grace again later.')}
   }
   function confirmChange(action:'save'|'remove'){
@@ -192,7 +194,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       say(view.compare?'I missed that. Say first, second, or go back.':'I missed that. Say repeat, next, or stop.');return;
     }
     misses=0;
-    if(words.startsWith('stop')){close('Voice stopped.');return}
+    if(words==='end conversation'||words.startsWith('stop')){close('Voice stopped.');return}
     if(words==='start over'||words==='edit request'){
       beforeLibrary=undefined;
       pending={};
@@ -245,7 +247,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       }catch{say('My Library is unavailable on this device.');return}
       confirmChange(save?'save':'remove');return;
     }
-    if((words==='compare prices'||words==='compare privacy')&&!view.compare){
+    const compareCost=['compare prices','compare costs','how much do they cost'].includes(words);
+    if((compareCost||words==='compare privacy')&&!view.compare){
       if(view.hits.length<2){update({topic:words==='compare privacy'?'privacy':'pricing'});show('I found only one match. ');return}
       update({compare:view.previous===null?[0,1]:[view.previous,view.active]});
     }

@@ -58,7 +58,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
   if (!guide) notFound();
 
   const slugs = guide.picks.map((pick) => pick.slug).filter((s) => !BANNED_SLUG_PATTERN.test(s));
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('tools')
     .select('slug, name, tagline, pricing_summary, has_free_tier, last_verified_at')
     .eq('status', 'published')
@@ -104,7 +104,7 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
   return (
     <div className="scroll-mt-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbs) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(list) }} />
+      {picks.length>0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(list) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(pageSchema) }} />
       {faq.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(generateFaqSchema(faq.map((item) => ({ question: item.question, answer: faqAnswerSchemaText(item, getSiteUrl()) })))) }} />
@@ -223,7 +223,13 @@ export default async function GuidePage(props: { params: Promise<{ slug: string 
 
           <h2 className="heading-2 mt-10 mb-6">Our picks</h2>
           {picks.length === 0 ? (
-            <p className="text-soft">The catalog is unavailable right now. Please <Link href="/tools" className="text-green underline">browse all tools</Link>.</p>
+            <div data-testid="guide-no-picks">
+              <p>{error?'We couldn’t load the tool listings.':'We don’t have any current listings that meet this guide’s criteria.'}</p>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/tools" className="btn-primary inline-flex min-h-11 items-center">Browse all tools</Link>
+                <Link href="/" className="btn-secondary inline-flex min-h-11 items-center">Return to Grace</Link>
+              </div>
+            </div>
           ) : (
             <ol role={phoneFirst ? 'list' : undefined} className="space-y-6 list-none m-0 p-0">
               {picks.map(({ pick, tool }, index) => {

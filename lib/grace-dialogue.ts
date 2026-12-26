@@ -1,7 +1,12 @@
 // Prefer conversational English voices installed locally. Never request a remote voice.
-export function preferredVoice(voices: SpeechSynthesisVoice[]) {
+export type VoicePreferences={uri:string;rate:number};
+export function localEnglish(voices:SpeechSynthesisVoice[]){
+  return voices.filter(v=>v.localService && /^en[-_]/i.test(v.lang));
+}
+export function preferredVoice(voices: SpeechSynthesisVoice[],uri='') {
   const names = ['Ava','Allison','Samantha','Joanna','Serena','Karen','Moira'];
-  const available = voices.filter(v => v.localService && /^en[-_]/i.test(v.lang));
+  const available=localEnglish(voices);
+  if(uri)return available.find(v=>v.voiceURI===uri);
   for (const name of names) {
     const matches = available.filter(v => v.name.toLowerCase().includes(name.toLowerCase()));
     const choice = matches.find(v=>/premium|enhanced|natural/i.test(v.name)) ?? matches[0];

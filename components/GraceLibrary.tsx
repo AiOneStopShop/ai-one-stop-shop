@@ -1,4 +1,5 @@
 'use client';
+import {ToolCheck} from './ToolCheck';
 import {planCaution,planLabel} from '@/lib/plan-evidence';
 import {useState,useEffect,useRef} from 'react';
 import Link from 'next/link';
@@ -104,6 +105,7 @@ export function GraceLibrary(){
               <p>Price checked {new Date(tool.last_verified_at!).toISOString().slice(0,10)}</p>}
             <p>{planCaution(tool)}</p>
             <p>{tool.platforms?.length?'Listed for '+tool.platforms.join(', '):'Device support unconfirmed'}</p>
+            <ToolCheck slug={tool.slug} expanded/>
           </article>)}
         </div>
         <button type="button" className="btn-secondary min-h-11" onClick={()=>{

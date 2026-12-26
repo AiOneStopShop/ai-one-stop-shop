@@ -402,3 +402,135 @@ test('device before the task in the opt-in text rehearsal keeps the constraint',
   await expect(page.getByText(/I’d start with iOS/)).toBeVisible();
   expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
 });
+
+test('installed voice sample stays optional, local and consistent through a conversation',async({page})=>{
+  await page.addInitScript(()=>{
+    const w=window as any,s=w.speechSynthesis;
+    const voice=(name:string,localService:boolean)=>({name,lang:'en-US',voiceURI:name,localService});
+    s.getVoices=()=>[voice('Cloud',false),voice('Ava',true),voice('Samantha Enhanced',true)];
+    w.lines=[];w.stops=0;
+    s.speak=(line:any)=>{
+      w.lines.push([line.text,line.voice?.name,line.rate]);
+      if(w.requests)setTimeout(()=>line.onend(),40);
+    };
+    s.cancel=()=>w.stops++;
+  });
+  await page.goto('/');
+  await page.getByText('Voice and pace',{exact:true}).click({timeout:3500});
+  const select=page.getByRole('combobox',{name:'Installed voice',exact:true});
+  await expect(select.locator('option')).toHaveCount(3);
+  await expect(select).not.toContainText('Cloud');
+  await select.selectOption({label:'Samantha Enhanced (en-US)'});
+  await page.getByRole('combobox',{name:'Speaking pace',exact:true}).selectOption('0.82');
+  await page.getByRole('button',{name:'Hear sample'}).click();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).lines.length])).toEqual([0,1]);
+  await page.getByRole('button',{name:'Type instead'}).click();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).stops])).toEqual([0,1]);
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const panel=page.getByTestId('voice-panel');
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  await page.evaluate(()=>(window as any).answer('write an email'));
+  await expect(panel.getByRole('status')).toHaveText('Listening…');
+  const lines=await page.evaluate(()=>(window as any).lines);
+  expect(lines).toHaveLength(3);
+  for(const line of lines)expect(line.slice(1)).toEqual(['Samantha Enhanced',0.82]);
+  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,location.href]))).not.toContain('Samantha');
+  await page.evaluate(()=>(window as any).answer('stop'));
+  await expect(panel).toHaveCount(0);
+});
+
+const privacyTools=['Alpha','Bravo'].map((name,i)=>({slug:i?'no-evidence':'fireflies-ai',name,
+  tagline:'Meeting summary',pricing_summary:'Free plan',has_free_tier:true,last_verified_at:'2026-12-20'}));
+
+test('privacy questions follow both books by voice without losing the pair',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:privacyTools}));
+  await page.goto('/');
+  const panel=page.getByTestId('voice-panel');
+  const say=async(phrase:string)=>{
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),phrase);
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+  };
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await say('i need a free tool to summarize a meeting');
+  await say('next');
+  await say('compare privacy');
+  await expect(panel.locator('.voice-fact')).toHaveText([/vendors do not retain/,/can’t confirm/]);
+  await say('do they train on my data');
+  await expect(panel.locator('.voice-fact')).toHaveText([/does not train/,/can’t confirm/]);
+  await say('can i delete my data');
+  await expect(panel.locator('.voice-fact')).toHaveText([/delete meeting data/,/can’t confirm/]);
+  for(const fact of await panel.locator('.voice-fact').allTextContents()){
+    expect(await page.evaluate(()=>(window as any).spoken.join(' '))).toContain(fact);
+  }
+  await say('second');
+  await expect(panel.locator('.volume-title')).toHaveText('Bravo');
+  await say('what about privacy');
+  await expect(panel.locator('.voice-fact')).toContainText('can’t confirm');
+  await page.evaluate(()=>(window as any).answer('stop'));
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).released])).toEqual([1,1]);
+});
+
+test('saved privacy checklists stay in the silent comparison',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:privacyTools}));
+  await page.addInitScript(()=>localStorage.setItem('grace-library-v1','["fireflies-ai","no-evidence"]'));
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/');
+  await page.getByText('My Library (2)',{exact:true}).click();
+  for(const name of ['Alpha','Bravo'])await page.getByLabel('Compare '+name).check();
+  await page.getByRole('button',{name:'Compare saved tools'}).click();
+  const region=page.getByRole('region',{name:'Saved comparison'});
+  const checks=region.locator('summary');
+  await expect(checks).toHaveCount(2);
+  for(const check of await checks.all())await check.press('Enter');
+  await expect(region.locator('article').first()).toContainText('does not train');
+  await expect(region.locator('article').last().locator('dd')).toHaveText(Array(5).fill('Unconfirmed'));
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,document.documentElement.scrollWidth])).toEqual([0,0,320]);
+});
+
+test('phone follow-up uses the stated device and questions never change the pair',async({page})=>{
+  const tools=['Writer','Draft'].map((name,i)=>({name,slug:'tool'+i,tagline:'Email writing',platforms:i?['Android','iPadOS']:['Android'],has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-20'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const panel=page.getByTestId('voice-panel');
+  const say=async(text:string)=>{
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),text);
+    await expect(panel.getByRole('status')).toHaveText('Listening…');
+  };
+  await say('on my android');
+  await say('write an email');
+  await say('compare');
+  const original=await panel.locator('.volume-title').allTextContents();
+  expect(original).toEqual(['Writer','Draft']);
+  await say('does it work on my phone');
+  const facts=panel.locator('.voice-fact');
+  await expect(facts).toHaveText([/includes Android support/,/includes Android support/]);
+  await say('does it work on my ipad');
+  await expect(facts).toHaveText([/can’t confirm iPad support/,/includes iPad support/]);
+  await say('does it work on my iphone');
+  await expect(facts).toHaveText([/can’t confirm iPhone support/,/can’t confirm iPhone support/]);
+  await say('does it support iphone');
+  await expect(facts).toHaveText([/can’t confirm iPhone support/,/can’t confirm iPhone support/]);
+  await say('does it support ipad');
+  await expect(facts).toHaveText([/can’t confirm iPad support/,/includes iPad support/]);
+  await say('does it work on my android');
+  await expect(facts).toHaveText([/includes Android support/,/includes Android support/]);
+  for(const fact of await facts.allTextContents())expect(await page.evaluate(()=>(window as any).spoken.join(' '))).toContain(fact);
+  await expect(panel.locator('.volume-title')).toHaveText(original);
+});
+
+test('losing a chosen voice never opens the microphone or silently switches voices',async({page})=>{
+  await page.addInitScript(()=>{
+    const w=window as any;
+    w.speechSynthesis.getVoices=()=>[{name:'Ava',lang:'en-US',voiceURI:'local',localService:!w.lost}];
+  });
+  await page.goto('/');
+  await page.getByText('Voice and pace',{exact:true}).click();
+  await page.getByRole('combobox',{name:'Installed voice'}).selectOption('local');
+  await page.evaluate(()=>(window as any).lost=true);
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await expect(page.getByText(/chosen voice is unavailable/)).toBeVisible();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
+});

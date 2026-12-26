@@ -1,12 +1,12 @@
-import {requestTurn, deviceLabel, type PendingPreferences, preferredVoice} from './grace-dialogue';
+import {requestTurn, deviceLabel, type PendingPreferences, type VoicePreferences, preferredVoice} from './grace-dialogue';
 import {graceMatch,type Listing} from './grace-match';
 import {toolCheck} from './tool-checks';
 import {libraryIds,setInLibrary} from './grace-library';
 import {planCaution} from './plan-evidence';
 
 export type VoiceView={
-  confirm:'save'|'remove'|null; topic:'overview'|'pricing'|'devices'|'limits';
-  task:string; caption:string; state:string; stage:number; active:number;
+  confirm:'save'|'remove'|null; topic:'overview'|'pricing'|'devices'|'limits'|'privacy'|'training'|'deletion';
+  deviceQuestion?:string; task:string; caption:string; state:string; stage:number; active:number;
   hits:Listing[]; free:boolean; compare:[number,number]|null; previous:number|null; speaking:number; option:number;
 };
 export const initialVoice:VoiceView={confirm:null,topic:'overview',task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
@@ -20,12 +20,23 @@ export function voiceChoices(view:VoiceView){
   return [...moves,'Save this tool'];
 }
 
-export function voiceFact(item:Listing,topic:VoiceView['topic']){
+export function voiceFact(item:Listing,topic:VoiceView['topic'],device='iphone'){
+    if(topic==='privacy'||topic==='training'||topic==='deletion'){
+      const check=toolCheck(item.slug);
+      const unknown={privacy:'how this tool uses your data',training:'whether this tool trains AI on your data',deletion:'how to delete your data'};
+      return check?.[topic]??'I can’t confirm '+unknown[topic]+'. Check the provider’s terms before sharing private information.';
+    }
     if(topic==='pricing')return (item.pricing_summary||'Price unconfirmed.');
     if(topic==='devices'){
-      const ios=item.platforms?.some(p=>/^(ios|iphone)$/i.test(p));
-      return (ios?'The listing includes iPhone support.':'I can’t confirm iPhone support.')+
-        (item.platforms?.length?' Listed for '+item.platforms.join(', ')+'.':'');
+      const listed=item.platforms?.length?'Listed for '+item.platforms.join(', ')+'.':'Device support unconfirmed.';
+      if(device==='phone'){
+        const phones=item.platforms?.filter(p=>/^(ios|iphone|android)$/i.test(p)).map(p=>/^ios$/i.test(p)?'iPhone':p);
+        return phones?.length?'The listing includes '+phones.join(' and ')+' support.':'I can’t confirm phone support. '+listed;
+      }
+      const label=deviceLabel(device);
+      const match=device==='ipad'?/^(ipad|ipados)$/i:device==='android'?/^android$/i:/^(ios|iphone)$/i;
+      const supported=item.platforms?.some(p=>match.test(p));
+      return (supported?'The listing includes '+label+' support.':'I can’t confirm '+label+' support.')+' '+listed;
     }
     if(topic==='limits')return (toolCheck(item.slug)?.note ??
       (item.pricing_summary?.match(/[^;]*(?:credits|limits|personalizations|per month)[^;]*/i)?.[0] || 'I can’t confirm a specific usage limit. Check the provider before signing up.'));
@@ -33,7 +44,7 @@ export function voiceFact(item:Listing,topic:VoiceView['topic']){
     return '';
 }
 
-export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void){
+export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void,preferences:VoicePreferences={uri:'',rate:0.92}){
   // This snapshot lives only inside the current microphone session.
   let beforeLibrary:VoiceView|undefined;
   let pending:PendingPreferences={};
@@ -87,9 +98,10 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(closed)return;
     update({caption:text,state:'Grace is speaking'});
     const line=new SpeechSynthesisUtterance(text);
-    const voice=preferredVoice(synth.getVoices?.()??[]);
+    const voice=preferredVoice(synth.getVoices?.()??[],preferences.uri);
+    if(preferences.uri&&!voice){close('Your chosen voice is unavailable. Select another voice in Voice and pace.');return}
     if(voice)line.voice=voice;
-    line.lang=voice?.lang??'en-US';line.rate=0.92;
+    line.lang=voice?.lang??'en-US';line.rate=preferences.rate;
     line.onerror=failure;
     line.onend=()=>{if(!closed)next()};
     watch(45000);
@@ -100,7 +112,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     say('Would you like a free option, or are you open to paid tools too? You can also change your request.');
   }
   function describe(item:Listing){
-    const answer=voiceFact(item,view.topic);
+    const answer=voiceFact(item,view.topic,view.deviceQuestion);
     if(answer)return item.name+'. '+answer;
     return [item.name,item.tagline,item.pricing_summary?.split(';')[0] || 'Price unconfirmed',toolCheck(item.slug)?.note ?? planCaution(item)].join('. ');
   }
@@ -212,7 +224,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     pending=request.pending;
     if(!request.task && view.stage===0){say(request.prompt);return}
     const newTask=request.topic && request.task!==view.task;
-    const changingDevice=request.device && !words.startsWith('does it work');
+    const compatibility=/^does it (work|support)\b/.test(words);
+    const changingDevice=request.device && !compatibility;
     if(request.task && (request.free||request.paid||newTask||changingDevice)){
       const keepFree=!request.paid && (request.free || view.free);
       update({task:request.task,compare:null,previous:null,active:0});
@@ -232,12 +245,22 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       }catch{say('My Library is unavailable on this device.');return}
       confirmChange(save?'save':'remove');return;
     }
-    if(words==='compare prices'&&!view.compare){
-      if(view.hits.length<2){say('I found only one match. Say how much does it cost, or start over.');return}
+    if((words==='compare prices'||words==='compare privacy')&&!view.compare){
+      if(view.hits.length<2){update({topic:words==='compare privacy'?'privacy':'pricing'});show('I found only one match. ');return}
       update({compare:view.previous===null?[0,1]:[view.previous,view.active]});
     }
-    if(/cost|prices|limits|phone/.test(words)){
-      update({topic:words.includes('phone')?'devices':words.includes('limits')?'limits':'pricing'});
+    if(/privacy|train on my data|delete my data/.test(words)){
+      update({topic:words.includes('privacy')?'privacy':words.includes('delete')?'deletion':'training'});
+      show();return;
+    }
+    if(compatibility){
+      // A compatibility question is about the current books, not a new search.
+      const deviceQuestion=request.device??view.task.match(/ (iphone|android)$/)?.[1]??'phone';
+      update({topic:'devices',deviceQuestion});
+      show();return;
+    }
+    if(/cost|prices|limits/.test(words)){
+      update({topic:words.includes('limits')?'limits':'pricing'});
       show();return;
     }
     if(view.compare && words==='third'){
@@ -284,6 +307,10 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     update({previous:active===view.active?view.previous:view.active,active,compare:null,speaking:0});show();
   }
   async function setup(){
+    if(preferences.uri&&!preferredVoice(synth?.getVoices?.()??[],preferences.uri)){
+      close('Your chosen voice is unavailable. Select another voice in Voice and pace.');
+      return;
+    }
     document.addEventListener('visibilitychange',hide);
     window.addEventListener('pagehide',leave);
     context=new AudioContext();

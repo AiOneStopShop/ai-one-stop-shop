@@ -1,5 +1,6 @@
 'use client';
 
+import {GraceVoiceSettings,type VoiceSample} from './GraceVoiceSettings';
 import { typedPreference } from '@/lib/grace-dialogue';
 import { ConversationPreview } from './ConversationPreview';
 import { useEffect, useRef, useState } from 'react';
@@ -45,6 +46,8 @@ const tasks = [
 ] as const;
 
 export function GraceHero({preview=false}:{preview?:boolean}) {
+  const sample=useRef<VoiceSample>(null);
+  const [preferences,setPreferences]=useState({uri:'',rate:0.92});
   const endVoice=useRef<ReturnType<typeof startVoice> | null>(null);
   const [conversation,setConversation]=useState<VoiceView|null>(null);
   const [voiceNotice,setVoiceNotice]=useState('');
@@ -86,6 +89,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
     return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
   },[voiceOpen]);
   function begin(){
+    sample.current?.stop();
     const player=video.current;
     if(player){
       player.pause();
@@ -99,7 +103,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
       endVoice.current=null;
       setConversation(null);
       setVoiceNotice(message);
-    });
+    },preferences);
   }
   useEffect(()=>{
     const target=panel.current?.querySelector('.archive-volume[aria-current=true], .grace-options [aria-current=true]');
@@ -248,6 +252,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
   }
 
   async function greet() {
+    sample.current?.stop();
     endVoice.current?.();
     const player = video.current;
     if (!player) return;
@@ -285,6 +290,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             : <button type="button" className="grace-mic" disabled={!interactive} aria-describedby="voice-info" onClick={begin}><Mic aria-hidden size={18}/> Ask Grace</button>}
           <button type="button" disabled={!interactive} aria-expanded={asking} aria-controls="grace-ask"
             onClick={() => {
+              sample.current?.stop();
               if(conversation) edit(conversation.task); else edit("");
               endVoice.current?.();
               setVoiceNotice('');
@@ -293,7 +299,10 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
           <Link href="/tools">Browse all tools</Link>
         </div>
         <p className="mt-2 text-sm" id="voice-info">Ask Grace listens on this device after the tone. Offline English recognition is limited. Try “I need a free tool to write an email” or “Plan a lesson.”</p>
-        {preview&&!voiceOpen&&!asking&&!playing&&<ConversationPreview/>}
+        {preview&&!voiceOpen&&!asking&&!playing&&<>
+          <GraceVoiceSettings ref={sample} value={preferences} onChange={setPreferences}/>
+          <ConversationPreview/>
+        </>}
         <div role="status">{voiceNotice}</div>
         {conversation && <div className="grace-question voice-room" ref={panel} data-testid="voice-panel">
           <div className="voice-guide" data-turn={conversation.state==='Listening…'?'listen':conversation.state==='Grace is speaking'?'speak':'wait'}>
@@ -317,7 +326,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
                 <li key={tool.slug} className="archive-volume" data-speaking={conversation.state==='Grace is speaking' && i===conversation.speaking} aria-current={conversation.compare ? i===conversation.speaking : undefined}>
                   {conversation.compare&&<span className="voice-position">{i===0?'First':'Second'}</span>}
                   <strong className="volume-title">{tool.name}</strong>
-                  {conversation.topic!=='overview'&&<p className="voice-fact">{voiceFact(tool,conversation.topic)}</p>}
+                  {conversation.topic!=='overview'&&<p className="voice-fact">{voiceFact(tool,conversation.topic,conversation.deviceQuestion)}</p>}
                   {(!conversation.compare||conversation.topic==='overview')&&<>
                   <p>{tool.tagline}</p>
                   {conversation.topic!=='pricing'&&<p>{tool.pricing_summary || 'Price unconfirmed'}</p>}
@@ -329,7 +338,8 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             </ul>
           </>}
           {conversation.stage===2 && !conversation.confirm && <>
-            <p className="voice-commands">{conversation.compare?'Say “First” or “Second” to choose, or “Compare prices”.':'Try “What are the limits?”, “How much does it cost?” or “Does it work on my iPhone?”'}</p>
+            <p className="voice-commands">{conversation.compare?'Say “First” or “Second” to choose, “Compare prices” or “Compare privacy”.':'Try “What about privacy?”, “Does it support iPhone?” or “How much does it cost?”'}</p>
+            {['privacy','training','deletion'].includes(conversation.topic)&&<p className="voice-commands">You can ask “Do they train on my data?” or “Can I delete my data?”</p>}
             <p className="voice-transcript">{conversation.caption}</p>
           </>}
           </div>

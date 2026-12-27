@@ -1,3 +1,4 @@
+import {SaveComparison,SaveTool} from '@/components/GraceLibrary';
 import {ToolCheck} from '@/components/ToolCheck';
 import { planLabel, reviewedPlan, planCaution } from '@/lib/plan-evidence';
 import { PageJsonLd } from '@/components/PageJsonLd';
@@ -111,13 +112,13 @@ export default async function ComparePage(props: {
       />
       <section className="py-10 md:py-14">
         <div className="container-max">
-          {/* Comparison Table */}
+          <SaveComparison slugs={tools.map(tool=>tool.slug)}/>
           {hasPaidLinks && (
             <p className="text-sm font-semibold text-orange-ink mb-4 text-center">
               Paid link: Some tools below have paid links that may earn us a commission.
             </p>
           )}
-          <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+          <div role="region" aria-label="Tool comparison" tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-card focus-ring">
             <table className="w-full border-collapse compare-table">
               <caption className="sr-only">
                 Side-by-side comparison of {tools.map((t: any) => t.name).join(', ')}
@@ -140,6 +141,12 @@ export default async function ComparePage(props: {
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <th scope="row" className="text-left p-4 border-b border-line font-semibold text-soft align-top">My Library</th>
+                  {tools.map(tool=><td key={tool.slug} className="p-4 border-b border-l border-line align-top">
+                    <SaveTool item={{slug:tool.slug,name:tool.name}}/>
+                  </td>)}
+                </tr>
                 <tr>
                   <th scope="row" className="text-left p-4 border-b border-line font-semibold text-soft align-top">
                     Description

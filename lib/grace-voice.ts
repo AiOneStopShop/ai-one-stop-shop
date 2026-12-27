@@ -4,15 +4,16 @@ import {toolCheck} from './tool-checks';
 import {libraryIds,setInLibrary} from './grace-library';
 import {planCaution} from './plan-evidence';
 
+type LibraryChange={action:'save'|'remove',items:Listing[]};
 export type VoiceView={
-  confirm:'save'|'remove'|null; topic:'overview'|'pricing'|'devices'|'limits'|'privacy'|'training'|'deletion';
+  confirm:LibraryChange|null; topic:'overview'|'pricing'|'devices'|'limits'|'privacy'|'training'|'deletion';
   deviceQuestion?:string; task:string; caption:string; state:string; stage:number; active:number;
   hits:Listing[]; free:boolean; compare:[number,number]|null; previous:number|null; speaking:number; option:number;
 };
 export const initialVoice:VoiceView={confirm:null,topic:'overview',task:'',caption:'',state:'Preparing voice…',stage:0,active:0,hits:[],free:false,compare:null,previous:null,speaking:0,option:-1};
 const opening='What can I help you find today?';
 export function voiceChoices(view:VoiceView){
-  if(view.compare)return ['First','Second','Compare costs','Go back'];
+  if(view.compare)return ['The first one','The second one',view.task==='My Library'?'Compare costs':'Save both','Go back'];
   const moves=view.active+1<view.hits.length?['Next']:view.active?['Previous']:[];
   if(view.hits.length>1)moves.push('Compare');
   else moves.push('Details');
@@ -48,6 +49,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
   // This snapshot lives only inside the current microphone session.
   let beforeLibrary:VoiceView|undefined;
   let pending:PendingPreferences={};
+  let awaitingSide:LibraryChange['action']|undefined;
   let view={...initialVoice},closed=false,misses=0;
   let context:AudioContext|undefined,stream:MediaStream|undefined,worker:Worker|undefined,node:AudioWorkletNode|undefined;
   let timer=0, ready=false, prompted=false, catalog:Listing[]|undefined;
@@ -126,7 +128,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     update({speaking:0});
     say(prefix+describe(hits[compare[0]]),()=>{
       update({speaking:1});
-      say(describe(hits[compare[1]])+' Say first or second to choose a tool, or go back.');
+      const action=view.task==='My Library'?'compare costs':'save both';
+      say(describe(hits[compare[1]])+' You can say the first one, the second one, '+action+', or go back.');
     });
   }
   function leaveLibrary(prefix=''){
@@ -179,21 +182,55 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       show((free?'Free tools only':'All matches')+context+'. Here’s the first match. ');
     }catch{if(!closed)close('The catalog is unavailable. Try Ask Grace again later.')}
   }
-  function confirmChange(action:'save'|'remove'){
-    const item=view.hits[view.active];
-    update({confirm:action});
-    say((action==='save'?'Save '+item.name+' in this browser? Anyone using it can see saved tools.':'Remove '+item.name+' from My Library?')+' Say yes or no.');
+  function confirmChange(change:LibraryChange){
+    const names=change.items.map(item=>item.name).join(' and ');
+    update({confirm:change});
+    say((change.action==='save'?'Save '+names+' in this browser? Anyone using it can see saved tools.':'Remove '+names+' from My Library?')+' Say yes or no.');
+  }
+  function changeLibrary(words:string){
+    const save=words.startsWith('save');
+    const pair=view.compare;
+    const both=words.startsWith('save both');
+    const side=words.includes('first')?0:words.includes('second')?1:null;
+    if(!pair && (both||side!==null)){
+      say('Compare two tools first, or say '+(save?'save':'remove')+' this tool.');return;
+    }
+    if(pair && !both && side===null){
+      awaitingSide=save?'save':'remove';
+      say('Which one would you like to '+awaitingSide+'? The first one or the second one?');return;
+    }
+    // Freeze the displayed targets until the visitor confirms. Do not change the active book.
+    const indices=pair&&both?pair:[pair&&side!==null?pair[side]:view.active];
+    const items=indices.map(index=>view.hits[index]);
+    try{
+      const ids=libraryIds();
+      if(items.every(item=>ids.includes(item.slug)===save)){
+        say(save?(both?'Both are already in My Library.':'Already in My Library.'):'This tool is not saved.');return;
+      }
+    }catch{say('My Library is unavailable on this device.');return}
+    confirmChange({action:save?'save':'remove',items});
   }
   function handle(words:string){
     if(closed)return;
     if(!words){
       if(++misses>=2){close('Listening paused. Choose Ask Grace to restart.');return}
       if(view.confirm){confirmChange(view.confirm);return}
+      if(awaitingSide){say(view.caption);return}
       if(view.stage===1){say(view.caption);return}
       if(view.stage===0){say('I missed that. Try saying, write an email, or plan a lesson.');return}
-      say(view.compare?'I missed that. Say first, second, or go back.':'I missed that. Say repeat, next, or stop.');return;
+      say(view.compare?'I missed that. Say the first one, the second one, or go back.':'I missed that. Say repeat, next, or stop.');return;
     }
     misses=0;
+    // A bare ordinal can answer a clarification, but can never authorize a write.
+    const selection=words.match(/^(?:choose )?the (first|second) one$/);
+    const skipToThird=words==='skip to the third tool';
+    if(skipToThird)words='third';
+    if(selection)words=selection[1];
+    if(awaitingSide && view.compare){
+      if(words==='repeat'){say(view.caption);return}
+      if(words==='first'||words==='second')words=awaitingSide+' the '+words+' one';
+    }
+    awaitingSide=undefined;
     if(words==='end conversation'||words.startsWith('stop')){close('Voice stopped.');return}
     if(words==='start over'||words==='edit request'){
       beforeLibrary=undefined;
@@ -202,19 +239,22 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       say(words==='start over'?opening:'What would you like to do instead?');return;
     }
     if(view.confirm){
-      const action=view.confirm;
-      const item=view.hits[view.active];
-      if(words==='repeat'){confirmChange(action);return}
+      if(words==='repeat'){confirmChange(view.confirm);return}
+      const {action,items}=view.confirm;
+      const [item]=items;
       update({confirm:null});
       if(!/^yes( please)?$/.test(words)){say('No change made.');return}
-      try{setInLibrary(item.slug,action==='save')}
+      try{setInLibrary(items.map(tool=>tool.slug),action==='save')}
       catch{say('I couldn’t update My Library on this device.');return}
       if(action==='remove'&&view.task==='My Library'){
         const hits=view.hits.filter(t=>t.slug!==item.slug);
         if(!hits.length){leaveLibrary('Removed. My Library is empty. ');return}
-        update({hits,active:Math.min(view.active,hits.length-1),previous:null,topic:'overview'});
+        const remaining=view.compare?.find(index=>view.hits[index].slug!==item.slug);
+        const active=remaining===undefined?Math.min(view.active,hits.length-1):hits.indexOf(view.hits[remaining]);
+        update({hits,active,compare:null,previous:null,speaking:0,topic:'overview'});
         show('Removed. ');return;
       }
+      if(items.length===2){say('Both tools are saved in this browser.');return}
       say(action==='save'?item.name+' is saved on this device.':item.name+' was removed from My Library.');return;
     }
     if(words==='show my library'||words==='show my saved tools'){
@@ -237,16 +277,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(view.task==='My Library' && (request.free||request.paid)){say('Say start over to search the full catalog.');return}
     if(view.stage===1){say(view.caption);return}
     if(words==='repeat'){show();return}
-    if(/^(save|remove) /.test(words)){
-      if(view.compare){say('Which tool do you mean? Say first or second, then ask me again.');return}
-      const save=words.startsWith('save');
-      try{
-        if(libraryIds().includes(view.hits[view.active].slug)===save){
-          say(save?'Already in My Library.':'This tool is not saved.');return;
-        }
-      }catch{say('My Library is unavailable on this device.');return}
-      confirmChange(save?'save':'remove');return;
-    }
+    if(/^(save|remove) /.test(words)){changeLibrary(words);return}
     const compareCost=['compare prices','compare costs','how much do they cost'].includes(words);
     if((compareCost||words==='compare privacy')&&!view.compare){
       if(view.hits.length<2){update({topic:words==='compare privacy'?'privacy':'pricing'});show('I found only one match. ');return}
@@ -267,7 +298,13 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       show();return;
     }
     if(view.compare && words==='third'){
-      say('There are two tools here. Say first, second, or go back.');return;
+      say('There are two tools here. Try saying, tell me more about the first one, or tell me more about the second one.');return;
+    }
+    // The offline model can hear a clipped “first” as “third”. Keep the
+    // displayed result until the visitor supplies a distinct longer phrase.
+    if(words==='third' && !skipToThird){
+      say(view.hits.length>=3?'I’m not sure which tool you meant. Try saying, the first one, or skip to the third tool.':
+        'I couldn’t tell which tool you meant. Try the first one.');return;
     }
     const pair=view.compare;
     if(pair && (words.includes('first')&&!words.startsWith('compare') || words.includes('second'))){

@@ -73,7 +73,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
       font=nextFont;
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
-        const target=room.querySelector('.grace-options [aria-current=true], .archive-volume[aria-current=true]')
+        const target=room.querySelector('[role=alert]') ?? room.querySelector('.grace-options [aria-current=true], .archive-volume[aria-current=true]')
           ?? room.querySelector('.archive-volume');
         if(!target)return;
         const style=getComputedStyle(guide);
@@ -311,6 +311,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             <button type="button" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
           </div>
           <div className="voice-scene">
+          {conversation.confirm&&<p className="voice-prompt" role="alert">{conversation.caption}</p>}
           {conversation.stage!==2 && <p className="voice-prompt">{conversation.caption}</p>}
           {conversation.task && <p className="mt-2">Your task · {conversation.task}</p>}
           {conversation.stage===2 && <>
@@ -318,7 +319,6 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             {!conversation.confirm&&<p className="spoken-choices">Say
               {voiceChoices(conversation).map(choice=><span key={choice}>“{choice}”</span>)}
             </p>}
-            {conversation.confirm&&<p className="voice-prompt" role="alert">{conversation.caption}</p>}
             {!conversation.compare && !conversation.confirm && conversation.hits[conversation.active+1] &&
               <p className="next-volume">Say “Next” for {conversation.hits[conversation.active+1].name}</p>}
             <ul className="archive-shelf list-none" data-focused-pair={!!conversation.compare && conversation.topic!=='overview'} role="list">
@@ -338,7 +338,8 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             </ul>
           </>}
           {conversation.stage===2 && !conversation.confirm && <>
-            <p className="voice-commands">{conversation.compare?'Say “First” or “Second” to choose, “How much do they cost?” or “Compare privacy”.':'Try “What about privacy?”, “Does it support iPhone?” or “How much does it cost?”'}</p>
+            <p className="voice-commands">{conversation.compare?'Try “How much do they cost?” or “Compare privacy”. To choose one, say “The first one” or “The second one”.':'Try “What about privacy?”, “Does it support iPhone?” or “How much does it cost?”'}</p>
+            {conversation.compare&&<p className="voice-commands">{conversation.task==='My Library'?'Say “Remove the first one” or “Remove the second one”.':'Say “Save the first one”, “Save the second one” or “Save both”.'} Grace will ask before changing My Library.</p>}
             {['privacy','training','deletion'].includes(conversation.topic)&&<p className="voice-commands">You can ask “Do they train on my data?” or “Can I delete my data?”</p>}
             <p className="voice-transcript">{conversation.caption}</p>
           </>}

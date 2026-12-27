@@ -110,9 +110,17 @@ test('spoken comparison tracks the last distinct pair and returns to the selecte
   await answer('compare those two');
   await expect(panel.locator('.voice-position')).toHaveText(['First','Second']);
   await answer('third');
+  await expect(panel.locator('.voice-transcript')).toContainText('tell me more about the first one');
   await expect(panel.locator('li strong')).toHaveText(['Bravo','Charlie']);
   await answer('first');
   await expect(panel.locator('li strong')).toHaveText('Bravo');
+  await answer('third');
+  await expect(panel.locator('li strong')).toHaveText('Bravo');
+  await expect(panel.locator('.voice-transcript')).toContainText('skip to the third tool');
+  await answer('skip to the third tool');
+  await expect(panel.locator('li strong')).toHaveText('Charlie');
+  await answer('choose the first one');
+  await expect(panel.locator('li strong')).toHaveText('Alpha');
   await answer('start over');
   await expect(panel.locator('li')).toHaveCount(0);
 });
@@ -570,4 +578,77 @@ test('client reply with a budget and device stays equivalent in voice and silent
   }
   await page.evaluate(()=>(window as any).answer('end conversation'));
   await expect(panel).toHaveCount(0);
+});
+
+test('spoken pair actions preserve the displayed order and require a fresh confirmation',async({page})=>{
+  const tools=['Alpha','Bravo','Charlie'].map(name=>({name,slug:name.toLowerCase(),
+    tagline:'Email writing',has_free_tier:true,pricing_summary:'Free plan',last_verified_at:'2026-12-20'}));
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:tools}));
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/');
+  const room=page.getByTestId('voice-panel');
+  const saved=()=>page.evaluate(()=>localStorage.getItem('grace-library-v1'));
+  async function say(...phrases:string[]){
+    for(const s of phrases){
+      await expect(room.getByRole('status')).toHaveText('Listening…');
+      await page.evaluate(t=>(window as any).answer(t),s);
+    }
+  }
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await say('write an email','free tools only','next','next','compare costs');
+  const pair=room.locator('.volume-title');
+  await expect(pair).toHaveText(['Bravo','Charlie']);
+  await say('save this tool','the first one');
+  const prompt=room.getByRole('alert');
+  await expect(prompt).toContainText('Save Bravo in this browser?');
+  await expect(prompt).toBeInViewport();
+  await say('no','save the first one');
+  await expect(prompt).toContainText('Save Bravo in this browser?');
+  await say('no','save both','repeat');
+  await expect(prompt).toContainText('Save Bravo and Charlie');
+  expect(await saved()).toBeNull();
+  await say('yes');
+  expect(await saved()).toBe('["bravo","charlie"]');
+  await expect(pair).toHaveText(['Bravo','Charlie']);
+  await expect(room.locator('.voice-fact')).toHaveText(['Free plan','Free plan']);
+  await say('show my library','compare','remove the second one','yes');
+  await expect(pair).toHaveText('Bravo');
+  expect(await saved()).toBe('["bravo"]');
+  await say('go back');
+  await expect(pair).toHaveText(['Bravo','Charlie']);
+  await say('save the second one');
+  await expect(prompt).toContainText('Save Charlie in this browser?');
+  await say('end conversation');
+  await expect(room).toHaveCount(0);
+  expect(await saved()).toBe('["bravo"]');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).released])).toEqual([1,1]);
+});
+
+test('silent comparison saves in order, handles blocked storage and supports keyboard removal',async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/compare?tools=grammarly,jasper-ai');
+  const save=page.getByRole('button',{name:'Save both to My Library'});
+  const saved=()=>page.evaluate(()=>localStorage.getItem('grace-library-v1'));
+  await expect(save).toBeVisible();
+  await page.evaluate(()=>{
+    document.documentElement.style.fontSize='200%';
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k==='grace-library-v1'){Storage.prototype.setItem=original;throw Error('blocked')}
+      return original.call(this,k,v);
+    };
+  });
+  await save.press('Enter');
+  expect(await saved()).toBeNull();
+  await expect(page.getByText('Could not save these tools in this browser.')).toBeVisible();
+  await save.press('Enter');
+  expect(await saved()).toBe('["grammarly","jasper-ai"]');
+  await expect(page.getByText('Both tools are in My Library.')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button',{name:/Remove from My Library.*Grammarly/}).press('Enter');
+  expect(await saved()).toBe('["jasper-ai"]');
+  await expect(save).toBeEnabled();
+  await save.press('Enter');
+  expect(await saved()).toBe('["jasper-ai","grammarly"]');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,document.documentElement.scrollWidth])).toEqual([0,0,320]);
 });

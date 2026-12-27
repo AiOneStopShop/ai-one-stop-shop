@@ -25,7 +25,23 @@ function useLibrary(){
   return {ids,error,setError};
 }
 
-export function SaveTool({item}:{item:Listing}){
+export function SaveComparison({slugs}:{slugs:string[]}){
+  const {ids,error,setError}=useLibrary();
+  const complete=slugs.every(id=>ids.includes(id));
+  const both=slugs.length===2;
+  return <div className="mb-5 flex flex-wrap items-center gap-3">
+    <button type="button" className="btn-secondary min-h-11" aria-describedby="comparison-storage"
+      aria-disabled={complete} onClick={()=>{
+        if(complete)return;
+        try{setInLibrary(slugs,true)}
+        catch{setError('Could not save these tools in this browser.')}
+      }}>{both?'Save both':'Save all'} to My Library</button>
+    <p id="comparison-storage" className="text-sm">Saved only in this browser. Anyone using it can see your saved tools.</p>
+    <p aria-live="polite" aria-atomic="true" className="text-sm">{error||(complete?(both?'Both tools are in My Library.':'All tools are in My Library.'):'')}</p>
+  </div>;
+}
+
+export function SaveTool({item}:{item:Pick<Listing,'name'|'slug'>}){
   const {ids,error,setError}=useLibrary();
   const saved=ids.includes(item.slug);
   return <>

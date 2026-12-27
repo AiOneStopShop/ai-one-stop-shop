@@ -25,11 +25,14 @@ function clauses(audio){
 }
 function initialize(){
   const M=Module;
-  const recognizer=new M.Recognizer(new M.Config());
+  const config=new M.Config();
+  const recognizer=new M.Recognizer(config);
+  config.delete();
   const words=new M.VectorWords();
   for(const word of self.graceWords.words) words.push_back(word);
   function check(result){if(result!==M.ReturnType.SUCCESS) throw Error('Speech model unavailable')}
   check(recognizer.addWords(words));
+  words.delete();
   const searches=self.graceWords.groups.map((group,stage)=>{
     const states=new Map([['',0]]);
     const transitions=new M.VectorTransitions();

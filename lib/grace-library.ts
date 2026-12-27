@@ -8,9 +8,12 @@ export function libraryIds():string[]{
   return Array.from(new Set<string>(ids));
 }
 
-export function setInLibrary(slug:string,save:boolean){
+export function setInLibrary(slug:string|readonly string[],save:boolean){
   const ids=new Set(libraryIds());
-  if(save)ids.add(slug);else ids.delete(slug);
+  // Apply a confirmed group in one write. A quota error must not leave half a pair.
+  for(const id of typeof slug==='string'?[slug]:slug){
+    if(save)ids.add(id);else ids.delete(id);
+  }
   if(ids.size)localStorage.setItem(key,JSON.stringify(Array.from(ids)));
   else localStorage.removeItem(key);
   window.dispatchEvent(new Event('grace-library'));

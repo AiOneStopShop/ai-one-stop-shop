@@ -1,7 +1,8 @@
 'use client';
 
 import {GraceVoiceSettings,type VoiceSample} from './GraceVoiceSettings';
-import { typedPreference } from '@/lib/grace-dialogue';
+import {practiceFor} from '@/lib/grace-practice';
+import { removableDevice, typedPreference } from '@/lib/grace-dialogue';
 import { ConversationPreview } from './ConversationPreview';
 import { useEffect, useRef, useState } from 'react';
 import { voiceChoices, startVoice, voiceFact, type VoiceView } from '@/lib/grace-voice';
@@ -57,7 +58,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
   useEffect(()=>()=>endVoice.current?.(),[]);
   useEffect(()=>{
     panel.current?.scrollIntoView({block:'start',behavior:'instant'});
-  },[conversation?.stage,conversation?.active,conversation?.compare,conversation?.confirm,conversation?.topic]);
+  },[conversation?.example,conversation?.stage,conversation?.active,conversation?.compare,conversation?.confirm,conversation?.topic]);
   useEffect(()=>{
     const room=panel.current;
     if(!room)return;
@@ -73,7 +74,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
       font=nextFont;
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
-        const target=room.querySelector('[role=alert]') ?? room.querySelector('.grace-options [aria-current=true], .archive-volume[aria-current=true]')
+        const target=room.querySelector('[role=alert], [data-testid=voice-example]') ?? room.querySelector('.grace-options [aria-current=true], .archive-volume[aria-current=true]')
           ?? room.querySelector('.archive-volume');
         if(!target)return;
         const style=getComputedStyle(guide);
@@ -129,6 +130,8 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
   const [listening, setListening] = useState(false);
   const [query, setQuery] = useState('');
   const [choice, setChoice] = useState('');
+  const deviceFilter=removableDevice(choice);
+  const practice=practiceFor(choice);
   const pending = useRef<AbortController | null>(null);
   const catalog = useRef<Listing[] | null>(null);
   const resultsTitle = useRef<HTMLHeadingElement>(null);
@@ -311,12 +314,13 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             <button type="button" onClick={()=>endVoice.current?.('Voice stopped.')}>End conversation</button>
           </div>
           <div className="voice-scene">
+          {conversation.example&&<p className="voice-prompt" data-testid="voice-example">{conversation.example}</p>}
           {conversation.confirm&&<p className="voice-prompt" role="alert">{conversation.caption}</p>}
           {conversation.stage!==2 && <p className="voice-prompt">{conversation.caption}</p>}
           {conversation.task && <p className="mt-2">Your task · {conversation.task}</p>}
           {conversation.stage===2 && <>
             <h3 className="mt-3 font-semibold">{conversation.task==='My Library'?'Saved here':conversation.free?'Free tools only':'All matches'} · {conversation.compare?'Comparing matches '+(conversation.compare[0]+1)+' and '+(conversation.compare[1]+1):(conversation.active+1)+' of '+conversation.hits.length}</h3>
-            {!conversation.confirm&&<p className="spoken-choices">Say
+            {!conversation.example&&!conversation.confirm&&<p className="spoken-choices">Say
               {voiceChoices(conversation).map(choice=><span key={choice}>“{choice}”</span>)}
             </p>}
             {!conversation.compare && !conversation.confirm && conversation.hits[conversation.active+1] &&
@@ -337,10 +341,13 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
                 </li>)}
             </ul>
           </>}
-          {conversation.stage===2 && !conversation.confirm && <>
+          {conversation.stage===2 && !conversation.confirm && !conversation.example && <>
             <p className="voice-commands">{conversation.compare?'Try “How much do they cost?” or “Compare privacy”. To choose one, say “The first one” or “The second one”.':'Try “What about privacy?”, “Does it support iPhone?” or “How much does it cost?”'}</p>
             {conversation.compare&&<p className="voice-commands">{conversation.task==='My Library'?'Say “Remove the first one” or “Remove the second one”.':'Say “Save the first one”, “Save the second one” or “Save both”.'} Grace will ask before changing My Library.</p>}
             {['privacy','training','deletion'].includes(conversation.topic)&&<p className="voice-commands">You can ask “Do they train on my data?” or “Can I delete my data?”</p>}
+            {practiceFor(conversation.task)&&<p className="voice-commands">Try “Give me an example”.</p>}
+            <p className="voice-commands">Ask “Do I need an account?” or “Do I need a credit card?”</p>
+            {removableDevice(conversation.task)&&<p className="voice-commands">Say “Any device” to remove the device filter.</p>}
             <p className="voice-transcript">{conversation.caption}</p>
           </>}
           </div>
@@ -394,6 +401,11 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
           <div className="grace-options">
             <button type="button" aria-pressed={results?onlyFree:undefined} onClick={() => matchTools(true)}>Free tools only</button>
             <button type="button" aria-pressed={results?!onlyFree:undefined} onClick={() => matchTools(false)}>Show all matches</button>
+            {results&&deviceFilter&&<button type="button" onClick={()=>{
+              setQuery(deviceFilter.query);
+              setChoice(deviceFilter.query);
+              void matchTools(onlyFree,deviceFilter.query);
+            }}>Remove {deviceFilter.label} filter</button>}
             <button type="button" onClick={() => { edit(query); document.getElementById('home-search')?.focus(); }}>Edit request</button>
             <button type="button" onClick={() => { edit(''); document.getElementById('home-search')?.focus(); }}>Start over</button>
           </div>
@@ -402,6 +414,10 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
               {results.length} {onlyFree ? 'free ' : ''}{results.length === 1 ? 'match' : 'matches'}
             </h3>
 
+            {!!results.length&&practice&&<details key={choice} className="my-3">
+              <summary className="cursor-pointer min-h-11 py-3 font-semibold focus-ring">Try a practice task</summary>
+              <p>{practice}</p>
+            </details>}
             {selected.length>0&&<div className="shelf-selection">
               <p role="status">{selected.map(id=>results.find(row=>row.slug===id)?.name).join(' and ')}
                 {selected.length===1?' · Choose one more tool':''}</p>
@@ -416,7 +432,7 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
                 <p className="text-base"><strong>Why it fits</strong> · {tool.tagline || tool.name}</p>
                 <p className="text-sm">{tool.pricing_summary || 'Price not listed'} · {tool.pricing_summary && tool.last_verified_at ? 'Checked ' + tool.last_verified_at.slice(0, 10) : 'Check date unavailable'}</p>
                 <p className="text-sm">{tool.platforms?.length ? 'Listed for ' + tool.platforms.join(', ') : 'Device support unconfirmed'}. {planCaution(tool)}</p>
-                <ToolCheck slug={tool.slug}/>
+                <ToolCheck slug={tool.slug} expanded/>
                 <SaveTool item={tool}/>
                 {results.length>1&&<label className="shelf-select">
                   <input type="checkbox" checked={selected.includes(tool.slug)}

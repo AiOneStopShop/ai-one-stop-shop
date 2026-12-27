@@ -652,3 +652,114 @@ test('silent comparison saves in order, handles blocked storage and supports key
   expect(await saved()).toBe('["jasper-ai","grammarly"]');
   expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,document.documentElement.scrollWidth])).toEqual([0,0,320]);
 });
+
+const meetingShelf=['noota','tactiq','paid'].map((slug,i)=>({
+  slug,name:['Noota','Tactiq','Paid'][i],tagline:'Meeting summaries',platforms:[i===2?'Android':'Web'],
+  has_free_tier:i!==2,pricing_summary:i===2?'$12/month':'Free plan',last_verified_at:'2026-12-26'
+}));
+async function meetingConversation(page:import('@playwright/test').Page){
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:meetingShelf}));
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  const room=page.getByTestId('voice-panel');
+  async function say(text:string){
+    await expect(room.getByRole('status')).toHaveText('Listening…');
+    await page.evaluate(t=>(window as any).answer(t),text);
+    if(text!=='stop')await expect(room.getByRole('status')).toHaveText('Listening…');
+  }
+  return {room,say};
+}
+test('drop a device restriction by voice without dropping the free plan',async({page})=>{
+  const {room,say}=await meetingConversation(page);
+  await say('i need a free tool to summarize a meeting on my android');
+  await expect(room.locator('.voice-prompt')).toContainText('any device');
+  await say('any device');
+  await expect(room.locator('h3')).toContainText('Free tools only · 1 of 2');
+  await say('on my android');
+  await expect(room.locator('.voice-prompt')).toContainText('free match for Android');
+  await say('include paid');
+  await expect(room.locator('.volume-title')).toHaveText('Paid');
+  await say('any device');
+  await expect(room.locator('h3')).toContainText('All matches · 1 of 3');
+  await say('stop');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).released])).toEqual([1,1]);
+});
+test('silent device restriction can be removed by keyboard and keeps budget',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:meetingShelf}));
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Type instead'}).click();
+  const input=page.locator('#home-search');
+  await input.fill('Summarize meeting notes on my Android for free');
+  await input.press('Enter');
+  await expect(page.getByRole('heading',{name:'0 free matches'})).toBeVisible();
+  await page.getByRole('button',{name:'Remove Android filter'}).press('Enter');
+  await expect(page.getByRole('heading',{name:'2 free matches'})).toBeFocused();
+  await expect(input).toHaveValue('Summarize meeting notes for free');
+  await expect(page.locator('.archive-volume [data-shelf-link]')).toHaveText(['Noota','Tactiq']);
+  const facts=page.locator('.archive-volume').first();
+  await facts.locator('summary').press('Enter');
+  await expect(facts).toContainText('No card for the free plan.');
+  await expect(facts.locator('time')).toHaveText('2026-12-23');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length,document.documentElement.scrollWidth])).toEqual([0,0,320]);
+});
+test('spoken checklist keeps the pair and distinguishes dated evidence from unknowns',async({page})=>{
+  const {room,say}=await meetingConversation(page);
+  await say('summarize meeting notes for free');
+  await say('compare');
+  await say('do i need an account');
+  const facts=room.locator('.voice-fact');
+  await expect(facts).toHaveText([/sign-up.*December 23, 2026/,/can’t confirm/]);
+  await say('do i need a credit card');
+  await expect(facts).toHaveText([/No card.*December 23/,/No credit card.*December 23/]);
+  const spoken=await page.evaluate(()=>(window as any).spoken.slice(-2));
+  for(const [i,fact] of (await facts.allTextContents()).entries())expect(spoken[i]).toContain(fact);
+  await say('repeat');
+  await expect(room.locator('.volume-title')).toHaveText(['Noota','Tactiq']);
+  await say('the second one');
+  await expect(room.locator('.volume-title')).toHaveText('Tactiq');
+  await say('stop');
+});
+test('spoken repair keeps the task and changes only the corrected preference',async({page})=>{
+  const {room,say}=await meetingConversation(page);
+  await say('summarize meeting notes on my android actually it needs to be free');
+  await expect(room.locator('.voice-prompt')).toContainText('free match for Android');
+  await say('actually any device');
+  await expect(room.locator('h3')).toContainText('Free tools only · 1 of 2');
+  await say('stop');
+});
+
+test('a spoken example can repeat and return to the same price comparison',async({page})=>{
+  const {room,say}=await meetingConversation(page);
+  await say('summarize meeting notes for free');
+  await say('compare costs');
+  const titles=room.locator('.volume-title');
+  const original=await titles.allTextContents();
+  await say('give me an example');
+  const example=room.getByTestId('voice-example');
+  await expect(example).toContainText('12 chairs');
+  await expect(example).toBeInViewport();
+  const sample=await example.innerText();
+  await say('repeat');
+  expect(await page.evaluate(()=>(window as any).spoken.slice(-2))).toEqual([sample,sample]);
+  await say('go back');
+  await expect(example).toHaveCount(0);
+  await expect(titles).toHaveText(original);
+  await expect(room.locator('.voice-fact')).toHaveText(['Free plan','Free plan']);
+  await say('stop');
+});
+
+test('silent example opens with Enter, keeps the query and never talks',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:meetingShelf}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Type instead'}).click();
+  const input=page.locator('#home-search');
+  await input.fill('Summarize meeting notes for free');
+  await input.press('Enter');
+  const sample=page.locator('details').filter({hasText:'Try a practice task'});
+  await sample.locator('summary').press('Enter');
+  await expect(sample.locator('p')).toContainText('12 chairs');
+  await expect(input).toHaveValue('Summarize meeting notes for free');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
+});

@@ -84,3 +84,31 @@ test('a three-second thinking pause keeps task and filters in one response',()=>
     expect(messages[0].at(-6000)).toBeGreaterThan(6000);
   }
 });
+
+import {removableDevice,requestTurn} from '../lib/grace-dialogue';
+import {practiceFor} from '../lib/grace-practice';
+test('removing a platform leaves accessibility and spending constraints in place',()=>{
+  expect(removableDevice('Read aloud on my iPhone with VoiceOver under $5')).toEqual({query:'Read aloud with VoiceOver under $5',label:'iPhone'});
+  expect(removableDevice('Email on Android and iOS')).toBeUndefined();
+  const pending=requestTurn('on my android','',{free:true}).pending;
+  const reset=requestTurn('any device','',pending).pending;
+  expect(requestTurn('write an email','',reset)).toMatchObject({task:'write an email',free:true});
+  expect(interpretRequest('write an email on my iphone actually on my android')).toMatchObject({task:'write an email android'});
+  expect(interpretRequest('summarize meeting notes for free actually paid is fine')).toMatchObject({task:'summarize meeting notes',paid:true,free:false});
+});
+
+test('five practice tasks stay independent of personal text and match their guides',async()=>{
+  const {getGuide}=await import('../lib/guides');
+  const cases=[
+    ['reply to a client','write-an-email'],['recap a call','summarize-meeting-notes'],
+    ['read aloud','reading-help'],['plan a lesson','best-ai-tools-for-teachers']
+  ];
+  for(const [query,slug] of cases){
+    const sample=practiceFor(query+' privatecanary');
+    expect(sample.length).toBeGreaterThan(60);
+    expect(sample).not.toContain('privatecanary');
+    expect(getGuide(slug)?.problem.join(' ')).toContain(sample.slice(0,60));
+  }
+  expect(practiceFor('make a picture')).toContain('bicycles');
+  expect(practiceFor('My Library')).toBe('');
+});

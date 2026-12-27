@@ -1,3 +1,4 @@
+import {practiceFor} from './grace-practice';
 import {requestTurn, deviceLabel, type PendingPreferences, type VoicePreferences, preferredVoice} from './grace-dialogue';
 import {graceMatch,type Listing} from './grace-match';
 import {toolCheck} from './tool-checks';
@@ -6,7 +7,7 @@ import {planCaution} from './plan-evidence';
 
 type LibraryChange={action:'save'|'remove',items:Listing[]};
 export type VoiceView={
-  confirm:LibraryChange|null; topic:'overview'|'pricing'|'devices'|'limits'|'privacy'|'training'|'deletion';
+  example?:string; confirm:LibraryChange|null; topic:'overview'|'pricing'|'devices'|'limits'|'privacy'|'training'|'deletion'|'account'|'payment';
   deviceQuestion?:string; task:string; caption:string; state:string; stage:number; active:number;
   hits:Listing[]; free:boolean; compare:[number,number]|null; previous:number|null; speaking:number; option:number;
 };
@@ -22,6 +23,13 @@ export function voiceChoices(view:VoiceView){
 }
 
 export function voiceFact(item:Listing,topic:VoiceView['topic'],device='iphone'){
+    if(topic==='account'||topic==='payment'){
+      const check=toolCheck(item.slug);
+      const fact=check?.[topic];
+      if(!check||!fact)return topic==='account'?'I can’t confirm whether you need an account.':'I can’t confirm whether you need a payment card.';
+      const date=new Date(check.date).toLocaleDateString('en-US',{dateStyle:'long',timeZone:'UTC'});
+      return fact+' Checked '+date+'.';
+    }
     if(topic==='privacy'||topic==='training'||topic==='deletion'){
       const check=toolCheck(item.slug);
       const unknown={privacy:'how this tool uses your data',training:'whether this tool trains AI on your data',deletion:'how to delete your data'};
@@ -123,7 +131,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(!compare){
       const choices=voiceChoices(view);
       const controls=' Say '+choices.slice(0,-1).join(', ')+', or '+choices.at(-1)+'.';
-      say(prefix+describe(hits[active])+(view.topic==='overview'?controls:''));return;
+      const hint=prefix && practiceFor(view.task)?' You can also say, give me an example.':'';
+      say(prefix+describe(hits[active])+(view.topic==='overview'?controls+hint:''));return;
     }
     update({speaking:0});
     say(prefix+describe(hits[compare[0]]),()=>{
@@ -174,7 +183,8 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
       if(!match.hits.length){
         const device=view.task.match(/ (iphone|ipad|android|windows|mac)$/)?.[1];
         const filters=(free?'free ':'')+'match'+(device?' for '+deviceLabel(device):'');
-        say('I couldn’t confirm a '+filters+'. '+(free?'You can say “include paid” or change your request.':'What would you like to change?'));
+        const recovery=device?'Say “any device” to remove just that filter. ':'';
+        say('I couldn’t confirm a '+filters+'. '+recovery+(free?'You can say “include paid” or change your request.':'What would you like to change?'));
         return;
       }
       const device=view.task.match(/ (iphone|ipad|android|windows|mac)$/)?.[1];
@@ -212,6 +222,11 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
   }
   function handle(words:string){
     if(closed)return;
+    if(view.example){
+      if(words==='repeat'){say(view.example);return}
+      update({example:undefined});
+      if(words==='go back'){show();return}
+    }
     if(!words){
       if(++misses>=2){close('Listening paused. Choose Ask Grace to restart.');return}
       if(view.confirm){confirmChange(view.confirm);return}
@@ -267,7 +282,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(!request.task && view.stage===0){say(request.prompt);return}
     const newTask=request.topic && request.task!==view.task;
     const compatibility=/^does it (work|support)\b/.test(words);
-    const changingDevice=request.device && !compatibility;
+    const changingDevice=(request.device && !compatibility)||request.anyDevice;
     if(request.task && (request.free||request.paid||newTask||changingDevice)){
       const keepFree=!request.paid && (request.free || view.free);
       update({task:request.task,compare:null,previous:null,active:0});
@@ -277,11 +292,21 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     if(view.task==='My Library' && (request.free||request.paid)){say('Say start over to search the full catalog.');return}
     if(view.stage===1){say(view.caption);return}
     if(words==='repeat'){show();return}
+    if(words==='give me an example'||words==='show me an example'||words==='how do i get started'){
+      const sample=practiceFor(view.task);
+      const example=sample?sample+' Say repeat or go back.':'For a practice task, start a search first. Say go back or start over.';
+      update({example});
+      say(example);return;
+    }
     if(/^(save|remove) /.test(words)){changeLibrary(words);return}
     const compareCost=['compare prices','compare costs','how much do they cost'].includes(words);
     if((compareCost||words==='compare privacy')&&!view.compare){
       if(view.hits.length<2){update({topic:words==='compare privacy'?'privacy':'pricing'});show('I found only one match. ');return}
       update({compare:view.previous===null?[0,1]:[view.previous,view.active]});
+    }
+    if(/account|sign up|credit card|payment card/.test(words)){
+      update({topic:words.includes('card')?'payment':'account'});
+      show();return;
     }
     if(/privacy|train on my data|delete my data/.test(words)){
       update({topic:words.includes('privacy')?'privacy':words.includes('delete')?'deletion':'training'});

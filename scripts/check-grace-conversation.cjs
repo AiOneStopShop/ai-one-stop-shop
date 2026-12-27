@@ -26,7 +26,11 @@ function samples(phrase){
 async function exercise(browser){
   const page=await browser.newPage({...devices['iPhone 13'],reducedMotion:'reduce',serviceWorkers:'block'});
   await page.route('**/*',route=>new URL(route.request().url()).origin===base.origin?route.continue():route.abort());
-  const tools=['Alpha','Bravo','Paid','Web'].map((name,i)=>({name,slug:name.toLowerCase(),
+  const practice=process.argv.includes('--practice');
+  const tools=practice?['noota','tactiq','paid'].map((slug,i)=>({
+    name:['Noota','Tactiq','Paid'][i],slug,tagline:'Meeting summaries',platforms:[i===2?'Android':'Web'],
+    has_free_tier:i!==2,pricing_summary:i===2?'$10/month':'Free plan',last_verified_at:'2026-12-26'
+  })):['Alpha','Bravo','Paid','Web'].map((name,i)=>({name,slug:name.toLowerCase(),
     tagline:'Email writing',platforms:[i===3?'Web':'iOS'],has_free_tier:i!==2,
     pricing_summary:i===2?'$10/month':'Free plan',last_verified_at:'2026-12-20'}));
   await page.route(base.origin+'/api/grace/catalog',route=>route.fulfill({json:tools}));
@@ -74,6 +78,29 @@ async function exercise(browser){
     console.log('Response',await page.evaluate(n=>window.lines.slice(n),before));
   }
   await page.getByRole('button',{name:'Ask Grace'}).click();
+  if(practice){
+    await say('summarize meeting notes|on my android|actually it needs to be free');
+    assert.match(await panel.locator('.voice-prompt').innerText({timeout:1500}),/free match for Android.*any device/);
+    await say('any device');
+    assert.match(await panel.locator('h3').innerText({timeout:1500}),/Free tools only.*1 of 2/);
+    await say('compare');
+    const titles=()=>panel.locator('.volume-title').allTextContents();
+    assert.deepEqual(await titles(),['Noota','Tactiq']);
+    await say('do i need a credit card');
+    const facts=await panel.locator('.voice-fact').allTextContents();
+    assert.match(facts[0],/No card/);
+    assert.match(facts[1],/No credit card/);
+    await say('give me an example');
+    assert.match(await panel.getByTestId('voice-example').innerText({timeout:1500}),/12 chairs/);
+    await say('go back');
+    assert.deepEqual(await titles(),['Noota','Tactiq']);
+    assert.deepEqual(await panel.locator('.voice-fact').allTextContents(),facts);
+    assert.equal(await saved(),null);
+    await say('stop');
+    assert.deepEqual(await page.evaluate(()=>[window.requests,window.sourceBus.stream.getTracks()[0].readyState]),[1,'ended']);
+    console.log('Passed synthetic WebKit practice journey. Speech output simulated.');
+    return;
+  }
   await say("i'm looking for an ai tool to help me write an email|on my iPhone|and it needs to be free");
   assert.match(await panel.locator('h3').innerText({timeout:1500}),/Free tools only.*1 of 2/);
   await say('how much do they cost');

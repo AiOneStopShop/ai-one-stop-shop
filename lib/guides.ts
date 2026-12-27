@@ -1,3 +1,5 @@
+import {practice} from './grace-practice';
+
 /**
  * Audience guides ("best AI tools for <audience>").
  *
@@ -36,7 +38,7 @@ export const GUIDES: Guide[] = [
     metaDescription: 'Compare line focus, synchronized highlighting and spoken text with a one-paragraph reading test.',
     problem: [
       'If you lose your place, start by showing one line at a time. If sounding out the words takes most of your energy, listen while you follow the highlighted text.',
-      'Try the same short public paragraph twice. First read it at your usual pace. Then listen at a comfortable speed and pause after each sentence. Which way makes it easier to explain the main idea?',
+      practice.reading,
       'A voice can misread names and numbers. Check those against the original. If a scanned page stays silent, try selecting a word. A picture of text may need text recognition first.',
     ],
     picks: [
@@ -77,7 +79,7 @@ export const GUIDES: Guide[] = [
     metaDescription:'Practice a short email with a fictional request. Compare drafting from a prompt with replying inside Outlook or Gmail.',
     problem:[
       'For a new message, start with the action you want the reader to take. For a reply, write down the one question the other person asked. Use invented details while you learn.',
-      'Try this prompt. “Write a friendly email under 60 words asking the garden club to move Saturday’s meeting from 10 to 11. Ask for confirmation by Thursday. Leave the location out.”',
+      practice.email,
       'A good draft makes clear that 11 is a proposal. Reject a version that says the move is confirmed, invents a location or forgets Thursday. Read it aloud once before you send it.',
       'If a tool asks for inbox access, review the permissions first. You can run this exercise without sharing a real email thread.'
     ],
@@ -98,7 +100,7 @@ export const GUIDES: Guide[] = [
     metaDescription:'Use an invented meeting transcript to check decisions, owners, deadlines and open questions before sharing a summary.',
     problem:[
       'If you already have notes, start there. Before recording or transcribing a real call, check your organization’s rules and make sure participants agree. Review who receives the summary.',
-      'Try these made-up notes. “Sam will order 12 chairs by Tuesday. Lee suggested blue. The group chose no color yet. Cost is still open.” Ask for decisions, actions with owners and dates, and unresolved questions.',
+      practice.meeting,
       'Check the answer against the original. Sam owns one task with a Tuesday deadline. Blue is a suggestion. A color, a budget and a deadline for Lee would all be invented details.',
       'Keep a link to the original notes until someone checks the summary. If a tool automatically shares results, turn that off or use a private practice space before testing.'
     ],
@@ -148,7 +150,7 @@ export const GUIDES: Guide[] = [
       'AI tools that help teachers plan lessons, run interactive classes and give feedback, with real prices from each tool\u2019s pricing page.',
     problem: [
       'Planning, grading, parent emails and slides eat the hours you wanted for students. Teachers keep asking the same thing: which AI tools are worth the setup, and which ones are free for teachers?',
-      'Start with a fictional class. Ask for three questions about the water cycle and an answer key. Check the answers and adjust the reading level. MagicSchool offers a free teacher plan. Check which features require an upgrade.',
+      practice.lesson+' MagicSchool offers a free teacher plan. Check which features require an upgrade.',
     ],
     picks: [
       { slug: 'magicschool', task: 'Lesson plans, worksheets and quizzes', why: 'A large set of teacher tools for lesson plans, worksheets, quizzes and writing feedback, plus student tools that you set up and share.' },

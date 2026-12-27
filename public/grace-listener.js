@@ -56,6 +56,7 @@ function initialize(){
         const joined=states.size+1;
         states.set(label+' and',joined);
         transitions.push_back({from:start,to:joined,word:'and',logp:0});
+        transitions.push_back({from:start,to:joined,word:'actually',logp:0});
         for(const phrase of phrases){
           let key=label;
           for(const word of phrase.split(' ')){
@@ -111,7 +112,10 @@ function initialize(){
         self.postMessage({text:'stop'});
         return;
       }
-      if(roots.includes(task)&&filters.every(f=>devices.includes(f)||budgets.includes(f))){
+      if(roots.includes(task)&&filters.every(f=>{
+        const value=f.replace(/^actually /,'');
+        return devices.includes(value)||budgets.includes(value);
+      })){
         self.postMessage({text:[task,...filters].join(' ')});
         return;
       }

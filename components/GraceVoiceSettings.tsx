@@ -76,6 +76,12 @@ export const GraceVoiceSettings=forwardRef<VoiceSample,Props>(function GraceVoic
           <option value="0.82">Slower</option><option value="0.92">Relaxed</option><option value="1">Standard</option>
         </select>
       </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="h-5 w-5 shrink-0" checked={!!value.extraTime}
+          onChange={e=>change({...value,extraTime:e.target.checked})}/>
+        Give me more time to think
+      </label>
+      <p>Pause for up to six seconds while explaining. Short navigation commands still get a quick response.</p>
       {voice&&<><p>“{sample}”</p>
         <button className="btn-secondary min-h-11" type="button" onClick={play}>{playing?'Stop sample':'Hear sample'}</button>
       </>}

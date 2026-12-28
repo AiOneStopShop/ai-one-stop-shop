@@ -103,20 +103,24 @@ function initialize(){
     const {stage,audio}=data;
     const parts=stage===3?[]:clauses(audio);
     if(searches[5]!==undefined && (parts.length===2||parts.length===3)){
-      const [task,...filters]=parts.map((part,i)=>{
-        const phrase=decode(i===0?0:5,part);
-        return phrase.replace(/^and /,'');
-      });
       const {roots,devices,budgets}=self.graceWords;
-      if(filters.some(f=>f==='end conversation'||f.startsWith('stop'))){
-        self.postMessage({text:'stop'});
-        return;
+      const phrases=[];
+      let hasTask=false;
+      for(const part of parts){
+        // A preference can come first. Once the job is known, narrow the
+        // remaining clauses to filters only. Never concatenate two commands.
+        const phrase=decode(hasTask?5:0,part).replace(/^and /,'');
+        if(phrase==='end conversation'||phrase.startsWith('stop')){
+          self.postMessage({text:'stop'});
+          return;
+        }
+        const value=phrase.replace(/^actually /,'');
+        if(!hasTask&&roots.includes(phrase))hasTask=true;
+        else if(!devices.includes(value)&&!budgets.includes(value))break;
+        phrases.push(phrase);
       }
-      if(roots.includes(task)&&filters.every(f=>{
-        const value=f.replace(/^actually /,'');
-        return devices.includes(value)||budgets.includes(value);
-      })){
-        self.postMessage({text:[task,...filters].join(' ')});
+      if(hasTask&&phrases.length===parts.length){
+        self.postMessage({text:phrases.join(' ')});
         return;
       }
     }

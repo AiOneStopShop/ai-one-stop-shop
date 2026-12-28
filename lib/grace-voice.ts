@@ -55,6 +55,7 @@ export function voiceFact(item:Listing,topic:VoiceView['topic'],device='iphone')
 
 export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>void,preferences:VoicePreferences={uri:'',rate:0.92}){
   // This snapshot lives only inside the current microphone session.
+  let rate=preferences.rate,extraTime=!!preferences.extraTime;
   let beforeLibrary:VoiceView|undefined;
   let pending:PendingPreferences={};
   let awaitingSide:LibraryChange['action']|undefined;
@@ -84,6 +85,7 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
   }
   const leave=()=>close('Voice stopped when you left the page.');
   const hide=()=>{if(document.hidden)leave()};
+  const localVoiceRequired='An installed English voice is needed. Check your device voices or choose Type instead.';
   const failure=()=>close('Voice is unavailable. Check microphone access and audio, then try Ask Grace again or choose Type instead.');
   function watch(ms:number){clearTimeout(timer);timer=window.setTimeout(failure,ms)}
   function listen(){
@@ -101,17 +103,20 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     }
     update({state:'Listening…',option:-1});
     const explaining=view.stage<2;
-    node!.port.postMessage(explaining?'explain':'listen');
+    const mode=explaining?'explain':'listen';
+    node!.port.postMessage(extraTime&&!view.confirm?mode+'-long':mode);
     watch(explaining?50000:25000);
   }
   function say(text:string,next:()=>void=listen){
     if(closed)return;
     update({caption:text,state:'Grace is speaking'});
     const line=new SpeechSynthesisUtterance(text);
-    const voice=preferredVoice(synth.getVoices?.()??[],preferences.uri);
+    const voices=synth.getVoices?.()??[];
+    const voice=preferredVoice(voices,preferences.uri);
     if(preferences.uri&&!voice){close('Your chosen voice is unavailable. Select another voice in Voice and pace.');return}
+    if(!voice&&voices.length){close(localVoiceRequired);return}
     if(voice)line.voice=voice;
-    line.lang=voice?.lang??'en-US';line.rate=preferences.rate;
+    line.lang=voice?.lang??'en-US';line.rate=rate;
     line.onerror=failure;
     line.onend=()=>{if(!closed)next()};
     watch(45000);
@@ -222,6 +227,20 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
   }
   function handle(words:string){
     if(closed)return;
+    // Pacing is session-local. Keep the visitor on the same book or question.
+    // A pacing request can never serve as consent to a pending library change.
+    const thinking=words==='give me more time'||words==='normal pauses';
+    if(thinking||words==='slow down'||words==='speak more slowly'||words==='normal speed'){
+      misses=0;
+      if(thinking)extraTime=words==='give me more time';
+      else rate=words==='normal speed'?1:0.82;
+      if(view.confirm){confirmChange(view.confirm);return}
+      if(view.example||awaitingSide){say(view.caption);return}
+      const cue=thinking?(extraTime?'Take your time. You can pause for six seconds while explaining. ':'I’ll use shorter pauses. '):'';
+      if(view.stage===2){show(cue);return}
+      const prompt=view.caption.replace(/^(?:Take your time. You can pause for six seconds while explaining. |I’ll use shorter pauses. )/,'');
+      say(cue+prompt);return;
+    }
     if(view.example){
       if(words==='repeat'){say(view.example);return}
       update({example:undefined});
@@ -372,7 +391,9 @@ export function startVoice(render:(view:VoiceView)=>void,done:(message:string)=>
     update({previous:active===view.active?view.previous:view.active,active,compare:null,speaking:0});show();
   }
   async function setup(){
-    if(preferences.uri&&!preferredVoice(synth?.getVoices?.()??[],preferences.uri)){
+    const voices=synth?.getVoices?.()??[];
+    if(!preferences.uri&&voices.length&&!preferredVoice(voices)){close(localVoiceRequired);return}
+    if(preferences.uri&&!preferredVoice(voices,preferences.uri)){
       close('Your chosen voice is unavailable. Select another voice in Voice and pace.');
       return;
     }

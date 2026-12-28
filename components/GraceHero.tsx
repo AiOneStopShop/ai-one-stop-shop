@@ -2,7 +2,7 @@
 
 import {GraceVoiceSettings,type VoiceSample} from './GraceVoiceSettings';
 import {practiceFor} from '@/lib/grace-practice';
-import { removableDevice, typedPreference } from '@/lib/grace-dialogue';
+import { removableDevice, typedPreference, type VoicePreferences } from '@/lib/grace-dialogue';
 import { ConversationPreview } from './ConversationPreview';
 import { useEffect, useRef, useState } from 'react';
 import { voiceChoices, startVoice, voiceFact, type VoiceView } from '@/lib/grace-voice';
@@ -48,7 +48,7 @@ const tasks = [
 
 export function GraceHero({preview=false}:{preview?:boolean}) {
   const sample=useRef<VoiceSample>(null);
-  const [preferences,setPreferences]=useState({uri:'',rate:0.92});
+  const [preferences,setPreferences]=useState<VoicePreferences>({uri:'',rate:0.92});
   const endVoice=useRef<ReturnType<typeof startVoice> | null>(null);
   const [conversation,setConversation]=useState<VoiceView|null>(null);
   const [voiceNotice,setVoiceNotice]=useState('');
@@ -97,7 +97,9 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
       if(player.currentTime>0)player.load();
     }
     stop();
-    clearMatches();
+    // Suspending text search must not discard work if permission is denied.
+    pending.current?.abort();
+    setStatus('');
     setAsking(false);
     setVoiceNotice('');
     endVoice.current=startVoice(setConversation,message=>{
@@ -222,6 +224,35 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
     clearMatches();
     setQuery(value);
   }
+  const resumeText=useRef(false);
+  useEffect(()=>{
+    if(!asking||!resumeText.current)return;
+    resumeText.current=false;
+    if(results)resultsTitle.current?.focus();
+    else document.getElementById('home-search')?.focus();
+  },[asking,results]);
+
+  function toggleText(){
+    sample.current?.stop();
+    endVoice.current?.();
+    setVoiceNotice('');
+    if(asking){edit('');setAsking(false);return}
+    // Transfer only normalized task and displayed results on a deliberate switch.
+    // No transcript, confirmation, or My Library contents become a typed query.
+    if(conversation?.task && conversation.task!=='My Library'){
+      const {task,stage,hits,free,compare,active}=conversation;
+      edit(task);
+      if(stage===2){
+        setChoice(task);
+        setOnlyFree(free);
+        setResults(hits);
+        setVisible(Math.max(3,active+1,...(compare??[]).map(i=>i+1)));
+        setSelected((compare??[]).map(i=>hits[i].slug));
+      }
+    }
+    resumeText.current=true;
+    setAsking(true);
+  }
   function listen() {
     if (mic.current) { stop(); setStatus('Listening stopped.'); return; }
     const Engine = voiceEngine();
@@ -292,16 +323,10 @@ export function GraceHero({preview=false}:{preview?:boolean}) {
             ? <button type="button" className="grace-mic" onClick={()=>endVoice.current?.('Voice stopped.')}>Stop voice</button>
             : <button type="button" className="grace-mic" disabled={!interactive} aria-describedby="voice-info" onClick={begin}><Mic aria-hidden size={18}/> Ask Grace</button>}
           <button type="button" disabled={!interactive} aria-expanded={asking} aria-controls="grace-ask"
-            onClick={() => {
-              sample.current?.stop();
-              if(conversation) edit(conversation.task); else edit("");
-              endVoice.current?.();
-              setVoiceNotice('');
-              setAsking(!asking);
-            }}>{asking ? 'Close search' : 'Type instead'}</button>
+            onClick={toggleText}>{asking ? 'Close search' : 'Type instead'}</button>
           <Link href="/tools">Browse all tools</Link>
         </div>
-        <p className="mt-2 text-sm" id="voice-info">Ask Grace listens on this device after the tone. Offline English recognition is limited. You can pause briefly and include your preferences, like “I need a free tool to write an email on my iPhone.”</p>
+        <p className="mt-2 text-sm" id="voice-info">Ask Grace listens on this device after the tone. Offline English recognition is limited. Say “Give me more time” for longer pauses or “Speak more slowly” to change the pace. Try “I need a free tool to write an email on my iPhone.”</p>
         {preview&&!voiceOpen&&!asking&&!playing&&<>
           <GraceVoiceSettings ref={sample} value={preferences} onChange={setPreferences}/>
           <ConversationPreview/>

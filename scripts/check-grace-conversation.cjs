@@ -10,10 +10,10 @@ const base=new URL(process.env.PLAYWRIGHT_BASE_URL||'http://127.0.0.1:3100');
 assert.equal(base.hostname,'127.0.0.1');
 assert.equal(base.protocol,'http:');
 
-function samples(phrase){
+function samples(phrase,gap=45000){
   const frames=[];
   for(const part of phrase.split('|')){
-    if(frames.length)frames.push(...Array(45000).fill(0));
+    if(frames.length)frames.push(...Array(gap).fill(0));
     const wave=Buffer.from(speech.speak(part,{rawdata:'buffer',speed:155}));
     const hz=wave.readUInt32LE(24);
     assert.equal(wave.readUInt16LE(22),1);
@@ -37,7 +37,7 @@ async function exercise(browser){
   await page.addInitScript(()=>{
     localStorage.setItem('cookieConsent','declined');
     window.requests=0;
-    window.lines=[];
+    window.lines=[];window.rates=[];
     Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
       window.requests++;
       window.sourceContext=new AudioContext();
@@ -46,7 +46,7 @@ async function exercise(browser){
       return window.sourceBus.stream;
     }}});
     Object.defineProperty(window,'speechSynthesis',{value:{
-      speak(line){window.lines.push(line.text);setTimeout(()=>line.onend(),50)},cancel(){}
+      speak(line){window.rates.push(line.rate);window.lines.push(line.text);setTimeout(()=>line.onend(),50)},cancel(){}
     }});
     window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
   });
@@ -54,7 +54,7 @@ async function exercise(browser){
   const panel=page.getByTestId('voice-panel');
   const listen=()=>panel.getByRole('status').filter({hasText:'Listening…'}).waitFor({timeout:15000});
   const saved=()=>page.evaluate(()=>localStorage.getItem('grace-library-v1'));
-  async function say(phrase){
+  async function say(phrase,gap=45000){
     await listen();
     console.log('Input',phrase);
     const before=await page.evaluate(encoded=>{
@@ -68,7 +68,7 @@ async function exercise(browser){
       clip.connect(window.sourceBus);
       clip.start(ctx.currentTime+0.35);
       return window.lines.length;
-    },samples(phrase));
+    },samples(phrase,gap));
     if(phrase==='end conversation'||phrase==='stop'){
       await panel.waitFor({state:'detached',timeout:12000});
       return;
@@ -78,6 +78,22 @@ async function exercise(browser){
     console.log('Response',await page.evaluate(n=>window.lines.slice(n),before));
   }
   await page.getByRole('button',{name:'Ask Grace'}).click();
+  if(process.argv.includes('--thinking')){
+    await say('give me more time');
+    assert.match(await panel.locator('.voice-prompt').innerText({timeout:1500}),/six seconds/);
+    await say("i don't want to pay|on my iPhone|i need help writing an email",80000);
+    assert.match(await panel.locator('h3').innerText({timeout:1500}),/Free tools only.*1 of 2/);
+    assert.match(await panel.innerText(),/write an email iphone/);
+    await say('compare costs');
+    await say('speak more slowly');
+    assert.deepEqual(await page.evaluate(()=>window.rates.slice(-2)),[0.82,0.82]);
+    assert.deepEqual(await panel.locator('.volume-title').allTextContents(),['Alpha','Bravo']);
+    await say('stop');
+    assert.deepEqual(await page.evaluate(()=>[window.requests,window.sourceBus.stream.getTracks()[0].readyState]),[1,'ended']);
+    assert.equal(await saved(),null);
+    console.log('Passed synthetic WebKit thinking journey. Speech output simulated.');
+    return;
+  }
   if(practice){
     await say('summarize meeting notes|on my android|actually it needs to be free');
     assert.match(await panel.locator('.voice-prompt').innerText({timeout:1500}),/free match for Android.*any device/);

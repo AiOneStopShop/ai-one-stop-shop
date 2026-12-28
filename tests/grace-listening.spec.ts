@@ -112,3 +112,51 @@ test('five practice tasks stay independent of personal text and match their guid
   expect(practiceFor('make a picture')).toContain('bicycles');
   expect(practiceFor('My Library')).toBe('');
 });
+
+test('local quality beats basic automatic choices but never overrides a manual voice',()=>{
+  const voices=['Ava','Samantha Enhanced','Allison Premium'].map((name,i)=>({
+    name,voiceURI:name,localService:i!==2,lang:'en-US'
+  })) as SpeechSynthesisVoice[];
+  expect(preferredVoice(voices)?.name).toBe('Samantha Enhanced');
+  expect(preferredVoice(voices,'Ava')?.name).toBe('Ava');
+});
+
+test('extra thinking time keeps a five-second pause intact without extending short result commands',()=>{
+  for(const rate of [44100,48000]){
+    const messages:any[]=[];
+    class Processor {port={postMessage:(data:unknown)=>messages.push(data)}}
+    let capture:any;
+    runInNewContext(readFileSync('public/grace-capture.js','utf8'),{
+      AudioWorkletProcessor:Processor,sampleRate:rate,
+      registerProcessor:(_:string,C:any)=>{capture=new C()}
+    });
+    const feed=(seconds:number,level:number)=>{
+      const frame=new Float32Array(rate/50).fill(level);
+      for(let i=0;i<seconds*50;i++)capture.process([[frame]]);
+    };
+    for(const [command,count] of [['explain-long',0],['listen-long',1]] as const){
+      capture.port.onmessage({data:command});
+      feed(2,0.1);feed(5,0);expect(messages).toHaveLength(count);
+      feed(1,0.2);feed(7,0);
+      expect(messages[count].length).toBeGreaterThan(7.8*16000);
+      expect(messages[count].at(-6000)).toBeGreaterThan(6000);
+    }
+    capture.port.onmessage({data:'listen-long'});
+    feed(0.5,0.1);feed(1.6,0);
+    expect(messages).toHaveLength(3);
+  }
+});
+
+test('preference-first language carries the same constraints into typed matching',async()=>{
+  const {typedPreference}=await import('../lib/grace-dialogue');
+  const {graceMatch}=await import('../lib/grace-match');
+  const tools=['iOS','Android','iOS'].map((platform,i)=>({name:'Tool '+i,slug:'tool'+i,platforms:[platform],
+    tagline:'Email writing',pricing_summary:i===2?'$10':'Free plan',has_free_tier:i!==2,last_verified_at:'2026-12-26'}));
+  for(const phrase of ["I don't want to pay on my iPhone I need help writing an email",
+    "I'm looking for something that can help me write an email on my iPhone for free",
+    'Can you help me write an email on my iPhone for free']){
+    const spoken=requestTurn(phrase,'',{});
+    const silent=typedPreference(phrase);
+    for(const turn of [spoken,silent])expect(graceMatch(tools,turn.task,!!turn.free).hits.map(t=>t.slug)).toEqual(['tool0']);
+  }
+});

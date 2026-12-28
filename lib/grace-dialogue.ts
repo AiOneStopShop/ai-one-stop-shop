@@ -1,5 +1,5 @@
 // Prefer conversational English voices installed locally. Never request a remote voice.
-export type VoicePreferences={uri:string;rate:number};
+export type VoicePreferences={uri:string;rate:number;extraTime?:boolean};
 export function localEnglish(voices:SpeechSynthesisVoice[]){
   return voices.filter(v=>v.localService && /^en[-_]/i.test(v.lang));
 }
@@ -7,10 +7,12 @@ export function preferredVoice(voices: SpeechSynthesisVoice[],uri='') {
   const names = ['Ava','Allison','Samantha','Joanna','Serena','Karen','Moira'];
   const available=localEnglish(voices);
   if(uri)return available.find(v=>v.voiceURI===uri);
-  for (const name of names) {
-    const matches = available.filter(v => v.name.toLowerCase().includes(name.toLowerCase()));
-    const choice = matches.find(v=>/premium|enhanced|natural/i.test(v.name)) ?? matches[0];
-    if(choice)return choice;
+  // Prefer a higher-quality installed variant across the entire shortlist.
+  for(const pool of [available.filter(v=>/premium|enhanced|natural/i.test(v.name)),available]){
+    for(const name of names){
+      const choice=pool.find(v=>v.name.toLowerCase().includes(name.toLowerCase()));
+      if(choice)return choice;
+    }
   }
   return available.find(v=>v.default) ?? available[0];
 }
@@ -81,11 +83,13 @@ export function deviceLabel(value:string){
   return names[value]??value;
 }
 
-// Remove only price preferences. Keep the rest of a typed search, including platform,
+// Normalize conversational lead-ins and price preferences. Keep the rest of a typed search, including platform,
 // accessibility, subject and numeric spending limits, for the full catalog matcher.
 export function typedPreference(input:string){
   let free:boolean|undefined;
   const task=input
+    .replace(/^(?:i['’]m looking for something that can(?: help me)?|i need a tool that can|can you help me)\s+/i,'')
+    .replace(/\bi need help writing an email\b/gi,'write an email')
     .replace(/\b(?:reply to a client|respond to a customer)\b/gi,'write an email')
     .replace(/\brecap a call\b/gi,'summarize meeting notes')
     .replace(/\b(?:and\s+)?(?:(?:it needs to be |for )?free(?: tools? only| plan)?|doesn['’]t have to be free|paid is fine|include paid|without paying|i don['’]t want to pay|no cost|zero cost)\b/gi,phrase=>{

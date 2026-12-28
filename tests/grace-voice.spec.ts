@@ -763,3 +763,74 @@ test('silent example opens with Enter, keeps the query and never talks',async({p
   await expect(input).toHaveValue('Summarize meeting notes for free');
   expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
 });
+
+test('denied activation keeps silent work only for an explicit return',async({page})=>{
+  await page.route('**/api/grace/catalog',r=>r.fulfill({json:meetingShelf}));
+  await page.goto('/');
+  const type=page.getByRole('button',{name:'Type instead'});
+  await type.click();
+  const input=page.locator('#home-search');
+  const task='Summarize meeting notes for free';
+  await input.fill(task);
+  await input.press('Enter');
+  await page.getByRole('checkbox',{name:'Compare Tactiq'}).check();
+  await page.getByRole('checkbox',{name:'Compare Noota'}).check();
+  await page.evaluate(()=>{(window as any).denied=true});
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await expect(page.getByText(/Voice is unavailable/)).toBeVisible();
+  await expect(input).toBeHidden();
+  await type.press('Enter');
+  await expect(input).toHaveValue(task);
+  await expect(page.getByRole('heading',{name:'2 free matches'})).toBeFocused();
+  await expect(page.getByRole('link',{name:'Compare selected tools'})).toHaveAttribute('href','/compare?tools=tactiq,noota');
+  expect(await page.evaluate(()=>JSON.stringify([location.href,localStorage,sessionStorage]))).not.toContain(task);
+  await page.getByRole('button',{name:'Close search'}).click();
+  await type.click();
+  await expect(input).toHaveValue('');
+});
+
+test('voluntary text switch carries the visible pair and budget without confirming a save',async({page})=>{
+  const {room,say}=await meetingConversation(page);
+  await say('summarize meeting notes for free');
+  await say('compare costs');
+  await say('save both');
+  await expect(room.getByRole('alert')).toBeVisible();
+  await page.getByRole('button',{name:'Type instead'}).press('Enter');
+  await expect(room).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'2 free matches'})).toBeFocused();
+  await expect(page.getByRole('link',{name:'Compare selected tools'})).toHaveAttribute('href','/compare?tools=noota,tactiq');
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).released,localStorage.getItem('grace-library-v1')])).toEqual([1,1,null]);
+});
+
+test('hands-free pace changes preserve the active comparison and never confirm a save',async({page})=>{
+  await page.addInitScript(()=>{
+    const w=window as any;
+    w.rates=[];w.modes=[];
+    w.speechSynthesis.speak=(line:any)=>{w.rates.push(line.rate);setTimeout(()=>line.onend(),30)};
+    w.AudioWorkletNode=class{port={postMessage:(m:string)=>w.modes.push(m)};connect(){}disconnect(){}};
+  });
+  const {room,say}=await meetingConversation(page);
+  await say('give me more time');
+  expect(await page.evaluate(()=>(window as any).modes.at(-1))).toBe('explain-long');
+  await say('summarize meeting notes for free');
+  await say('compare costs');
+  await say('speak more slowly');
+  expect(await page.evaluate(()=>(window as any).rates.slice(-2))).toEqual([0.82,0.82]);
+  await expect(room.locator('.voice-fact')).toHaveText(['Free plan','Free plan']);
+  await say('normal speed');
+  expect(await page.evaluate(()=>(window as any).rates.slice(-2))).toEqual([1,1]);
+  await say('save both');
+  await say('speak more slowly');
+  await expect(room.getByRole('alert')).toContainText('Say yes or no');
+  expect(await page.evaluate(()=>localStorage.getItem('grace-library-v1'))).toBeNull();
+  await say('no');
+  await say('stop');
+});
+
+test('network-only synthesis does not start a voice session',async({page})=>{
+  await page.addInitScript(()=>{(window as any).speechSynthesis.getVoices=()=>[{name:'Cloud',localService:false,lang:'en-US'}]});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Ask Grace'}).click();
+  await expect(page.getByText(/installed English voice is needed/)).toBeVisible();
+  expect(await page.evaluate(()=>[(window as any).requests,(window as any).spoken.length])).toEqual([0,0]);
+});
